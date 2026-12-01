@@ -1,291 +1,253 @@
 \chapter[Renormalization and Regularization]{Renormalization and \\Regularization}
 
- [...]
+Renormalization is one of the most important and profound topics in Quantum Field Theory, yet it is also one of the most conceptually challenging to internalize, as it fundamentally changes the way we think about theoretical predictions. Historically, the appearance of infinities and the need for renormalization were widely regarded as a flaw in the theory. Today, thanks to a much deeper understanding of QFT, this is no longer the case: despite introducing significant technical complications, renormalization is understood as a natural and inevitable consequence of how we formulate physical predictions in QFT—and, more broadly, in physics as a whole. Although the calculations involved can become technically heavy, it is crucial not to lose sight of the underlying physical meaning of each step.
 
 \section{Divergences in Quantum Field Theory}
 
-To introduce the topic we go back to one of the easiest examples of a quantum field theory, the $\phi^4$ theory. The Lagrangian density is given by
+To introduce the problem of divergences in the simplest possible setting, we return to real scalar \(\phi^4\) theory, whose Lagrangian density is given by
 \[
     \mathcal{L} = \frac{1}{2} (\partial_\mu \phi)(\partial^\mu \phi) - \frac{1}{2} m^2 \phi^2 - \frac{\lambda}{4!} \phi^4.
 \]
-We consider one of the simplest processes, the $2 \to 2$ scattering process
+We consider the elastic \(2 \to 2\) scattering process
 \[
-    \phi(p_1)\phi(p_2) \to \phi(p_3)\phi(p_4),
+    \phi(p_1)\phi(p_2) \to \phi(p_3)\phi(p_4).
 \]
-which at leading order is given by the tree-level Feynman diagram
+At leading order (LO), the scattering amplitude is given by a single tree-level contact diagram:
 \[
-    i \mathcal{M}_{LO}  = [\textit{Draw LO}] = -i \lambda.
+    i \mathcal{M}_{LO} = \TODO{Leading order tree level four point contact diagram for two to two scalar scattering} = -i \lambda.
 \]
-The differential cross section is given by
+In the center-of-mass (CM) frame, the corresponding differential cross section is
 \[
-    \frac{\mathrm{d} \sigma_{LO}}{\mathrm{d} \Omega}\big|_{\text{CM}} = \frac{1}{64 \pi^2 E^2_{cm}} \frac{\vert \mathbf{p}_{out} \vert}{\vert \mathbf{p}_{in} \vert} \vert \mathcal{M}_{LO} \vert^2 = \frac{1}{64 \pi^2} \frac{\lambda^2}{s}.
+    \left. \frac{\mathrm{d} \sigma_{LO}}{\mathrm{d} \Omega} \right|_{\text{CM}} = \frac{1}{64 \pi^2 E^2_{\text{CM}}} \underbrace{\frac{\vert \mathbf{p}_{\text{out}} \vert}{\vert \mathbf{p}_{\text{in}} \vert}}_{= 1 \text{ (elastic scattering)}} \vert \mathcal{M}_{LO} \vert^2 = \frac{1}{64 \pi^2} \frac{\lambda^2}{s},
+\]
+where we used \(E_{\text{CM}}^2 = s = (p_1 + p_2)^2\) and the fact that the initial and final three-momentum magnitudes are equal in an elastic \(2 \to 2\) collision of identical particles.
+
+We now proceed to compute the scattering amplitude \(i \mathcal{M}\) at next-to-leading order (NLO), expanding perturbatively in powers of the coupling \(\lambda\):
+\[
+    i \mathcal{M} = i \mathcal{M}_{LO} + i \mathcal{M}_{NLO} + \mathcal{O}(\lambda^3).
+\]
+At \(\mathcal{O}(\lambda^2)\), three one-loop bubble diagrams contribute, corresponding to the \(s\)-, \(t\)-, and \(u\)-channels respectively:
+\[
+    i \mathcal{M}_{NLO} = \TODO{Sum of three one loop bubble diagrams for two to two scalar scattering in the s, t, and u channels, with the first diagram explicitly labeling the two internal loop momenta as k and k plus p1 plus p2} \equiv i (\mathcal{M}_1 + \mathcal{M}_2 + \mathcal{M}_3).
 \]
 
-We now have to compute the amplitude \(i \mathcal{M} \) at next-to-leading order (NLO). The Feynman diagrams contributing to the NLO amplitude are given by
+Let us evaluate the first diagram, \(i \mathcal{M}_1\). Defining the total incoming four-momentum \(p \equiv p_1 + p_2\), the Feynman rules yield
 \[
-    i \mathcal{M} = i \mathcal{M}_{LO} + i \mathcal{M}_{NLO} + \mathcal{O}(\lambda^3),
+    i \mathcal{M}_1 = \frac{(-i \lambda)^2}{2} \int \frac{\mathrm{d}^4 k}{(2\pi)^4} \frac{i}{k^2 - m^2 + i 0^+} \frac{i}{(k+p)^2 - m^2 + i 0^+} \equiv (-i \lambda)^2 i V(p^2),
 \]
+where the prefactor \(\frac{1}{2}\) is the \textbf{symmetry factor} of the diagram (arising because swapping the two identical internal propagators connecting the same pair of vertices leaves the diagram invariant). In the last equality we defined the loop function
 \[
-    i \mathcal{M}_{NLO} = [\textit{Draw NLO}] = i (\mathcal{M}_1 + \mathcal{M}_2 + \mathcal{M}_3).
+    i V(p^2) \equiv \frac{1}{2} \int \frac{\mathrm{d}^4 k}{(2\pi)^4} \frac{i}{k^2 - m^2 + i 0^+} \frac{i}{(k+p)^2 - m^2 + i 0^+}.
+\]
+Note that \(i \mathcal{M}_1\) is a Lorentz-invariant function of the single external four-vector \(p^\mu\); consequently, it can only depend on \(p^\mu\) through the unique Lorentz scalar constructed from it, namely \(p^2\) (in addition to an implicit dependence on \(m^2\)).
+
+The second and third diagrams have the exact same topological structure and are obtained from the first simply by replacing the flowing momentum \(p\) with \(p_1 - p_3\) and \(p_1 - p_4\), respectively:
+\[
+    \mathcal{M}_2 = \left. \mathcal{M}_1 \right|_{p \to p_1 - p_3}, \qquad \mathcal{M}_3 = \left. \mathcal{M}_1 \right|_{p \to p_1 - p_4}.
+\]
+Recalling the definitions of the Mandelstam variables \(s = (p_1 + p_2)^2\), \(t = (p_1 - p_3)^2\), and \(u = (p_1 - p_4)^2\), the complete NLO amplitude reads
+\[
+    i \mathcal{M}_{NLO} = (-i \lambda)^2 i \left[ V(s) + V(t) + V(u) \right].
 \]
 
-Let us study the diagrams one by one. Having defined \(p = p_1 + p_2\), the first diagram is given by
+Thus, the entire NLO calculation reduces to evaluating the single loop integral \(V(p^2)\). Unfortunately, this integral is \uline{divergent}. Indeed, inspecting the integrand in the asymptotic limit of large loop momenta \(k^\mu \to \infty\), the two propagators each scale as \(k^{-2}\), so that
 \[
-    i \mathcal{M}_1 = \frac{(-i \lambda)^2}{2} \int \frac{\mathrm{d}^4 k}{(2\pi)^4} \frac{i}{k^2 - m^2 + i\epsilon} \frac{i}{(k+p)^2 - m^2 + i \epsilon} = (-i \lambda)^2 i V(p^2),
+    k^\mu \to \infty \quad \Longrightarrow \quad V(p^2) \sim \int \frac{\mathrm{d}^4 k}{(2\pi)^4} \frac{1}{k^4} \sim \int^\Lambda \frac{k^3 \, \mathrm{d} k}{k^4} \sim \log \Lambda \to \infty,
 \]
-since the result hs to be lorentz invariant and can only depend on the Lorentz invariant \(p^2\) (the \(\tfrac{1}{2}\) global factor was due to the symmetry of the diagram).
+where we estimated the radial scaling in four-dimensional momentum space up to a large momentum scale \(\Lambda\). This is a logarithmic \textbf{ultraviolet (UV) divergence}, so named because it originates from the integration region where the internal loop momenta become arbitrarily large (equivalently, arbitrarily short distances).
 
-The second and third diagrams are more or less the same: they can be obtained from the first diagram by replacing \(p\) with \(p_1 - p_3\) and \(p_1 - p_4\) respectively:
-\[
-    \mathcal{M}_2 = \mathcal{M}_1 \big|_{p \to p_1 - p_3}, \qquad \mathcal{M}_3 = \mathcal{M}_1 \big|_{p \to p_1 - p_4}.
-\]
-We can thus write
-\[
-    i \mathcal{M}_{NLO} = i (-i \lambda)^2 [V(s) + V(t) + V(u)],
-\]
-thus our work is restricted to the computation of the loop integral \(V(p^2)\), which is a bit unfortunate since \uline{it is divergent}. Indeed, if we take the limit \(k^{\mu}  \to \infty\) we have
-\[
-    k^{\mu} \to \infty \quad \Rightarrow \quad V(p^2) \sim \int \frac{\mathrm{d}^4 k}{(2\pi)^4} \frac{1}{k^4} \sim \log \Lambda \to \infty,
-\]
-which is the definition of a logarithmic divergence: we are in the presence of an \textbf{ultraviolet (UV) divergence}, since the divergence is due to the contribution of high momentum modes in the loop integral.
+\subsection{Physical Origin of Divergences and Strategy}
 
-    [...]
+Why does such a divergence appear, and how can a QFT still yield meaningful physical predictions in its presence? To answer this, we first collect a few fundamental physical observations and then illustrate the exact same conceptual mechanism through a toy problem from classical electrostatics.
 
 \subsubsection{Observations}
 
 \begin{itemize}
-    \item In quantum mechanics, when computing an amplitude for an event, we need to coonsider all the different intermediate states that can contribute to the process. As \(\Delta x \Delta p \sim O(\hbar) \sim \Delta E \Delta t\), ...
-    \item Contrary to the previos observation, we cannot neither expect the thery to be valid at arbitrarily high energies, nor to be able to measure the amplitude with infinite precision (not even QED or the Standard Model). Some new effects...
-    \item Experiments at low energy scales are not sensitive to the details of the UV completion of the theory, but only to a few parameters...
-    \item We are trying to compute \(i \mathcal{M} \) and \(\frac{\mathrm{d} \sigma}{\mathrm{d} \Omega}\) as functions of the free parameters of the lagrangian, namely \(\lambda\) and \(m\). [...]
+    \item \textbf{Quantum mechanics and relativity naturally generate loop integrals:} In quantum mechanics, computing the transition amplitude for a process requires summing (or integrating) over \textit{all} possible intermediate states that can contribute. By the Heisenberg uncertainty relations, \(\Delta p \, \Delta x \sim \mathcal{O}(\hbar)\) and \(\Delta E \, \Delta t \sim \mathcal{O}(\hbar)\), arbitrarily large fluctuations in energy and momentum are allowed over sufficiently short time and distance intervals. Combined with the relativistic possibility of creating and annihilating virtual particles in interacting QFTs, this forces us to integrate over arbitrary intermediate four-momenta, \(\int_{-\infty}^{+\infty} \mathrm{d}^4 k\). Loop integrals extending to infinite momentum are therefore a direct consequence of combining quantum mechanics with special relativity.
 
-          But how do we ...
+    \item \textbf{Limited domain of validity of any physical theory:} In direct tension with the previous point, we cannot expect any given QFT to remain valid at arbitrarily high energy scales—not even highly successful theories such as QED or the Standard Model. New physical degrees of freedom or interactions will inevitably emerge at sufficiently high energies; at the very least, the effects of quantum gravity must become non-negligible as we approach the Planck scale. Integrating up to \(k \to \infty\) therefore pushes our model far beyond its physical regime of validity.
+
+    \item \textbf{Decoupling of high-energy details:} Experiments performed at low (i.e., experimentally accessible) energy scales cannot be overly sensitive to the microscopic details of the unknown physics operating at vastly higher energy scales.
+
+    \item \textbf{Lagrangian parameters are not directly observable:} We have been attempting to compute \(i\mathcal{M}\) and \(\mathrm{d}\sigma/\mathrm{d}\Omega\) as functions of the free parameters appearing in the Lagrangian, namely \(\lambda\) and \(m\). However, even if the resulting expression were completely convergent, this alone would \textit{not} constitute a complete theoretical prediction: an experimentalist would have no way to test it unless we also specify how to experimentally measure the free parameters \(\lambda\) and \(m\).
+          \begin{itemize}
+              \item \textit{How do we measure \(\lambda\)?} Since \(\lambda\) is the coupling constant of a four-point vertex, the most natural procedure is to extract its value from a \(2 \to 2\) scattering experiment. Yet, as we just discovered, the theoretical expression relating the \(2 \to 2\) cross section to \(\lambda\) is UV divergent at NLO (and attempting to extract \(\lambda\) from a \(2 \to 4\) process or any other interaction likewise involves divergent loop integrals). Consequently, not only is \(\mathrm{d}\sigma/\mathrm{d}\Omega\) divergent in terms of \(\lambda\), but the bare coupling \(\lambda\) appearing in \(\mathcal{L}\) does not correspond to any finite measurable quantity at NLO and beyond.
+              \item \textit{What about the mass \(m\)?} Experimentally, by detecting particles and measuring their four-momenta, we measure the physical mass \(m_{\text{phys}}^2 \equiv p_i^2\). However, as established when studying the interacting two-point Green's function (via the K\"all\'en--Lehmann representation and LSZ reduction), the physical mass \(m_{\text{phys}}\) does \textit{not} coincide with the Lagrangian parameter \(m \equiv m_{\mathcal{L}}\): \(m_{\text{phys}}^2\) is defined as the pole of the exact propagator, which receives \(\mathcal{O}(\lambda)\) radiative shifts from \(m_{\mathcal{L}}^2\). Computing \(m_{\text{phys}}\) as a function of \(m_{\mathcal{L}}\) and \(\lambda\) likewise yields UV-divergent integrals. Thus, \(m \equiv m_{\mathcal{L}}\) is also not a physical observable.
+          \end{itemize}
 \end{itemize}
 
-[...]
-
-\textbf{Summary}: ...
-
-    [...]
-
-\paragraph{Solution.} The solution can be achieved as a two step process:
+\paragraph{Summary.}
+We can distill the observations above into three key points:
 \begin{enumerate}
-    \item \textbf{Regularization}: we introduce a regulator in the theory, which is a parameter that makes the loop integrals finite. For example, we can introduce a cutoff \(\Lambda\) in the loop integral, such that we only integrate over momenta \(k\) such that \(\vert k \vert < \Lambda\)
-          \[
-              \int_{-\infty}^{\infty} \mathrm{d}^4 k \to \int_{-\Lambda}^{\Lambda} \mathrm{d}^4 k,
-          \]
-          and then we can take the limit \(\Lambda \to \infty\) at the end. This way, we have to deal with a finite loop integral depending on a \textbf{regulator}, but we have to be careful when taking the limit \(\Lambda \to \infty\) at the end, since we can get infinite results.
-    \item \textbf{Renormalization}: we redefine the parameters of the theory (the mass and the coupling constant) in such a way that the physical observables (the amplitude and the cross section) are finite in the limit \(\Lambda \to \infty\): rewriting observables as functions of other observables. The result will become finite\footnote{Under certain condition that we will have to further stress.} in the limit \(\Lambda \to \infty\) where the regulator is removed.
+    \item Quantum mechanics requires integrating over all intermediate loop momenta \(\int_{-\infty}^{+\infty} \mathrm{d}^4 k\), even though our theory is not physically valid at arbitrarily high energies and momenta.
+    \item The bare parameters \(\lambda\) and \(m\) appearing in the Lagrangian \(\mathcal{L}\) are \textit{not} directly observable quantities.
+    \item To make genuine physical predictions, we must express \textbf{physical observables} as functions of \textbf{other physical observables} measured at low, accessible energy scales, eliminating the unobservable Lagrangian parameters from the final relations.
 \end{enumerate}
 
-UV divergence as manifestation of our ignorance of the UV completion of the theory...
-For example for macroscopic objects...
+\paragraph{Solution.}
+Implementing this program consists of a two-step procedure:
+\begin{enumerate}
+    \item \textbf{Regularization:} We temporarily modify the divergent integral so that it is expressed as the limit of a convergent integral. For example, we may impose a hard momentum cutoff \(\Lambda\), replacing
+          \[
+              \int_{-\infty}^{+\infty} \mathrm{d}^4 k \longrightarrow \int_{-\Lambda}^{+\Lambda} \mathrm{d}^4 k,
+          \]
+          with the intention of eventually taking the limit \(\Lambda \to +\infty\). Before taking this limit, the integral is mathematically well-defined and finite, though it explicitly depends on the unphysical \textbf{regulator} \(\Lambda\).
 
-We should be able to study physics at low energy scales (and high distances) without knowing the details of the UV completion of the theory, but only a few parameters that encode the effects of the UV completion at low energy scales.
+    \item \textbf{Renormalization:} Using the regularized expressions, we eliminate the unobservable bare parameters in favor of measurable physical quantities, thereby rewriting observables as functions of other observables. In the limit where the regulator is removed (e.g., \(\Lambda \to +\infty\)), all regulator dependence cancels out and the physical predictions become \textbf{finite}.\footnote{This finiteness holds under specific conditions on the structure of the theory (renormalizability), which will be discussed systematically later.}
+\end{enumerate}
 
-Similarly, we should be able to relate...
+\begin{remark}
+    A UV divergence should be interpreted as a mathematical manifestation of our \uline{ignorance about physics at higher energies or shorter distances}. Crucially, we should not need the microscopic details of the high-energy regime to make accurate low-energy predictions. This separation of scales is ubiquitous across physics. For instance, macroscopic objects observed at large distances (low energies) are effectively described as continuous media characterized by macroscopic observables such as density and temperature. At short distances (high energies), this continuum model breaks down and must be replaced by a microscopic description in terms of atoms and molecules. When both descriptions are known, one can relate them—identifying temperature with the average kinetic energy of the molecules. Yet physicists measured temperature and formulated thermodynamics long before atoms were discovered: large-distance, low-energy physics can be consistently formulated without knowing the short-distance, high-energy theory. In the exact same spirit, renormalization allows us to relate low-energy QFT observables to one another without knowing the details of the UV regime where the naive loop integrals diverge.
+\end{remark}
 
-\subsection{Classical Example: Infinite Wire Potetial}
+\subsection{Classical Example: Potential of an Infinite Wire}
 
-Consider an infinite wire along the \(z\) axis with a uniform charge density \(\lambda\). We want to compute the electric potential \(V(r)\) at a distance \(r\) from the wire.
+To see regularization and renormalization in action without the technical overhead of loop integrals, we consider a simple toy problem from classical electrostatics.\footnote{Adapted from M. L. Mangano's QCD lecture notes.} Consider an infinitely long, straight wire aligned along the \(x\)-axis carrying a uniform linear charge density \(\lambda\). We wish to compute the electrostatic potential \(V(R)\) at a perpendicular distance \(R\) from the wire.
 
-Without computing anything, we can note from some dimensional analysis that the potential already has some problems:
+\TODO{Schematic diagram of an infinite horizontal wire along the x axis with uniform linear charge density and an observation point at perpendicular distance R above the wire}
+
+Even before performing any integration, simple dimensional analysis immediately signals that something is amiss. By linearity of electrostatics, the potential must be proportional to the charge density:
 \[
-    V(r) = \lambda f(r), \quad [V] = 1, \quad [\lambda] = [L]^{-1} = 1,
+    V(R) = \lambda f(R).
 \]
-thus it seems that \(f(r)\) should be dimensionless and the potential will result in being constant, which is not what we expect.
+In natural units (where electric charge is dimensionless, so \([V] = [q/L] = 1\) and \([\lambda] = [q/L] = [L]^{-1} = 1\)), both \(V\) and \(\lambda\) have mass dimension \(1\). Hence \(f(R)\) must be dimensionless. However, \(R\) is the only length scale present in the problem, so no dimensionless function of \(R\) alone can be constructed; this would force \(f(R)\) to be a pure constant and \(V(R) = \lambda \times \text{const}\), which is obviously incorrect (as it would imply a vanishing electric field).
 
-By trying to compute the potential we find that the problem is given by a divergence in the integral:
+Attempting to compute \(V(R)\) directly by integrating the Coulomb potential of each infinitesimal charge element \(\lambda \, \mathrm{d}x\) reveals that the issue is a divergence:
 \[
-    V(r) = \int_{-\infty}^{\infty} \mathrm{d} x \frac{\lambda}{4 \pi r(x)} = \frac{\lambda}{4 \pi} \int_{-\infty}^{\infty} \frac{\mathrm{d} x}{\sqrt{r^2 + x^2}} = \infty,
+    V(R) = \int_{-\infty}^{+\infty} \frac{\lambda \, \mathrm{d} x}{4 \pi r(x)} = \frac{\lambda}{4 \pi} \int_{-\infty}^{+\infty} \frac{\mathrm{d} x}{(x^2 + R^2)^{1/2}} = \infty,
 \]
-where we should however notice that
+where \(r(x) = \sqrt{x^2 + R^2}\) is the distance from the wire element at \(x\) to the observation point. Notice, however, that if we differentiate under the integral sign to compute the electric field \(\mathbf{E}\), the result is completely finite:
 \[
-    E_i = - \partial_i V(r) = \frac{\lambda}{4 \pi} \int_{-\infty}^{\infty} \mathrm{d} x \frac{r_i}{(r^2 + x^2)^{3/2}} = \frac{\lambda}{2 \pi r} \hat{r}_i,
+    E_i = - \partial_i V(R) = \frac{1}{2} \frac{\lambda}{4 \pi} (\partial_i R^2) \int_{-\infty}^{+\infty} \frac{\mathrm{d} x}{(x^2 + R^2)^{3/2}} = \frac{\lambda}{2 \pi R} \hat{R}_i,
 \]
-is finite, which seems to be a contradiction. From these some observations follows naturally:
+where we used \(\partial_i (R^2) = 2 R_i\) and \(\int_{-\infty}^{+\infty} (x^2 + R^2)^{-3/2} \, \mathrm{d}x = 2/R^2\).
+
+This apparent paradox—an infinite potential yielding a finite electric field—parallels our QFT observations almost point by point:
 \begin{itemize}
-    \item Infinite wires do not exist in nature, [...]
-    \item If \(r \ll \) lenght of the wire, de details of what happens at the end of the real finite wire are not relevant, and we can still use the infinite wire approximation to compute the electric field, which is what we are interested in.
-    \item The potential \(V = V(r)\) is not a physical observable, since it is not measurable: only differences of potential are measurable, and these are finite: \(\Delta V = V(r_2) - V(r_1)\).
+    \item \textbf{Idealized model:} Truly infinite wires do not exist in nature; they are approximate models for very long finite wires, valid when the probe charges are located very close to the wire.
+    \item \textbf{Insensitivity to the far region:} Provided \(R\) is much smaller than the actual length of the wire, the details of what happens at large distances (such as the physical endpoints of the real finite wire) should not significantly affect the local physics near the wire.
+    \item \textbf{Unobservability of \(V(R)\):} The absolute electrostatic potential \(V(R)\) is \textit{not} a physical observable. Only potential differences, \(\Delta V = V(R_1) - V(R_2)\), are experimentally measurable.
 \end{itemize}
 
-Thus we can apply the solution in two steps as we explained before:
-\begin{itemize}
-    \item \textbf{Regularization}: we introduce a regulator in the theory, which is a parameter that makes the integral finite. For example, we can introduce a cutoff \(\Lambda\) in the integral, such that we only integrate over \(x\) such that \(\vert x \vert < \Lambda\)
+We can therefore resolve the divergence using the exact same two-step strategy outlined for QFT:
+\begin{enumerate}
+    \item \textbf{Regularization:} We render the integral finite by introducing a spatial cutoff \(\Lambda\) (physically corresponding to modeling the wire as having finite length \(2\Lambda\)), replacing
           \[
-              \int_{-\infty}^{\infty} \mathrm{d} x \to \int_{-\Lambda}^{\Lambda} \mathrm{d} x,
+              \int_{-\infty}^{+\infty} \mathrm{d} x \longrightarrow \int_{-\Lambda}^{+\Lambda} \mathrm{d} x,
           \]
-          and then we can take the limit \(\Lambda \to \infty\) at the end:
+          with the limit \(\Lambda \to +\infty\) to be taken at the end. Evaluating the regularized integral gives
           \[
-              V(r) = \frac{\lambda}{4 \pi} \int_{-\Lambda}^{\Lambda} \frac{\mathrm{d} x}{\sqrt{r^2 + x^2}} = \frac{\lambda}{4 \pi} \log\left( \frac{\sqrt{r^2 + \Lambda^2} + \Lambda}{\sqrt{r^2 + \Lambda^2} - \Lambda}\right).
+              V(R) = \frac{\lambda}{4 \pi} \int_{-\Lambda}^{+\Lambda} \frac{\mathrm{d} x}{(x^2 + R^2)^{1/2}} = \frac{\lambda}{4 \pi} \log\left( \frac{\sqrt{\Lambda^2 + R^2} + \Lambda}{\sqrt{\Lambda^2 + R^2} - \Lambda} \right).
           \]
-          The divergence is still there in the limit \(\Lambda \to \infty\), but at least we have a finite result depending on the regulator \(\Lambda\).
+          Expanding for \(\Lambda \gg R\), we see explicitly how the logarithmic divergence isolates itself:
+          \[
+              V(R) = \frac{\lambda}{4 \pi} \log\left( \frac{4 \Lambda^2}{R^2} \right) + \mathcal{O}\left(\frac{R^2}{\Lambda^2}\right).
+          \]
+          The divergence reappears if we send \(\Lambda \to +\infty\), because \(V(R)\) itself is unobservable.
 
-    \item \textbf{Renormalization}: we redefine the parameters of the theory (the potential) in such a way that the physical observables (the electric field) are finite in the limit \(\Lambda \to \infty\). We can choose an arbitrary distance \(r_0\) (not too far from the wire) in order to renormalize the potential:
+    \item \textbf{Renormalization:} We replace the unobservable quantity \(V(R)\) with a genuinely observable one. Choosing an arbitrary reference distance \(R_0\) (close enough to the wire that \(R_0 \ll \Lambda\)), we define the \textbf{renormalized potential} as the potential difference
           \[
-              V_R(r) = V(r) - V(r_0),
+              V_R(R) \equiv V(R) - V(R_0).
           \]
-          which is an observable and indeed it is finite in the limit \(\Lambda \to \infty\):
+          Because it is a difference of potentials, \(V_R(R)\) is physically observable, and the \(\log(4\Lambda^2)\) divergence cancels identically:
           \[
-              V_R(r) = - \frac{\lambda}{4 \pi} \log\left( \frac{r^2}{r_0^2} \right) + \mathcal{O}(\frac{1}{\Lambda^2}),
+              V_R(R) = - \frac{\lambda}{4 \pi} \log\left( \frac{R^2}{R_0^2} \right) + \mathcal{O}\left(\frac{1}{\Lambda^2}\right) \xrightarrow{\;\Lambda \to +\infty\;} - \frac{\lambda}{4 \pi} \log\left( \frac{R^2}{R_0^2} \right).
           \]
-          as \(\Lambda \to \infty\). The divergence has thus disappeared in the renormalized potential \(V_R\), which is the physical observable, and we have a finite result for the electric field: ...
-\end{itemize}
+          The regulator \(\Lambda\) disappears completely in the limit \(\Lambda \to +\infty\), leaving a finite physical potential. One can immediately verify that taking its negative gradient recovers the exact electric field:
+          \[
+              E_i = - \partial_i V_R(R) = \frac{\lambda}{4\pi} \frac{\partial_i (R^2)}{R^2} = \frac{\lambda}{2 \pi R} \hat{R}_i.
+          \]
+\end{enumerate}
+
+\begin{remark}
+    Notice that renormalization has introduced a \textbf{new reference scale} \(R_0\), with respect to which the renormalized (physical) potential \(V_R(R)\) is defined. This also resolves our initial dimensional analysis paradox: the dimensionless function \(f\) is no longer a constant, but a function of the dimensionless ratio \(R/R_0\). Crucially, while \(V_R(R)\) depends on the arbitrary choice of \(R_0\), other physical observables—such as the electric field \(\mathbf{E}\) or potential differences between two other points—are completely independent of \(R_0\).
+\end{remark}
+
+These are essentially the exact same conceptual steps we will employ to extract finite predictions from loop corrections in QFT. Before returning to \(\phi^4\) theory, however, we will explore a few instructive variations of this classical example.
 
 \section{Regularization Schemes}
 
-A regularization scheme is a way to make the loop integrals finite, and there are many different regularization schemes that can be used in quantum field theory. The regularization we just showed is called \textbf{cutoff regularization}
+A \textbf{regularization scheme} is a systematic prescription for rendering divergent integrals temporarily finite so that they can be manipulated mathematically prior to renormalization. The procedure introduced in the previous section, i.e. replacing \(\int_{-\infty}^{+\infty} \mathrm{d}x \to \int_{-\Lambda}^{+\Lambda} \mathrm{d}x\), or in QFT imposing a hard momentum cutoff
 \[
-    \int_{-\infty}^{\infty} \mathrm{d}^4 k \to \int_{-\Lambda}^{\Lambda} \mathrm{d}^4 k,
+    \int_{-\infty}^{+\infty} \mathrm{d}^4 k \longrightarrow \int_{-\Lambda}^{+\Lambda} \mathrm{d}^4 k,
 \]
-which can be used in any theory, but it has the disadvantage of breaking Lorentz invariance and gauge invariance (and other symmetries), making intermediate steps in calculations more complicated (for example we cannot make use of the Ward identity anymore). It is not very convenient and outside textbook examples it is not used in practice.
+is known as \textbf{cutoff regularization}. Although conceptually straightforward and applicable in principle to any theory, a sharp momentum cutoff is rarely used in practice outside of pedagogical examples. Its primary drawback is that it explicitly breaks Lorentz invariance and other fundamental symmetries of the theory—most notably \textbf{gauge invariance}. Breaking these symmetries significantly complicates the intermediate stages of calculations (for instance, preventing the direct use of Ward identities), especially in gauge theories.
 
-    [...]
+On physical grounds, however, final observable predictions \textit{cannot} depend on how we choose to regulate our infinities: any scheme dependence would mean that low-energy observables depend on the arbitrary, unphysical details of physics at extreme scales (large distances in the infinite-wire problem, or the UV regime in QFT). Let us verify this independence by exploring alternative regularization schemes, first illustrating them on our classical infinite-wire potential \(V(R)\) and then translating them to QFT loop integrals.
 
-Let us present some of the most common regularization schemes used in quantum field theory:
 \begin{itemize}
-    \item \textbf{Modified interaction} (Pauli-Villars regularization): we can modify the form of the interaction in the high energy regime, since it should not affect the low energy physics. For example, we could modify the Coulomb potential at short distances by introducing:
+    \item \textbf{Modified Interaction (Pauli--Villars Regularization):}
+          Instead of truncating the integration domain, we can modify the interaction law in the asymptotic region that causes the divergence, since physical observables should be insensitive to the details of that regime. In the infinite-wire problem, the divergence originates at large distances \(r = \sqrt{x^2 + R^2}\), so we may modify Coulomb's law at large \(r\) by replacing
           \[
-              \frac{\lambda \mathrm{d} x}{4 \pi r} \to \frac{\lambda \mathrm{d} x}{4 \pi} \left( \frac{1}{r} - \frac{1}{\sqrt{r^2 + \Lambda^2}}\right),
+              \frac{\lambda \, \mathrm{d} x}{4 \pi r} \longrightarrow \frac{\lambda \, \mathrm{d} x}{4 \pi} \left( \frac{1}{r} - \frac{1}{(r^2 + \Lambda^2)^{1/2}} \right),
           \]
-          which will reduce to the original potential in the limit \(\Lambda \to \infty\), but it will be finite for any finite value of \(\Lambda\). The integral of the potential will now be finite
+          which smoothly reduces to the original Coulomb law in the limit \(\Lambda \to \infty\), while decaying as \(\mathcal{O}(\Lambda^2 / r^3)\) for \(r \gg \Lambda\). With this modification, the potential integral becomes convergent for any finite \(\Lambda\):
           \[
-              \dots
+              V(R) = \frac{\lambda}{4\pi} \int_{-\infty}^{+\infty} \mathrm{d}x \left( \frac{1}{(x^2 + R^2)^{1/2}} - \frac{1}{(x^2 + R^2 + \Lambda^2)^{1/2}} \right) = - \frac{\lambda}{4 \pi} \log\left( \frac{R^2}{R^2 + \Lambda^2} \right).
           \]
-          [...]
-          Loop integrals can be regularized in a similar way by modifying the propagator at high energies as
+          Defining the renormalized potential at the reference distance \(R_0\) as before, we obtain
           \[
-              \frac{i}{k^2 - m^2 + i \epsilon} \to \frac{i}{k^2 - m^2 + i \epsilon} - \frac{i}{k^2 - \Lambda^2 + i \epsilon},
+              V_R(R) \equiv V(R) - V(R_0) = - \frac{\lambda}{4 \pi} \log\left( \frac{R^2}{R_0^2} \right) + \frac{\lambda}{4\pi} \log\left( \frac{R^2 + \Lambda^2}{R_0^2 + \Lambda^2} \right) = - \frac{\lambda}{4 \pi} \log\left( \frac{R^2}{R_0^2} \right) + \mathcal{O}\left(\frac{1}{\Lambda^2}\right).
           \]
-          which makes it finite for any finite value of \(\Lambda\) and reduces to the original propagator in the limit \(\Lambda \to \infty\). This is the \textbf{Pauli-Villars} regularization scheme.
+          Crucially, although \(V_R(R)\) differs from the cutoff-regulated expression at finite \(\Lambda\), it reproduces the \textit{exact same} physical result in the limit \(\Lambda \to \infty\).
 
-    \item \textbf{Dimensional regularizarion}. The previous regularization scheme have a clear physical interpretation: ...
-          The method that is almost exclusively used today is called \textit{dimensional regularization} (by Giambiagi, Bollini ...), which do not have a clear physical interpretation, but it is very convenient for calculations and it preserves all the symmetries of the theory.
-
-          Dimensional regularization is based on the idea of performing the loop integrals in \(d\) dimensions instead of 4 dimensions, where \(d\) is a smaller number than 4, such that the loop integrals are finite. For example, the integral we are using as an example in the \(\phi^4\) theorywill be convenient to compute in \(d = 2,3\) dimensions. It turns out that we can compute it as an \uline{analytic function of the number of spacetime dimensions} \(d\):
+          In QFT, loop integrals can be regularized in an analogous manner by modifying the propagator at high momenta via the subtraction of a heavy auxiliary propagator of mass \(\Lambda\):
           \[
-              \int_{-\infty}^{\infty} \mathrm{d}^4 k \frac{1}{k^4} \to \int_{-\infty}^{\infty} \mathrm{d}^d k \frac{1}{k^4} = \dots
+              \frac{i}{k^2 - m^2 + i 0^+} \longrightarrow \frac{i}{k^2 - m^2 + i 0^+} - \frac{i}{k^2 - \Lambda^2 + i 0^+} = \frac{i(m^2 - \Lambda^2)}{(k^2 - m^2 + i 0^+)(k^2 - \Lambda^2 + i 0^+)}.
           \]
-          this function will have a pole for \(d=4\), which will be removed in smaller dimensions, and we can take the limit \(d \to 4\) at the end of the calculation, which will be equivalent to taking the limit \(\Lambda \to \infty\) in the cutoff regularization scheme.
+          At large loop momenta \(k \to \infty\), the regulated propagator falls off as \(k^{-4}\) instead of \(k^{-2}\), improving the UV convergence of loop integrals while recovering the physical propagator as \(\Lambda \to \infty\). This scheme is known as \textbf{Pauli--Villars regularization}.
 
-              [...]
+    \item \textbf{Dimensional Regularization:}
+          Both cutoff and Pauli--Villars regularization possess a clear physical interpretation: they smoothly or sharply suppress contributions from the UV region. Unfortunately, when applied to realistic Feynman diagrams, they still violate essential symmetries (such as gauge invariance in non-Abelian gauge theories), making intermediate computations highly cumbersome.
 
-          We can also apply it to our toy-example of the infinite wire potential, by performing the integral in \(d\) dimensions instead of 4 dimensions:
+          The scheme used almost exclusively in modern QFT is \textbf{dimensional regularization} (introduced by Bollini and Giambiagi, and independently by 't Hooft and Veltman). Although it lacks an intuitive physical picture, it yields the exact same renormalized predictions while preserving Lorentz invariance, gauge invariance (both Abelian and non-Abelian), and other key symmetries, making it vastly superior for practical calculations.
+
+          The central idea of dimensional regularization is to replace the number of spacetime dimensions in loop integrals from \(4\) to a generic parameter \(d\):
           \[
-              V(r) = \dots \begin{dcases}
-                  x \to \mathbf{x} = \begin{pmatrix}
-                                         x_1 & x_2 & \cdots & x_{d}
-                                     \end{pmatrix}                                           \\
-                  \mathrm{d} x \to \mathrm{d}^d x = \mathrm{d} x_1 \mathrm{d} x_2 \cdots \mathrm{d} x_{d} \\
-                  x^2 \to \vert \mathbf{x}^2 \vert = \sum_{j=1}^d x_j^2
+              \int \mathrm{d}^4 k \longrightarrow \int \mathrm{d}^d k.
+          \]
+          For instance, the logarithmically divergent \(\phi^4\) bubble integral \(V(p^2) \sim \int \mathrm{d}^4 k / k^4\) is UV convergent in lower integer dimensions such as \(d = 2\) or \(d = 3\). Remarkably, one can evaluate such integrals as an \uline{analytic function of the spacetime dimension \(d\)}. The resulting function exhibits a pole at \(d = 4\) (playing the role of \(\log \Lambda\)), which is cancelled by the renormalization procedure, leaving a finite physical prediction in the limit \(d \to 4\). One should view this abstract procedure as a powerful mathematical trick designed to reproduce the same physical answers one would obtain with a cutoff regulator.
+
+          To see how this works concretely, let us apply dimensional regularization to the infinite-wire potential
+          \[
+              V(R) = \frac{\lambda}{4\pi} \int_{-\infty}^{+\infty} \mathrm{d}x \, \frac{1}{(x^2 + R^2)^{1/2}}.
+          \]
+          We promote the one-dimensional integration variable \(x\) to a \(d\)-dimensional vector \(\mathbf{x}\):
+          \[
+              \begin{dcases}
+                  x \longrightarrow \mathbf{x} = (x_1, x_2, \ldots, x_d),                                               \\
+                  \mathrm{d} x \longrightarrow \mathrm{d}^d x = \mathrm{d} x_1 \, \mathrm{d} x_2 \cdots \mathrm{d} x_d, \\
+                  x^2 \longrightarrow \vert \mathbf{x} \vert^2 = \sum_{j=1}^d x_j^2.
               \end{dcases}
           \]
-          such that we can rewrite the potential as
+          Because changing \(\mathrm{d}x \to \mathrm{d}^d x\) alters the mass dimension of the integral by \(1 - d\) (since \([\mathrm{d}^d x] = -d\)), we must multiply by \(\mu^{d-1}\), where \(\mu\) is an arbitrary scale of mass dimension \([\mu] = 1\), in order to keep the physical dimensions \([V] = [\lambda] = 1\) unchanged:
           \[
-              V(r) = \dots
+              V(R) = \frac{\lambda}{4\pi} \mu^{d-1} \int_{-\infty}^{+\infty} \mathrm{d}^d x \, \frac{1}{(\vert \mathbf{x} \vert^2 + R^2)^{1/2}}.
           \]
-          where \(\mu\) is a scale with mass dimension \(1 = [\mu]\).
-              [...]
-              [...]
-          The integral is now convergent for \(0<d<1\), where it is analytic in \(d\). We can thus analytically continue the result in the whole complex plane with the exception for some points in which it will have poles. We can show that ...
+          Switching to \(d\)-dimensional spherical (polar) coordinates with radial variable \(r \equiv \vert \mathbf{x} \vert\), we write \(\int \mathrm{d}^d x = \int_0^{+\infty} r^{d-1} \, \mathrm{d}r \int \mathrm{d}\Omega_d\), where \(\Omega_d = \int \mathrm{d}\Omega_d\) is the total solid angle in \(d\) dimensions (which can itself be expressed analytically in \(d\) via Euler's Gamma function). Since the integrand is spherically symmetric, we obtain
           \[
-              \dots
+              V(R) = \frac{\lambda}{4\pi} \mu^{d-1} \Omega_d \int_0^{+\infty} \mathrm{d}r \, \frac{r^{d-1}}{(r^2 + R^2)^{1/2}}.
           \]
-          and we get the usual result for \(V_R\) as \(d \to 1\).
+          Inspecting the asymptotic behavior of the radial integrand—scaling as \(r^{d-1}\) for \(r \to 0\) and as \(r^{d-2}\) for \(r \to \infty\)—shows that the integral is strictly convergent in the strip \(0 < d < 1\), where it defines an analytic function of \(d\). It can then be \textbf{analytically continued} to the entire complex \(d\)-plane, except for isolated poles (in particular at the physical dimension \(d = 1\)). Deferring the explicit evaluation techniques for \(d\)-dimensional integrals to later sections, we quote the Laurent expansion of the result around \(d \to 1\):
+          \[
+              V(R) = \frac{\lambda}{4\pi} \left[ - \frac{2}{d - 1} - \log(\mu R)^2 + \text{const} \right] + \mathcal{O}(d - 1),
+          \]
+          where the first term isolates the pole at \(d = 1\) and the constant term is independent of \(R\). Forming the renormalized potential \(V_R(R) \equiv V(R) - V(R_0)\), both the pole \(-\frac{2}{d-1}\), the \(R\)-independent constant, and the arbitrary scale \(\mu\) cancel identically:
+          \[
+              V_R(R) = - \frac{\lambda}{4\pi} \log\left( \frac{R^2}{R_0^2} \right) + \mathcal{O}(d - 1) \xrightarrow{\;d \to 1\;} - \frac{\lambda}{4\pi} \log\left( \frac{R^2}{R_0^2} \right),
+          \]
+          recovering once again the exact same finite physical potential in the limit \(d \to 1\).
 
-    \item \textbf{Renormalization without regulators}. In principle, it is not necessary to introduce a regulator (\(\Lambda\) or \(d\)) in order to renormalize the theory: we can indeed introduce directly at the integrand level some physical, finite and renormalized quantities. Considering the toy example of the infinite wire potential, we could have introduced directly the renormalized potential at the integrand level as
+    \item \textbf{Renormalization Without Regulators (BPHZ Scheme):}
+          In principle, one does not need to introduce any intermediate regulator (neither \(\Lambda\) nor \(d\)) to perform renormalization. Instead, one can define physical, finite, renormalized quantities directly at the \textbf{integrand level}. In the infinite-wire example, combining \(V(R)\) and \(V(R_0)\) under a single integral sign immediately produces a manifestly convergent integral:
           \[
-              V_R(r) = V(r) - V(r_0) = \frac{\lambda}{4 \pi} \int_{-\infty}^{\infty} \mathrm{d} x \left( \frac{1}{\sqrt{r^2 + x^2} } - \frac{1}{\sqrt{r_0^2 + x^{2}}}\right) = -\frac{\lambda}{4 \pi} \log\left( \frac{r^2}{r_0^2} \right),
+              V_R(R) \equiv V(R) - V(R_0) = \frac{\lambda}{4 \pi} \int_{-\infty}^{+\infty} \mathrm{d} x \left( \frac{1}{(x^2 + R^2)^{1/2}} - \frac{1}{(x^2 + R_0^2)^{1/2}} \right) = -\frac{\lambda}{4 \pi} \log\left( \frac{R^2}{R_0^2} \right),
           \]
-          which is finite and does not require any regulator.
-              [...]
+          since at large \(\vert x \vert\) the integrand decays as \((R_0^2 - R^2) / (2 \vert x \vert^3)\) and requires no regularization whatsoever.
+
+          An analogous integrand-level subtraction strategy exists for multi-loop integrals in QFT, known as the \textbf{BPHZ (Bogoliubov--Parasiuk--Hepp--Zimmermann) renormalization scheme}. In practice, however, performing subtractions directly at the integrand level becomes exceedingly complicated for realistic theories and is rarely used in explicit calculations.
 \end{itemize}
 
-
-
-
-\section{One Loop Integrals in Dimensional Regularization}
-
-In general, the loop integrals we have to compute in quantum field theory are of the form
-\[
-    \int \frac{\mathrm{d}^D k}{(2\pi)^D} \frac{1}{D_1^{\alpha_1} D_2^{\alpha_2} \cdots D_n^{\alpha_n}},
-\]
-where we have defined the ``denominators of the propagators'' as
-\[
-    \begin{dcases}
-        D_i = l_i^2 - m_i^2 + i\epsilon, \\
-        l_i^{\mu} = k^{\mu} + \sum_{j=1} \beta_{ij} p_j^{\mu},
-    \end{dcases}
-\]
-where \(p_j\) are the external momenta and \(\beta_{ij}\) are some coefficients that depend on the topology of the diagram. We can also promote the metric tensor to \(D\) dimensions (1 timelike and \(D-1\) spacelike dimensions) as
-\[
-    g_{\mu \nu} = \begin{pmatrix}
-        1      & 0      & \cdots & 0      \\
-        0      & -1     & \cdots & 0      \\
-        \vdots & \vdots & \ddots & \vdots \\
-        0      & 0      & \cdots & -1
-    \end{pmatrix}, \quad \text{such that} \quad g_{\mu}^{\ \mu} = \delta^{\mu}_{\ \mu} = D.
-\]
-Since it is not convenient to treat an integral with many denominators, we can use the \textbf{Feynman parameters} to rewrite it as an integral with a single denominator:
-\[
-    \frac{1}{D_1 \cdots D_n} = \int_0^1 \mathrm{d} x_1 \cdots \int_0^1 \mathrm{d} x_n \, \delta\left( 1 - \sum_{j=1}^n x_j\right) \frac{(n-1)!}{\left( x_1 D_1 + \cdots + x_n D_n\right)^n},
-\]
-where the delta function is needed to ensure that the sum of the Feynman parameters \(x_i\) is equal to 1. By taking derivatives with respect to the propagator denominators \(D_i\) we can also get the following more general formula:
-\[
-    \left(\frac{\partial}{\partial D_i}\right) \implies \frac{1}{D_i^{\alpha_1} \cdots D_n^{\alpha_n}} = \int_0^1 \mathrm{d} x_1 \cdots \int_0^1 \mathrm{d} x_n \, \delta\left( 1 - \sum_{j=1}^n x_j\right) \frac{\Gamma(\alpha_1 + \cdots + \alpha_n)}{\Gamma(\alpha_1) \cdots \Gamma(\alpha_n)} \frac{x_1^{\alpha_1 - 1} \cdots x_n^{\alpha_n - 1}}{\left( x_1 D_1 + \cdots + x_n D_n\right)^{\alpha_1 + \cdots + \alpha_n}},
-\]
-with the condition of \(\alpha \equiv \sum_{i=1}^n \alpha_i\).
-
-In order to analitically continue the integral to non integer values of the exponents \(\alpha_i\) we have to introduce the \textbf{Gamma function}, which is defined as
-\[
-    \Gamma(z) = \int_0^{\infty} \mathrm{d} t \, t^{z-1} e^{-t},
-\]
-which is a generalization of the factorial function to complex numbers, since for positive integers \(n\) we have \(\Gamma(n) = (n-1)!\). The Gamma function has some important properties that we will use in the following:
-\begin{itemize}
-    \item It has poles at \(z = 0, -1, -2, \dots\) with residue \(\text{Res}(\Gamma(z), z=-n) = \frac{(-1)^n}{n!}\).
-    \item It satisfies the following functional equation: \(\Gamma(z+1) = z \Gamma(z)\), which is obtained by performing an integration by parts in the definition of the Gamma function.
-    \item By direct integration we can show that \(\Gamma(1) = 1\).
-    \item The last two properties together imply that \(\Gamma(n) = (n-1)!\) for positive integers \(n \geq 0\).
-\end{itemize}
-It converges for \(\Re(z) > 0\), but can also be analitically continued to the whole complex plane with the exception of the poles at \(z = 0, -1, -2, \dots\). Thus we are now ready to write the more general formula for the loop integrals in dimensional regularization (and in Feynman parameterization):
-\[
-    \frac{1}{D_1^{\alpha_1} \cdots D_n^{\alpha_n}} = \dots
-\]
-
-\begin{proof}
-    Let us start from noticing that the following integral after a change of variable \(x \to x^{\prime} =  D x\) can be rewritten in terms of gamma functions as
-    \[
-        \int_0^{\infty} \mathrm{d} x \, x^{\alpha - 1} e^{-D x} = D^{-\alpha} \int_0^{\infty} \mathrm{d} x^{\prime} \, x^{\prime \alpha - 1} e^{-x^{\prime}} = \frac{\Gamma(\alpha)}{D^{\alpha}}.
-    \]
-    If we apply this formula (referred to as the \textit{Schwinger's trick}) to the denominator of the propagators n times, we obtain:
-    \[
-        \frac{1}{D_1^{\alpha_1} \cdots D_n^{\alpha_n}} = \dots
-    \]
-
-    But we want to get to a Feynman parametrized form, thus we have to introduce the delta function to ensure that the sum of the Feynman parameters \(x_i\) is equal to 1. We can do this by using the following identity:
-    \[
-        1 = \int_0^{\infty} \mathrm{d} g \, \delta\left( g - \sum_{j=1}^n x_j\right),
-    \]
-    and then rescaling the Feynman parameters as \(x_i \to g x_i\), in order to get
-    \[
-        \frac{1}{D_1^{\alpha_1} \cdots D_n^{\alpha_n}} = \dots
-    \]
-
-    But now it is not difficult to recognize that the integral over \(g\) is again of the form of the Schwinger's trick, and we can perform it to get the final result:
-    \[
-        \dots
-    \]
-    which leads us to the desired formula.
-\end{proof}
-
-\begin{example}[D-dimensional solid angle]
-    We will show that the solid angle in \(D\) dimensions is given by
-    \[
-        \Omega_D = \int \mathrm{d} \Omega_D = \frac{2 \pi^{D/2}}{\Gamma(D/2)},
-    \]
-    where \(\mathrm{d} \Omega_D\) is the measure of the solid angle in \(D\) dimensions. We can start from the Gaussian integral in \(D\) dimensions, and we will compute it both in cartesian coordinates and in spherical coordinates:
-
-    [...]
-
-\end{example}
+\begin{remark}
+    Even though the BPHZ scheme is rarely used for practical computations, the fact that renormalization can be carried out \textit{in principle} without ever manipulating divergent integrals provides a powerful conceptual validation of the entire renormalization program. Indirectly, it also validates abstract regulators such as dimensional regularization: all consistent regularization schemes are simply alternative, computationally convenient tools designed to reproduce the exact, unambiguous finite predictions of the BPHZ framework.
+\end{remark}
