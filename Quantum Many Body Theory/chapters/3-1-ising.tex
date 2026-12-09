@@ -1,373 +1,375 @@
-\chapter{Monte Carlo Methods}
+\part[Classical and Quantum Orders on the Lattice]{Classical and Quantum Orders\\on the Lattice}
 
- [...]
+\chapter[Classical Ising Model and Monte Carlo Methods]{Classical Ising Model and\\Monte Carlo Methods}
 
-\section{The Ising Model as a Toy Model}
+This chapter introduces the classical Ising model and develops the numerical Monte Carlo framework required to study strongly correlated lattice systems beyond analytically solvable limits. We begin by reviewing the classical Ising model as a paradigm for phase transitions and critical phenomena, solving the one-dimensional chain exactly via the transfer matrix method and analyzing the emergence of finite-temperature spontaneous symmetry breaking in two dimensions through Onsager's solution and Peierls' argument. Because exact analytical evaluations become intractable in higher dimensions or in the presence of external fields, we next formulate the statistical foundations of Monte Carlo integration and Markov chain Monte Carlo (MCMC) sampling. After applying local update schemes to the Ising model and examining critical slowing down, we introduce cluster algorithms (focusing on the Wolff algorithm) that dramatically suppress autocorrelations near criticality. Finally, we extend this framework to quantum systems via Path Integral Monte Carlo, using the Suzuki-Trotter decomposition to map the 1D transverse-field quantum Ising model onto a 2D anisotropic classical Ising model, thereby setting the stage for the analytical study of the quantum Ising chain in the following chapter.
 
-lattice, spins, hamiltonian, external coupling term, internal coupling term (interaction), energy configuations\TODO{arrows on a lattice}
+\section{The Classical Ising Model as a Toy Model} \label{sec:classical_ising}
 
-The partition function is defined by
-\[
-    \dots
-\]
+To introduce our framework, we consider the classical Ising model, often regarded as the standard model of statistical physics. On a lattice \( \Lambda \) with \( N \) sites, each site \( i \) hosts a discrete classical spin variable \( \sigma_i \in \{-1, +1\} \), representing spin down (\( \downarrow \)) and spin up (\( \uparrow \)), respectively. \TODO{add image of classical spins represented as up and down arrows on a two dimensional square lattice}
 
-We are now interested to study strongly correlated systems, where the interaction term is not negligible. In particular, are interested in the \textbf{critical behavior} of the system, which is characterized by a phase transition (second order) at a critical temperature $T_c$. The critical behavior is characterized by the divergence of the correlation length $\xi$ and the susceptibility $\chi$ as $T \to T_c$. We are not interested in first order phase transitions, which are characterized by a discontinuity in the first derivative of the free energy (latent heat) and a finite correlation length at the transition. We will be interested in second and infinite order phase transitions.
+The equilibrium physics of the model is governed by the energy functional (Hamiltonian)
+\begin{equation} \label{eq:classical_ising_hamiltonian}
+    H[\sigma] = -J \sum_{\langle i, j \rangle} \sigma_i \sigma_j - h \sum_{i} \sigma_i \, ,
+\end{equation}
+where \( \langle i, j \rangle \) denotes summation over all nearest-neighbor pairs. The Hamiltonian consists of two competing terms:
+\begin{itemize}
+    \item \textbf{Exchange interaction (\( J \)):} couples neighboring spins. For \( J > 0 \) (\textbf{ferromagnetism}), the energy is minimized when adjacent spins align (\( \sigma_i \sigma_j = +1 \)), favoring macroscopic ordered configurations. For \( J < 0 \) (\textbf{antiferromagnetism}), adjacent spins prefer to anti-align (\( \sigma_i \sigma_j = -1 \)), favoring alternating patterns.
+    \item \textbf{External magnetic field (\( h \)):} couples individually to each spin, favoring alignment with the sign of the field (\( \sigma_i = +1 \) for \( h > 0 \) and \( \sigma_i = -1 \) for \( h < 0 \)). When the system's response is dominated by this external alignment or by thermal disorder at \( h = 0 \), the system exhibits \textbf{paramagnetism}.
+\end{itemize}
 
-\begin{remark}[Lattice QCD]
-    The natural way to regularize QFT is to put it on a lattice, which is the basis of lattice QCD. The Ising model is a toy model for lattice QCD, where the spins are replaced by quarks and the interaction term is replaced by the gauge field. The Ising model is a classical model, while lattice QCD is a quantum model. The lattice naturally introduces a cutoff, which is the lattice spacing. The continuum limit is obtained by taking the lattice spacing to zero, which corresponds to taking the cutoff to infinity.
+All equilibrium macroscopic properties are encoded in the partition function, defined as the sum of Boltzmann weights over all \( 2^N \) microscopic spin configurations:
+\begin{equation} \label{eq:classical_ising_partition_function}
+    \mathcal{Z} = \sum_{\{\sigma\}} e^{-\beta H[\sigma]} \, , \qquad \sum_{\{\sigma\}} \equiv \sum_{\sigma_1 = \pm 1} \sum_{\sigma_2 = \pm 1} \cdots \sum_{\sigma_N = \pm 1} \, ,
+\end{equation}
+where \( \beta = (k_B T)^{-1} \) is the inverse temperature. From \( \mathcal{Z} \), the basic thermodynamic observables follow directly: the free-energy density \( f = -\lim_{N \to \infty} (\beta N)^{-1} \ln \mathcal{Z} \), the magnetization \( m = -\partial f / \partial h \), the magnetic susceptibility \( \chi = \partial m / \partial h \), and the connected two-point correlation function \( G_c(r) = \langle \sigma_i \sigma_{i+r} \rangle - \langle \sigma_i \rangle \langle \sigma_{i+r} \rangle \sim e^{-r/\xi} \), whose asymptotic decay defines the correlation length \( \xi \).
+
+Our interest lies in strongly correlated regimes where the interaction term cannot be treated perturbatively. In modern many-body physics, strong correlations manifest through two central paradigms. The first is \textbf{critical behavior}, characterized by a continuous phase transition at a critical temperature \( T_c \) where the correlation length \( \xi \) and susceptibility \( \chi \) diverge. Unlike first-order phase transitions, which exhibit a discontinuity in the first derivative of the free energy (latent heat) and retain a finite correlation length at the transition, we focus on second-order and infinite-order phase transitions.
+
+\begin{remark}[Lattice QCD and Continuum Field Theories] \label{rem:lattice_qcd}
+    The natural non-perturbative way to regularize a quantum field theory (QFT) is to discretize spacetime on a lattice, which is the foundation of lattice QCD. The Ising model serves as a conceptual toy model for lattice QCD, where discrete spins mimic matter degrees of freedom (quarks) and the couplings play the role of gauge interactions, though the classical Ising model is a statistical system whereas lattice QCD is a quantum theory. Placing a theory on a lattice introduces an ultraviolet cutoff set by the lattice spacing \( a \); a continuum QFT is then rigorously recovered as the continuum limit \( a \to 0 \) (sending the cutoff to infinity) of a lattice statistical model tuned to its critical point, where \( \xi / a \to \infty \).
 \end{remark}
 
-There is spontaneous symmetry breaking in the Ising model, which is characterized by a non-zero magnetization below the critical temperature. The hamiltonian is invariant under a global $\mathbb{Z}_2$ symmetry (if we neglect the external field), which is spontaneously broken below the critical temperature. The order parameter is the magnetization, which is zero above the critical temperature and non-zero below the critical temperature, where the system chooses one of the two degenerate ground states. The critical exponents characterize the behavior of the order parameter and the correlation length near the critical temperature.
+In the absence of an external field (\( h = 0 \)), the Hamiltonian \eqref{eq:classical_ising_hamiltonian} is invariant under a global \( \mathbb{Z}_2 \) spin-inversion symmetry, \( \sigma_i \to -\sigma_i \) for all \( i \). Within the traditional Ginzburg-Landau paradigm, ordered phases arise via \textbf{spontaneous symmetry breaking} (SSB): below \( T_c \), the system spontaneously selects one of two degenerate ordered states and develops a non-zero magnetization \( m \neq 0 \), whereas \( m = 0 \) above \( T_c \). Near \( T_c \), the scaling of \( m \), \( \xi \), and \( \chi \) is governed by universal critical exponents.
 
-There is no local order parameter in the Ising model, only global information about the system.\footnote{An order parameter is an observable that is zero in one phase and non-zero in another phase, which characterizes the phase transition. A local order parameter is an order parameter that is defined at each point in space, while a global order parameter is an order parameter that is defined for the whole system. The magnetization is a global order parameter, and if we have to build a local one we have to seek for a finite supported operator (it does not need information from the whole system to be defined) that is non-zero in one phase and zero in another phase.}
+Crucially, phases within the Ginzburg-Landau paradigm are distinguished by a \textbf{local order parameter}, namely an expectation value \( \langle \mathcal{O} \rangle \) of an operator with finite spatial support (independent of the total system size \( L \)), such as a single-site spin \( \mathcal{O}_j = \sigma_j \) or a finite product \( \mathcal{O} = \prod_{j=1}^k \sigma_j \).\footnote{An order parameter is an observable that vanishes in one phase and is non-zero in another, thereby characterizing the phase transition. A local order parameter is constructed from an operator with finite spatial support, meaning it only probes a bounded region of the lattice. The total magnetization \( M = \sum_{j=1}^L \sigma_j \) is a sum of single-site local observables \( \mathcal{O}_j = \sigma_j \) (so \( m = \langle \sigma_j \rangle \) is probed locally), whereas phases outside the Landau paradigm admit no local order parameter and can only be detected via genuinely non-local operators spanning the system.}
 
-Using a topological description of the system, we can arrive to a lattice gauge theory, which is a quantum model. The Ising model is a classical model, while the lattice gauge theory is a quantum model. The lattice gauge theory is a generalization of the Ising model, where the spins are replaced by qubits and the interaction term is replaced by a gauge field. (Kitaev's toric code is a lattice gauge theory, which is a quantum model that exhibits topological order.) The topological order is characterized by a ground state degeneracy that depends on the topology of the system, and by the presence of anyons, which are quasiparticles that obey fractional statistics. The topological order is a global property of the system, which is not captured by local order parameters.
+The second paradigm of strong correlations consists of \textbf{topological orders} beyond spontaneous symmetry breaking, where no local order parameter exists and the defining information is stored globally across the system. Visually, just as a topologist regards a donut and a coffee mug as equivalent under smooth deformations (both have genus one) while distinguishing them from a glass (genus zero), topological phases are characterized by global invariants insensitive to local details. Theoretically, this description leads directly to \textbf{lattice gauge theories}, quantum models generalizing spin systems by placing qubit degrees of freedom on lattice links subject to local gauge constraints. A paradigmatic example is Kitaev's toric code, which exhibits topological order characterized by a topology-dependent ground-state degeneracy and emergent quasiparticles obeying fractional statistics (anyons).
 
-Integer quantum Hall effect, topological response of the system: robust to perturbations... topological information is preserved under continuous deformations of the system. The topological information is encoded in the ground state wavefunction, which is a global property of the system. The topological information is robust to perturbations, which is a consequence of the gap in the spectrum of the system. Topological quantum computing is a way to encode information in the topological properties of the system, which is robust to perturbations.
+Historically, this paradigm was inaugurated by the discovery of the integer quantum Hall effect (von Klitzing, 1980), exhibiting a quantized Hall response remarkably robust against local perturbations, followed by the fractional quantum Hall effect (1982), which revealed emergent excitations carrying fractional electric charge. Because topological information is encoded globally in the ground-state wave function and protected by a finite energy gap, it remains invariant under smooth local deformations. This robustness underpins Kitaev's proposal (1997) of topological quantum computation, in which quantum information is encoded in non-local topological degrees of freedom protected from local decoherence.
 
-We are going tostudy the Ising model in different regimes, theoretically and numerically. after studying the classical Ising model, we will study its quantized version, and in order to do that we will need to use and understand different methods (mean field theory, renormalization group, Monte Carlo simulations, etc.) to study the Ising model in different regimes. We will also study the Ising model in different dimensions, and we will see that the critical behavior is different in different dimensions. We will study the duality of the Ising model, which is a powerful tool to study the critical behavior of the system.
+Throughout this part of the course, we will investigate the Ising model across different dimensions and regimes, both analytically and numerically. After reviewing the 1D and 2D classical models, we will develop Monte Carlo methods, connect classical and quantum models via the path-integral mapping (\( d \)-dimensional quantum to \( (d+1) \)-dimensional classical), and exploit exact algebraic dualities and fermionization to uncover the phase diagram and excitations of the quantum Ising chain.
 
-\subsection{1D Ising Model}
+\subsection{1D Ising Model} \label{subsec:1d_ising}
 
-We are going to study the free energy and its discontinuities, given by the partition function, which is defined in \TODO{add label}.
-
-So the free energy is given by
+We begin by examining whether spontaneous symmetry breaking and ferromagnetic order can occur at finite temperature in the one-dimensional Ising chain at \( h = 0 \). Our diagnostic is the free energy per spin in the thermodynamic limit, obtained from the partition function \eqref{eq:classical_ising_partition_function}:
 \[
-    F = - \lim_{N \to \infty} \frac{k_B T}{N} \log \mathcal{Z},
+    f = -\lim_{N \to \infty} \frac{k_B T}{N} \ln \mathcal{Z} = -\lim_{N \to \infty} \frac{1}{\beta N} \ln \mathcal{Z} \, ,
 \]
-where \(k_B = 1.38 \times 10^{-23} \, \text{J/K}\) is the Boltzmann constant, \(T\) is the temperature, \(N\) is the number of spins, and \(\mathcal{Z}\) is the partition function. The free energy is a thermodynamic potential that characterizes the equilibrium properties of the system. The discontinuities in the free energy correspond to phase transitions, which are characterized by a change in the order parameter.
+where \( k_B = 1.38 \times 10^{-23}\,\mathrm{J/K} \) is the Boltzmann constant and \( N \) is the number of spins. Because \( f \) encodes the equilibrium thermodynamics, phase transitions appear as non-analyticities (singularities or discontinuities in derivatives) of \( f(T) \).
 
 \subsubsection{Transfer Matrix Method}
 
-We can rewrite the partition function in terms of a transfer matrix, which is a matrix that encodes the interactions between neighboring spins:
+Consider a chain of \( N \) spins with periodic boundary conditions (\( \sigma_{N+1} \equiv \sigma_1 \)) and zero external field (\( h = 0 \)). We factorize the Boltzmann weight into a product of nearest-neighbor factors:
 \[
     \begin{aligned}
-        \mathcal{Z} & = \sum_{\sigma_N = \pm 1} \sum_{\sigma_{N-1} = \pm 1} \dots \sum_{\sigma_1 = \pm 1} e^{-\beta H(\sigma_1, \sigma_2, \dots, \sigma_N)}                                       \\
-                    & = \sum_{\sigma_N = \pm 1} \sum_{\sigma_{N-1} = \pm 1} \dots \sum_{\sigma_1 = \pm 1} T_{\sigma_N, \sigma_{N-1}} T_{\sigma_{N-1}, \sigma_{N-2}} \dots T_{\sigma_2, \sigma_1},
+        \mathcal{Z} & = \sum_{\sigma_1 = \pm 1} \sum_{\sigma_2 = \pm 1} \cdots \sum_{\sigma_N = \pm 1} \exp\left( \beta J \sum_{i=1}^N \sigma_i \sigma_{i+1} \right)                                               \\
+                    & = \sum_{\sigma_1 = \pm 1} \sum_{\sigma_2 = \pm 1} \cdots \sum_{\sigma_N = \pm 1} T_{\sigma_1, \sigma_2} T_{\sigma_2, \sigma_3} \cdots T_{\sigma_{N-1}, \sigma_N} T_{\sigma_N, \sigma_1} \, ,
     \end{aligned}
 \]
-where \(T\) is the \(2\times 2\) transfer matrix, which is defined by
+where \( T \) is the \( 2 \times 2 \) \textbf{transfer matrix} whose entries encode the four possible configurations of two adjacent spins:
 \[
-    T_{\sigma_i, \sigma_{i-1}} = e^{-\beta H(\sigma_i, \sigma_{i-1})}, \quad \begin{pmatrix}
-        e^{\beta J}   & e^{- \beta J} \\
-        e^{- \beta J} & e^{\beta J}
-    \end{pmatrix}.
+    T_{\sigma, \sigma'} = e^{\beta J \sigma \sigma'} \, , \qquad T = \begin{pmatrix}
+        T_{++} & T_{+-} \\
+        T_{-+} & T_{--}
+    \end{pmatrix} = \begin{pmatrix}
+        e^{\beta J}  & e^{-\beta J} \\
+        e^{-\beta J} & e^{\beta J}
+    \end{pmatrix} \, .
 \]
-Using this formalism, we can write the partition function as a product of transfer matrices and then take the trace to obtain
+Here, the diagonal entries correspond to aligned spins (\( \sigma \sigma' = +1 \)) and the off-diagonal entries to anti-aligned spins (\( \sigma \sigma' = -1 \)). Because summing over each intermediate spin \( \sigma_i = \pm 1 \) executes standard matrix multiplication, the partition function collapses from a sum of \( 2^N \) terms to the trace of the \( N \)-th power of a \( 2 \times 2 \) matrix:
 \[
-    \mathcal{Z} = \text{Tr}(T^N).
+    \mathcal{Z} = \mathrm{Tr}\left( T^N \right) \, .
 \]
-So the whole problem reduces to finding the eigenvalues of the transfer matrix \(T\). The eigenvalues of \(T\) are given by its diagonalization, which is a standard linear algebra problem. We can compute them as follows:
+
+Since \( T \) is real and symmetric, evaluating the trace reduces to finding its eigenvalues via the characteristic equation:
 \[
-    \begin{aligned}
-        \det(T - \lambda I) = 0, \\
-        (e^{\beta J} - \lambda)^2 - (e^{- \beta J})^2 = 0,
-    \end{aligned}
+    \det\left( T - \lambda \mathbb{I} \right) = \left( e^{\beta J} - \lambda \right)^2 - e^{-2\beta J} = 0 \, ,
 \]
-which implies that the eigenvalues are
+which gives \( e^{\beta J} - \lambda = \pm e^{-\beta J} \), and hence
 \[
     \begin{cases}
-        \lambda_+ = e^{\beta J} + e^{- \beta J} = 2 \cosh(\beta J), \\
-        \lambda_- = e^{\beta J} - e^{- \beta J} = 2 \sinh(\beta J).
+        \lambda_+ = e^{\beta J} + e^{-\beta J} = 2 \cosh(\beta J) \, , \\
+        \lambda_- = e^{\beta J} - e^{-\beta J} = 2 \sinh(\beta J) \, .
     \end{cases}
 \]
-So in the end we have that the partition function is given by
+The partition function is therefore
 \[
-    \mathcal{Z} = \lambda_+^N + \lambda_-^N,
+    \mathcal{Z} = \lambda_+^N + \lambda_-^N = \lambda_+^N \left[ 1 + \left( \frac{\lambda_-}{\lambda_+} \right)^N \right] \, .
 \]
-such that the free energy is given by
-\[
-    F = - k_B T \lim_{N \to \infty} \frac{1}{N} \log(\lambda_+^N + \lambda_-^N) = - k_B T \log \lambda_+ = - k_B T \log(2 \cosh(\beta J)),
-\]
-since the term \(\lambda_-^N\) is negligible in the thermodynamic limit \(N \to \infty\). The free energy is a smooth function of the temperature, in the form of a logarithm of a positive and continuous function, so it is continuous and differentiable. Therefore, there is no phase transition in the 1D Ising model, which is consistent with the fact that there is no spontaneous symmetry breaking in one dimension.
+For any finite temperature \( T > 0 \) and ferromagnetic coupling \( J > 0 \), we have \( \lambda_+ > \lambda_- > 0 \), so \( (\lambda_- / \lambda_+)^N \to 0 \) exponentially as \( N \to \infty \). Only the largest eigenvalue survives in the thermodynamic limit, yielding the exact free energy per spin:
+\begin{equation} \label{eq:1d_ising_free_energy}
+    f = -k_B T \ln \lambda_+ = -k_B T \ln\left( 2 \cosh(\beta J) \right) \, .
+\end{equation}
+For all \( T > 0 \) (\( 0 < \beta < \infty \)), the argument \( 2 \cosh(\beta J) \) is strictly positive and analytic, so \( f(T) \) has no singularities at any finite temperature. Consequently, no finite-temperature phase transition or spontaneous symmetry breaking occurs in the 1D classical Ising model: the chain remains in a disordered paramagnetic phase for all \( T > 0 \), ordering only strictly at \( T = 0 \). (This reflects the general absence of finite-temperature long-range order in 1D short-range systems, paralleling the Mermin-Wagner-Hohenberg theorem for continuous symmetries in low dimensions.)
+
+\TODO{add image of the schematic phase diagram for the one dimensional Ising chain showing ferromagnetic order only at zero temperature and a disordered paramagnetic phase at any finite temperature}
 
 \subsubsection{Correlation Functions}
 
-If we consider the connected correlation function between spins, we can compute it using the transfer matrix formalism. A simple computation shows that
+To quantify how spatial correlations behave in the disordered phase, we evaluate the two-point spin correlation function \( \langle \sigma_i \sigma_{i+r} \rangle \) using the transfer matrix. Introducing the diagonal spin matrix \( \Sigma = \mathrm{diag}(1, -1) \) (the Pauli matrix \( Z \) in the \( \sigma \) basis), inserting a spin \( \sigma_i \) into the Boltzmann weight yields \( \sum_{\sigma_i = \pm 1} T_{\sigma_{i-1},\sigma_i} \sigma_i T_{\sigma_i,\sigma_{i+1}} = (T \Sigma T)_{\sigma_{i-1},\sigma_{i+1}} \). Repeating the trace construction with insertions at sites \( i \) and \( i + r \) (\( 0 \le r \le N \)) gives
 \[
-    \langle \sigma_1 \sigma_N \rangle = \left(\frac{\lambda_-}{\lambda_+}\right)^{N} = \left(\tanh(\beta J)\right)^{N} \sim e^{-N/\xi},
+    \langle \sigma_i \rangle = \frac{\mathrm{Tr}\left( \Sigma T^N \right)}{\mathrm{Tr}\left( T^N \right)} \, , \qquad \langle \sigma_i \sigma_{i+r} \rangle = \frac{\mathrm{Tr}\left( \Sigma T^r \Sigma T^{N-r} \right)}{\mathrm{Tr}\left( T^N \right)} \, ,
 \]
-where \(\xi\) is the correlation length, which is given by
+which are independent of \( i \) by cyclicity of the trace (translation invariance). Expanding \( T = \sum_{a = \pm} \lambda_a \ket{\phi_a}\bra{\phi_a} \) in its orthonormal eigenvectors \( \ket{\phi_\pm} = \frac{1}{\sqrt{2}}(1, \pm 1)^{\mathsf{T}} \), we find \( \bra{\phi_+} \Sigma \ket{\phi_+} = 0 \) (confirming \( \langle \sigma_i \rangle = 0 \) by \( \mathbb{Z}_2 \) symmetry) and \( \bra{\phi_-} \Sigma \ket{\phi_+} = 1 \). Taking \( N \to \infty \) at fixed separation \( r \), only the dominant eigenvalue survives in the \( (N - r) \)-th power, so the connected correlation function reduces to a pure exponential:
 \[
-    \xi = -\frac{1}{\log(\tanh(\beta J))}.
+    G_c(r) = \langle \sigma_i \sigma_{i+r} \rangle - \langle \sigma_i \rangle \langle \sigma_{i+r} \rangle = \left( \frac{\lambda_-}{\lambda_+} \right)^r = \left( \tanh(\beta J) \right)^r = e^{-r/\xi} \, ,
 \]
-The correlation length is finite for any finite temperature, which implies that there is no long-range order in the 1D Ising model. The correlation length diverges only in the limit \(T \to 0\), which corresponds to the ground state of the system. Therefore, there is no phase transition in the 1D Ising model, which is consistent with the fact that there is no spontaneous symmetry breaking in one dimension.
+where the correlation length \( \xi \) is given by
+\begin{equation} \label{eq:1d_ising_correlation_length}
+    \xi = -\frac{1}{\ln\left( \tanh(\beta J) \right)} = \left[ \ln\left( \frac{\lambda_+}{\lambda_-} \right) \right]^{-1} \, .
+\end{equation}
+Note the general structural lesson: the inverse correlation length \( \xi^{-1} \) is given by the logarithm of the ratio of the two largest transfer-matrix eigenvalues, acting as a spectral gap.
 
-So in the 1D Ising model, the correlation length is finite for any finite temperature: the system does not exhibit a phase transition, and there it remains in a paramagnetic phase for any finite temperature. The system only exhibits a phase transition in the limit \(T \to 0\), where the correlation length diverges and the system becomes ordered. \TODO{add plot of correlation length vs temperature}
-\TODO{add plot of correlation function vs distance for different temperatures (log log)}
+Since \( \tanh(\beta J) < 1 \) for every finite temperature, \( \xi \) remains strictly finite for all \( T > 0 \), confirming the absence of long-range order. At high temperatures (\( T \gg J \)), correlations decay rapidly with \( \xi \lesssim 1 \). In the low-temperature limit (\( \beta J \gg 1 \)), expanding \( \tanh(\beta J) = (1 - e^{-2\beta J})/(1 + e^{-2\beta J}) \simeq 1 - 2 e^{-2\beta J} \) yields an exponential growth of the correlation length:
+\[
+    \xi \simeq \frac{1}{2} e^{2\beta J} \qquad (\beta J \to \infty) \, .
+\]
+Although the chain develops strong short-range correlations as \( T \to 0 \), \( \xi \) diverges only strictly at \( T = 0 \), which acts as the zero-temperature critical point of the 1D model.
 
-\subsection{2D Ising Model}
+\TODO{add image of the correlation length versus temperature in the one dimensional Ising chain showing exponential growth near zero temperature}
 
-Different definitions of the 2D Ising model: square lattice, triangular lattice, Kagome lattice, etc.\TODO{image of ising on different lattices} The 2D Ising model exhibits a phase transition at a finite temperature \(T_c\), which is characterized by a divergence of the correlation length and the susceptibility. But does the lattice matter? If we imagine the spacing \(J\) of the lattices to be the same, then the critical temperature \(T_c\) is different for different lattices, but we wont go into that.
+\TODO{add image of the two point spin correlation function versus distance on a logarithmic scale comparing high and low temperature regimes}
 
-Instead, let us imagine the triangular lattice, given two different spins in the bottom angles of the triangle, we can see that the spin in the top angle is \textit{frustrated}, since it cannot satisfy both interactions with the bottom spins. This is an example of \textbf{frustration}, which is a phenomenon that occurs in systems with competing interactions: the system cannot satisfy all interactions simultaneously, which leads to a degenerate ground state and a complex energy landscape. Frustration can lead to interesting phenomena, such as spin glasses, which are disordered magnetic systems with a complex energy landscape and slow dynamics. For now we are sticking to the square lattice, which is the simplest case, but we will see that on a triangular lattice the connection with QFT is more direct...
+\subsection{2D Ising Model} \label{subsec:2d_ising}
+
+Moving from one to two dimensions, the Ising model can be defined on a variety of lattice geometries, such as the square, triangular, and kagome lattices. \TODO{add image of the two dimensional Ising model on square triangular and kagome lattices} Unlike the 1D chain, the 2D ferromagnetic Ising model undergoes a genuine phase transition at a finite critical temperature \( T_c > 0 \), characterized by the divergence of both the correlation length \( \xi \) and the susceptibility \( \chi \). Even when the exchange coupling \( J \) is held fixed across different lattices (for instance, an isotropic square lattice with \( J_\parallel = J_\perp = J \) versus a triangular lattice), the non-universal numerical value of \( T_c \) depends on the lattice geometry and coordination number, whereas the universal critical exponents remain identical for unfrustrated ferromagnetic couplings.
+
+When the exchange interaction is antiferromagnetic (\( J < 0 \)), however, lattice geometry introduces a qualitatively new phenomenon on non-bipartite lattices such as the triangular or kagome lattice. Consider a single elementary triangular plaquette: if the two bottom spins are anti-aligned to satisfy their mutual bond, the third spin at the top vertex cannot simultaneously anti-align with both neighbors. \TODO{add image of magnetic frustration on a triangular plaquette with antiferromagnetic interactions} This inability to minimize all local interaction terms simultaneously is known as \textbf{geometric frustration} (or magnetic frustration). Frustration generates a macroscopic ground-state degeneracy and a rugged energy landscape, playing a central role in spin glasses (disordered magnetic systems with slow, glassy dynamics) and complex combinatorial optimization. In the following, we focus on the isotropic square lattice, which is the simplest unfrustrated geometry, though we note that alternative discretizations (such as the triangular lattice) can also provide convenient bridges toward continuum quantum field theories.
 
 \subsubsection{Exact Onsager Solution}
 
-The 2D Ising model on a square lattice was solved exactly by Lars Onsager in 1944, using the transfer matrix method and the theory of Toeplitz determinants. The exact solution shows that the 2D Ising model exhibits a phase transition at a finite temperature \(T_c\), which is characterized by a divergence of the correlation length and the susceptibility.\TODO{add drawing of correlation length vs temperature} It is a second order phase transition, which is characterized by a continuous change in the order parameter and a divergence of the correlation length.
-
-Below the critical temperature, the system exhibits spontaneous symmetry breaking, which is characterized by a non-zero magnetization. The order parameter is the magnetization, which is zero above the critical temperature and non-zero below the critical temperature, where the system chooses one of the two degenerate ground states.
-
-\subsubsection{Peierl's Argument}
-
-Imagine to put a domain wall in the system, which is a line that separates two regions with different magnetization: in 1D imagine a line that separates two regions with different magnetization, one of all \(\uparrow\) and the other of all \(\downarrow\). The energy cost of creating a domain wall is proportional to its length, which is given by \(E \sim J \ell\), where \(\ell\) is the length of the domain wall. The entropy associated with the domain wall is proportional to its length, which is given by \(S \sim k_B \ell\). So the domain wall gives a contribution to the free energy and one to the entropy:\TODO{wrong computations, check}
+The 2D Ising model on a square lattice with isotropic ferromagnetic coupling \( J > 0 \) and zero external field (\( h = 0 \)) was solved exactly by Lars Onsager in 1944 via the transfer matrix method (later streamlined through Toeplitz determinants and free-fermion techniques). Onsager proved that the model undergoes a continuous, second-order phase transition at the exact critical coupling
 \[
-    \Delta F = \Delta E - T \Delta S \sim J \ell - k_B T \ell = \ell (J - k_B T).
+    \sinh(2\beta_c J) = 1 \implies \beta_c J = \frac{1}{2} \ln\left( 1 + \sqrt{2} \right) \approx 0.4407 \, ,
 \]
-As we take the TD limit in 1D we will have
+corresponding to \( k_B T_c \approx 2.269 \, J \). At \( T = T_c \), the correlation length \( \xi \) and magnetic susceptibility \( \chi \) diverge. \TODO{add image of the correlation length versus temperature in the two dimensional square lattice Ising model diverging at the critical temperature}
+
+For \( T < T_c \), the global \( \mathbb{Z}_2 \) symmetry is spontaneously broken and the system develops long-range ferromagnetic order, selecting one of the two symmetry-broken ground states. As subsequently derived by Yang (1952), the exact spontaneous magnetization is
 \[
-    \Delta F \sim \ell (J - k_B T) \to -\infty,
+    m(T) = \left[ 1 - \sinh^{-4}(2\beta J) \right]^{1/8} \qquad (T < T_c) \, ,
 \]
-which implies that the domain wall is favorable and the system will be always disordered: no phase transition and always in a paramagnetic phase.
+which vanishes continuously as \( (T_c - T)^{1/8} \) upon approaching \( T_c \) from below and remains identically zero in the disordered paramagnetic phase (\( T > T_c \)).
 
-If we try to promote the argument to 2D, we will have an energy cost of creating a domain wall that is proportional to its length, which is given by \(E \sim J \ell\), where \(\ell\) is the length of the domain wall. The entropy associated with the domain wall is proportional to its area, which is given by \(S \sim k_B \ell^2\). So the domain wall gives a contribution to the free energy and one to the entropy:
+\subsubsection{Peierls' Argument}
+
+To understand physically why ferromagnetic order survives at finite temperature in \( d \ge 2 \) but is destroyed in \( d = 1 \), we apply \textbf{Peierls' argument}, which compares the energy cost \( \Delta E \) and entropic gain \( T \Delta S \) of nucleating a domain wall (an interface separating regions of opposite magnetization) in the free energy \( \Delta F = \Delta E - T \Delta S \).
+
+\paragraph{One dimension.} Consider an open 1D ferromagnetic chain of \( N \) spins. The fully aligned ground state has energy \( E_{\mathrm{FM}} = -J(N - 1) \) and negligible entropy (\( S_{\mathrm{FM}} = k_B \ln 2 \)). Introducing a single domain wall flips all spins to one side of a chosen bond, changing that bond's energy from \( -J \) to \( +J \). The energy cost is therefore a finite constant independent of the system size:
 \[
-    \Delta F = \Delta E - T \Delta S \sim J \ell - k_B T \ell^2 = \ell (J - k_B T \ell).
+    \Delta E = E_{\mathrm{DW}} - E_{\mathrm{FM}} = 2J \, .
 \]
-As we take the TD limit in 2D we will have a region in which the domain wall is not favorable, which implies that the system can be ordered and exhibit a phase transition at a finite temperature \(T_c\). The Peierl's argument shows that the 2D Ising model exhibits a phase transition at a finite temperature \(T_c\), which is characterized by a divergence of the correlation length and the susceptibility. It is a second order phase transition, which is characterized by a continuous change in the order parameter and a divergence of the correlation length.\TODO{check computations of the whole subsubsection, add drawing of domain wall in 1D and 2D}
-
-
-
-
-
-
-
-\section{Motivation for Monte Carlo Methods}
-
-Speaking about the ising model, we have seen that the 1D case is exactly solvable, while the 2D case is exactly solvable only in the absence of an external field. In general, the Ising model is not exactly solvable in higher dimensions or in the presence of an external field. Therefore, we need to use numerical methods to study the Ising model in these cases.
-
-Even if the ising model is ideal and simple, its universal behavior is shared by many other systems, and therefore it is a good model to study the critical behavior of strongly correlated systems. The famous bootstrap program was developed with the aim of solving the 3D Ising model, which is not exactly solvable.
-
-In the ising model, studying its partition function we can notice that the number of configurations grows exponentially with the number of spins
+(Under periodic boundary conditions, domain walls must be created in pairs, giving \( \Delta E = 4J \).) Because this point-like defect can be placed at any of the \( N - 1 \) bonds along the chain, the configurational entropy grows logarithmically with system size, \( \Delta S = k_B \ln(N - 1) \simeq k_B \ln N \). The resulting change in free energy is
 \[
-    \mathcal{Z} = \sum_{\{\sigma_i\}} e^{-\beta H(\{\sigma_i\})} \sim 2^N,
+    \Delta F = \Delta E - T \Delta S \simeq 2J - k_B T \ln N \, .
 \]
-where \(N\) is the number of spins. Even if we don't consider the simulation of the system but only the computation of the partition function, we can see that the number of configurations reaches astronomical numbers for a relatively small number of spins. For example, for \(N = 100\) spins, the number of configurations is \(2^{100} \sim 10^{30}\), which is larger than the number of atoms in the observable universe, orders of magnitude more data than what we can store in a computer. Therefore, we need to use numerical methods to study the Ising model in these cases.
+In the thermodynamic limit (\( N \to \infty \)), the entropic term \( -k_B T \ln N \) overwhelms the constant energy cost \( 2J \) for any \( T > 0 \), yielding \( \Delta F \to -\infty \). Domain walls therefore proliferate spontaneously, destroying long-range order and keeping the 1D system in a paramagnetic phase at all finite temperatures.
 
-Speaking about \(P \neq NP\) problems, we can see that the Ising model is a \(NP\) problem, since we can verify a solution in polynomial time, but we cannot find a solution in polynomial time. The Ising model is a combinatorial optimization problem, which is a class of problems that are hard to solve but easy to verify.
+\paragraph{Two and higher dimensions.} In two dimensions, a domain wall is no longer a point defect, but a one-dimensional closed contour of perimeter \( \ell \) on the dual lattice enclosing an island of flipped spins (or a system-spanning boundary of length \( \sim L \sim \sqrt{N} \); more generally, in \( d \) dimensions the interface scales as \( L^{d-1} \)). Every unit segment of the contour breaks one ferromagnetic bond, so the energy cost grows linearly with the perimeter:
+\[
+    \Delta E(\ell) = 2J \ell \, .
+\]
+To estimate the entropy, note that a closed non-backtracking loop of length \( \ell \) on the square lattice has at most \( 3 \) possible directions at each step. The number of distinct contours of perimeter \( \ell \) that enclose a given site (say, the origin) is bounded above by \( \Omega(\ell) \le \ell^2 3^\ell \), giving an entropic contribution \( \Delta S(\ell) \le k_B (\ell \ln 3 + 2 \ln \ell) \). For large perimeters \( \ell \), both energy and entropy scale linearly with \( \ell \), so the free-energy cost satisfies
+\[
+    \Delta F(\ell) = \Delta E(\ell) - T \Delta S(\ell) \gtrsim \ell \left( 2J - k_B T \ln 3 \right) \, .
+\]
+Crucially, when the temperature is sufficiently low (\( k_B T < 2J / \ln 3 \)), the energy penalty dominates the entropic gain and \( \Delta F(\ell) > 0 \) grows with the perimeter, suppressing large droplets of reversed spins. More rigorously, imposing \( + \) boundary conditions on the lattice, the spin \( \sigma_0 \) at the origin can be flipped only if it is enclosed by at least one closed domain wall of length \( \ell \ge 4 \), yielding the Peierls bound:
+\begin{equation} \label{eq:peierls_bound}
+    P\left( \sigma_0 = -1 \mid + \text{ b.c.} \right) \le \sum_{\ell \ge 4} \ell^2 3^\ell e^{-2\beta J \ell} \xrightarrow{\beta \to \infty} 0 \, .
+\end{equation}
+Because this upper bound holds uniformly in the system volume, the expectation value \( \langle \sigma_0 \rangle = 1 - 2 P(\sigma_0 = -1 \mid + \text{ b.c.}) \) remains strictly positive at low temperatures. Ferromagnetic order is therefore thermodynamically stable at low \( T \) in \( d = 2 \) (and a fortiori in \( d \ge 3 \)), establishing the existence of a finite-temperature phase transition at \( T_c > 0 \).
 
-An attempt to address these problems was made by Metropolis et al. in 1953, who developed the Metropolis algorithm, which is a Monte Carlo method that allows to sample configurations of the system according to the Boltzmann distribution. The Metropolis algorithm is a Markov chain Monte Carlo method, which means that it generates a sequence of configurations that are correlated with each other, but the correlation decays exponentially with the number of steps.
+\TODO{add image of domain walls in the one dimensional Ising chain and in the two dimensional square lattice}
 
-It was a revolution in how peaple conceaved mathematics: machine started to be used to solve problems that were not solvable analytically, and the Monte Carlo method was a way to use random numbers to solve problems that were not solvable deterministically.
+While the 1D chain and the zero-field 2D square-lattice Ising model admit exact analytical solutions, evaluating the partition function \eqref{eq:classical_ising_partition_function} analytically becomes intractable in three dimensions or in the presence of a finite external magnetic field. This non-integrability directly motivates the numerical Monte Carlo methods developed in the remainder of this chapter.
 
-computing partition function in low temperature limit... organizing principle... probability theory...
+% ====== session 14 ======
 
-\subsection{Sampling a Probability Distribution}
+\section{Motivation and Foundations of Monte Carlo Methods} \label{sec:mc_foundations}
 
-Mean and variance, finite number of samples
+While the 1D classical Ising model is exactly solvable at all temperatures and magnetic fields via the transfer matrix method, and the 2D Ising model admits Onsager's exact solution at zero external field, no exact analytical solution is known in higher dimensions (\( d = 3, 4 \)) or in the presence of a finite magnetic field. Studying strongly correlated lattice models in generic dimensions therefore requires non-perturbative numerical methods.
 
-good estimator of the mean is the average
+Despite its formal simplicity, solving the 3D Ising model is of central importance across physics because of universality. Its critical behavior governs not only uniaxial magnets and binary alloys, but also the liquid-gas critical point of water (where the density difference \( \varrho - \varrho_c \) breaks a discrete \( \mathbb{Z}_2 \) symmetry in three dimensions). In high-energy and mathematical physics, determining the critical exponents of the 3D Ising model to unprecedented precision also served as the flagship benchmark of the Conformal Bootstrap program in conformal field theory.
 
-a good estimator of the variance is the ``error'', final formula... we can trust the error iff the \(A_i\) are uncorrelated.
+Inspecting the partition function \eqref{eq:classical_ising_partition_function} reveals why exact brute-force evaluation is impossible. Since each of the \( N \) spins takes two values, the configuration sum contains \( 2^N \) terms:
+\[
+    \mathcal{Z} = \sum_{\{\sigma\}} e^{-\beta H[\sigma]} \, , \qquad \langle \mathcal{O} \rangle = \frac{1}{\mathcal{Z}} \sum_{\{\sigma\}} \mathcal{O}[\sigma] e^{-\beta H[\sigma]} \, .
+\]
+Even merely storing the \( 2^N \) configuration energies or Boltzmann weights in memory hits an exponential wall: \( N = 10 \) spins (\( 2^{10} \simeq 10^3 \) states) require roughly \( 1\text{--}10\,\mathrm{KB} \); \( N = 20 \) (\( \simeq 10^6 \) states) require \( \sim 100\,\mathrm{MB} \); \( N = 30 \) (\( \simeq 10^9 \) states) require \( \sim 100\,\mathrm{GB} \); and by \( N = 40 \) (\( \simeq 10^{12} \) states), storage already reaches the terabyte-to-petabyte scale. For \( N = 100 \) spins, \( 2^{100} \sim 10^{30} \) configurations exceed any conceivable computer memory, while a macroscopic solid (\( N \sim 10^{23} \)) lies utterly beyond exact enumeration. From the viewpoint of computational complexity, assuming the \( P \neq NP \) conjecture, evaluating the partition function or finding the exact ground state of a generic Ising model is \( NP \)-hard: candidate configurations can be evaluated in polynomial time, yet no exact polynomial-time algorithm exists.
 
-\subsection{Hit or Miss: Evaluating the Area of a Circle}
+\TODO{add image of a diagram illustrating the exponential scaling of the Ising partition function and memory requirements from ten to forty spins}
 
-[...]\TODO{draw unit circle inscribed in a square, with random points inside the square, some in the circle and some outside the circle.}
+A decisive breakthrough came in 1953, at the dawn of electronic computing (with machines such as MANIAC at Los Alamos), when Metropolis, Rosenbluth, Rosenbluth, Teller, and Teller introduced a stochastic framework for equilibrium statistical mechanics. Much like modern computational revolutions, this shifted computers from deterministic calculators into engines of stochastic simulation using random numbers. The underlying physical insight is that almost none of the \( 2^N \) configurations actually contribute to the partition function. Factoring out the ground-state energy \( E_0 = \min_{\{\sigma\}} H[\sigma] \) (with degeneracy \( g_0 \)), we can rewrite \eqref{eq:classical_ising_partition_function} as
+\[
+    \mathcal{Z} = e^{-\beta E_0} \sum_{\{\sigma\}} e^{-\beta \left( H[\sigma] - E_0 \right)} = e^{-\beta E_0} \left( g_0 + \sum_{\{\sigma\}:\, H[\sigma] > E_0} e^{-\beta \left( H[\sigma] - E_0 \right)} \right) \, .
+\]
+Because \( H[\sigma] - E_0 > 0 \) for every excited state, in the low-temperature limit (\( \beta J \gg 1 \)) the Boltzmann factors of almost all configurations vanish exponentially. Equilibrium statistical mechanics thus provides a natural organizing principle (energetics balanced by entropy via the Boltzmann weight) that selects the small subset of relevant states. The core idea of the \textbf{Monte Carlo method} (named after the casino district in Monaco, reflecting its reliance on random sampling) is to translate this physical organizing principle into probability theory: rather than summing deterministically over all \( 2^N \) states, we interpret the normalized Boltzmann weights as a probability distribution and sample preferentially the configurations that carry significant weight.
+
+\subsection{Sampling a Probability Distribution} \label{subsec:mc_sampling_statistics}
+
+In Monte Carlo calculations, the target quantity is a high-dimensional sum \( A_M = \sum_{x_j \in J} f(x_j) \) or the corresponding integral over a domain \( V \), \( A = \int_V \mathrm{d}^D x \, f(x) \), approached as \( A = \lim_{M \to \infty} A_M / M \). Controlling how rapidly this limit is reached requires rigorous estimators for both the mean and the confidence interval.
+
+Suppose we draw \( M \) statistical samples \( \{ A_1, A_2, \dots, A_M \} \) of an observable \( A \) characterized by exact mean \( \langle A \rangle \) and exact variance
+\begin{equation} \label{eq:exact_variance}
+    \sigma^2 = \langle A^2 \rangle - \langle A \rangle^2 \, .
+\end{equation}
+Invoking the Central Limit Theorem, we assume that the estimated quantity follows a Gaussian probability density centered at \( \langle A \rangle \) with standard deviation \( \sigma \):
+\[
+    f(x) = \frac{1}{\sqrt{2\pi}\,\sigma} \exp\left( -\frac{(x - \langle A \rangle)^2}{2\sigma^2} \right) \, .
+\]
+From a finite dataset of \( M \) outcomes, an unbiased estimator of the true mean \( \langle A \rangle \) is the sample average:
+\[
+    \overline{A} = \frac{1}{M} \sum_{i=1}^M A_i \, , \qquad \langle \overline{A} \rangle = \langle A \rangle \, .
+\]
+Under Gaussian statistics, the standard error on this average scales as \( \mathrm{Error} = \sigma / \sqrt{M} \). Because \( \sigma \) is unknown, we must estimate it from the sampled data. Defining the centered deviation of each observation from the sample average, \( \delta A_i = A_i - \overline{A} \) (which satisfies \( \overline{\delta A} = 0 \) and \( \langle \delta A_i \rangle = 0 \)), the sample variance reads
+\[
+    \overline{(\delta A)^2} = \frac{1}{M} \sum_{i=1}^M (\delta A_i)^2 = \frac{1}{M} \sum_{i=1}^M (A_i - \overline{A})^2 = \overline{A^2} - (\overline{A})^2 \, .
+\]
+Taking the expectation value \( \langle \cdot \rangle \) over the exact target distribution gives \( \langle \overline{A^2} \rangle = \langle A^2 \rangle \) for the first term, while expanding the square in the second term yields
+\[
+    \langle (\overline{A})^2 \rangle = \frac{1}{M^2} \left( \sum_{i=1}^M \langle A_i^2 \rangle + \sum_{i \neq j} \langle A_i A_j \rangle \right) = \frac{1}{M} \langle A^2 \rangle + \frac{1}{M^2} \sum_{i \neq j} \langle A_i A_j \rangle \, .
+\]
+At this step, we invoke the crucial assumption of \textbf{statistical independence}: if the observations \( A_i \) and \( A_j \) (\( i \neq j \)) are uncorrelated, then \( \langle A_i A_j \rangle = \langle A_i \rangle \langle A_j \rangle = \langle A \rangle^2 \). Since there are \( M(M - 1) \) off-diagonal pairs, this reduces to
+\[
+    \langle (\overline{A})^2 \rangle = \frac{1}{M} \langle A^2 \rangle + \frac{M - 1}{M} \langle A \rangle^2 \, .
+\]
+Subtracting this expression from \( \langle \overline{A^2} \rangle = \langle A^2 \rangle \) and using \eqref{eq:exact_variance}, we find
+\[
+    \langle \overline{(\delta A)^2} \rangle = \left( 1 - \frac{1}{M} \right) \left( \langle A^2 \rangle - \langle A \rangle^2 \right) = \sigma^2 \left( 1 - \frac{1}{M} \right) \, .
+\]
+Inverting this relation provides the unbiased variance estimator \( \sigma^2 \approx \frac{M}{M-1} \overline{(\delta A)^2} \), which substituted into \( \sigma / \sqrt{M} \) yields the standard error of the mean:
+\begin{equation} \label{eq:mc_standard_error}
+    \mathrm{Error} = \sqrt{\frac{\sum_{i=1}^M (\delta A_i)^2}{M(M - 1)}} \, .
+\end{equation}
+The factor \( M(M - 1) \) in the denominator (Bessel's correction) corrects the bias introduced by estimating the mean from the same finite sample. Crucially, \eqref{eq:mc_standard_error} is valid if and only if the distribution of estimates is Gaussian and the sampled values \( A_i \) are statistically uncorrelated.
+
+\subsection{Hit-or-Miss: Evaluating the Area of a Circle} \label{subsec:hit_or_miss}
+
+As a first concrete Monte Carlo integral, consider estimating the area \( A_C \) of the unit circle inscribed in the square \( [-1, 1] \times [-1, 1] \) of known area \( A_S = 4 \):
+\[
+    A_C = \int_{-1}^{1} \mathrm{d}x \int_{-1}^{1} \mathrm{d}y \, F(x, y) \, , \qquad F(x, y) = \Theta\left( 1 - x^2 - y^2 \right) = \begin{cases}
+        1 & \text{if } x^2 + y^2 < 1 \, , \\
+        0 & \text{otherwise} \, .
+    \end{cases}
+\]
+
+\TODO{add image of a unit circle inscribed in a square with random sample points landing inside and outside the circle}
 
 \subsubsection{Estimator for the Average}
 
-[...]
+In the \textbf{Hit-or-Miss} algorithm, we draw \( M \) random points \( (x_i, y_i) \) uniformly inside the enclosing square of area \( A_S \). Let \( I_i = F(x_i, y_i) \in \{0, 1\} \) be the binary indicator for the \( i \)-th throw (equal to \( 1 \) for a hit inside the circle and \( 0 \) for a miss outside), and let \( M_{\mathrm{in}} = \sum_{i=1}^M I_i \) and \( M_{\mathrm{out}} = M - M_{\mathrm{in}} \) denote the counts of hits and misses. Assigning to each throw the observable \( A_i = A_S I_i \), the estimator for the area of the circle is simply the sample average:
+\[
+    A_C(M) = \frac{1}{M} \sum_{i=1}^M A_i = \frac{M_{\mathrm{in}}}{M} A_S \, .
+\]
 
-\subsubsection{Confidence Interval for the Average}
+\subsubsection{Confidence Interval and Validity of Assumptions}
 
-computation, check professor and notes
+To determine the confidence interval from \eqref{eq:mc_standard_error}, we exploit the idempotency of the binary indicator, \( I_i^2 = I_i \), to evaluate the sum of squared deviations explicitly:
+\[
+    \begin{aligned}
+        \sum_{i=1}^M \left( A_i - A_C(M) \right)^2 & = A_S^2 \sum_{i=1}^M \left( I_i^2 - \frac{2 M_{\mathrm{in}}}{M} I_i + \frac{M_{\mathrm{in}}^2}{M^2} \right)                                                                    \\
+                                                   & = A_S^2 \left( M_{\mathrm{in}} - \frac{2 M_{\mathrm{in}}^2}{M} + \frac{M_{\mathrm{in}}^2}{M} \right) = A_S^2 M_{\mathrm{in}} \left( 1 - \frac{M_{\mathrm{in}}}{M} \right) \, .
+    \end{aligned}
+\]
+Substituting this Bernoulli sample variance into \eqref{eq:mc_standard_error} yields the Hit-or-Miss standard error:
+\begin{equation} \label{eq:hit_or_miss_error}
+    \mathrm{Error}_{\mathrm{HM}} = A_S \sqrt{\frac{M_{\mathrm{in}} \left( 1 - M_{\mathrm{in}} / M \right)}{M(M - 1)}} \, .
+\end{equation}
 
-the distribution may not be gaussian, but the central limit theorem guarantees that the distribution of the average is gaussian, and therefore we can use the standard deviation to compute the confidence interval for the average.
+\TODO{add image of two plots showing the scaling of the Hit or Miss average and variance as functions of the number of samples}
 
-independence of observations is eady to achive in laboratory experiments, but in numerical simulations it is not easy to achieve, since the configurations are correlated with each other. The problem of how to generate uncorrelated configurations is a central problem in Monte Carlo simulations, and it is addressed by using Markov chain Monte Carlo methods, which generate a sequence of configurations that are correlated with each other, but the correlation decays exponentially with the number of steps.
+Because \eqref{eq:mc_standard_error} and \eqref{eq:hit_or_miss_error} rely on Gaussianity and statistical independence, it is essential to check when each assumption holds or breaks down:
+\begin{itemize}
+    \item \textbf{Gaussianity and the Central Limit Theorem:} In the Hit-or-Miss experiment, each individual throw \( I_i \in \{0, 1\} \) is binary rather than Gaussian. However, the Gaussian assumption applies not to individual raw outcomes, but to the distribution of sample averages \( \overline{A} \) computed over blocks of observations: by the Central Limit Theorem, as long as the underlying distribution has finite variance and samples are independent, block averages converge to a Gaussian distribution with variance scaling as \( 1/M \). In general, one can inspect histograms of sampled observables to detect non-Gaussian features (such as bimodal or Lorentzian distributions). Rigorous non-parametric tools, including resampling methods (bootstrap and jackknife), the Kolmogorov-Smirnov test, and Chebyshev's inequality,
+          \[
+              P\left( |F - \mu| > \frac{\sigma}{\varepsilon} \right) < \varepsilon^2 \qquad (\forall \varepsilon > 0) \, ,
+          \]
+          provide distribution-free bounds and diagnostics, though they still require uncorrelated data.
+    \item \textbf{Breakdown of statistical independence:} While resetting an experimental apparatus in a laboratory naturally erases memory and yields independent measurements, generating uncorrelated configurations from scratch in high-dimensional many-body simulations is extremely difficult. Returning to the circle analogy, if each new point is proposed only within a small local neighborhood around the previous point, successive samples retain memory (\( \langle A_i A_j \rangle \neq \langle A_i \rangle \langle A_j \rangle \)), invalidating the naive error bar \eqref{eq:mc_standard_error}. Controlling and quantifying such correlations is the central task of Markov chain Monte Carlo methods.
+\end{itemize}
 
-\subsection{Direct Sampling}
+\begin{remark}[Positive-Definite Observables and Non-Gaussian Distributions]
+    Non-Gaussian distributions occur frequently in statistical mechanics whenever one samples positive-definite observables, which often give rise to heavy-tailed or Lorentzian-like distributions rather than symmetric Gaussian bell curves. Typical physical examples include the distribution of the velocity modulus in a classical ideal gas and the distribution of the squared magnetization in lattice spin models. In such cases, visual inspection of histograms and distribution-free bounds (such as Chebyshev's inequality) or resampling techniques become essential to avoid underestimating statistical uncertainties.
+\end{remark}
 
-integral...
+\TODO{add image comparing a unimodal Gaussian histogram with a bimodal non Gaussian histogram of sampled observations}
 
-probability distribution...
+\TODO{add image of the unit circle inside a square showing correlated sampling where consecutive points are restricted to a small local ellipse around the previous point}
 
-sampled function...
+\subsection{Direct Sampling and Importance Sampling} \label{subsec:direct_and_importance_sampling}
 
-simpson method... error of this methods scales as a power of the number of chunks in which we divide the integration domain, and the exponent depends on the dimensionality...
+Consider the general task of evaluating a definite integral \( A = \int_{x_L}^{x_K} \mathrm{d}x \, F(x) \) (or its \( d \)-dimensional generalization). Deterministic grid-based quadrature schemes, such as the trapezoidal rule or Simpson's method, partition the integration domain into \( M \) grid chunks and sum local areas. For a \( d \)-dimensional domain covered by \( M \) total grid points, the linear spacing scales as \( \Delta x \sim M^{-1/d} \), so a scheme of order \( (\Delta x)^k \) incurs an integration error scaling as \( M^{-k/d} \): the convergence exponent degrades as \( |\alpha| \propto 1/d \) (the curse of dimensionality), rendering deterministic grids useless in many-body spaces where \( d \sim N \).
 
-integrals and sums are basically the same thing in this context, and we need to compute the partition function, which is a sum over an exponential number of configurations.
+In statistical mechanics, continuous integrals and discrete partition sums play formally identical roles. To evaluate an integral stochastically, we factorize the integrand as
+\begin{equation} \label{eq:mc_integrand_factorization}
+    A = \int_{x_L}^{x_K} \mathrm{d}x \, F(x) = \int_{x_L}^{x_K} \mathrm{d}x \, \Pi(x) f(x) \, ,
+\end{equation}
+where \( \Pi(x) \) is a normalized probability distribution satisfying
+\[
+    \Pi(x) \ge 0 \, , \qquad \int_{x_L}^{x_K} \mathrm{d}x \, \Pi(x) = 1 \, ,
+\]
+and \( f(x) = F(x) / \Pi(x) \) is the \textbf{sampled function}.
 
-for the case of the circle...
+Viewed in this light, the indicator function \( F(x, y) = \Theta(1 - x^2 - y^2) \) in the circle problem is not itself a normalized probability distribution (since its integral over \( [-1, 1]^2 \) equals \( \pi \neq 1 \)), but rather the integrand. The Hit-or-Miss method corresponds to choosing a flat, uniform probability distribution over the square:
+\[
+    \Pi(x, y) = \begin{cases}
+        1/4 & \text{if } x, y \in [-1, 1] \, , \\
+        0   & \text{otherwise} \, ,
+    \end{cases}
+    \qquad
+    f(x, y) = \frac{F(x, y)}{\Pi(x, y)} = 4 \Theta\left( 1 - x^2 - y^2 \right) \, .
+\]
+Because \( \Pi \) is constant across the entire domain, this strategy is called \textbf{direct} (or \textbf{homogeneous}) \textbf{sampling}.
 
-this was an example of direct or homogeneus sampling, where we sample the whole domain of integration uniformly.
+\subsubsection{Failure of Homogeneous Sampling}
 
-\subsubsection{Failure of homogeneous sampling}
+Although homogeneous sampling works well for bounded functions, it breaks down catastrophically when the integrand exhibits sharp peaks or integrable singularities. Consider the 1D integral
+\[
+    I_p = \int_{0}^{1} \mathrm{d}x \, g(x) = \int_{0}^{1} \mathrm{d}x \, x^{-p} = \frac{1}{1 - p} \qquad (p < 1) \, .
+\]
+With homogeneous sampling, \( \Pi(x) = 1 \) on \( (0, 1] \) and \( f(x) = x^{-p} \). Drawing uniform points \( x_i \in (0, 1] \) allocates equal effort across the entire interval, ignoring the singularity near the origin: points near \( x \approx 1 \) contribute \( \mathcal{O}(1) \), whereas rare hits near \( x \to 0^+ \) produce massive spikes that dominate the integral as \( p \to 1^- \). Indeed, the direct-sampling variance
+\[
+    \sigma_{\mathrm{DS}}^2 = \int_{0}^{1} \mathrm{d}x \, \left( g(x) - I_p \right)^2 = \int_{0}^{1} \mathrm{d}x \, x^{-2p} - I_p^2
+\]
+diverges already for \( p \ge 1/2 \). As \( p \to 1^- \), even billions of uniform samples fail to converge and yield severely misleading error bars.
 
-[...]
+\TODO{add image of homogeneous sampling of the singular function one over x to the power p on the unit interval}
 
-the choice of the sampling distribution is crucial for the efficiency of the Monte Carlo method, and it is a central problem in Monte Carlo simulations. The choice of the sampling distribution is a trade-off between the ease of sampling and the efficiency of the method. The ideal sampling distribution is the one that is proportional to the integrand, which minimizes the variance of the estimator, but it may be difficult to sample from this distribution.
+\subsubsection{Importance Sampling and the Transformation Method}
 
-we can choose a pd which is similar to the integrand, but less explosive, and we can use importance sampling to correct for the difference between the sampling distribution and the integrand...
+To tame the exploding variance, we abandon uniform sampling and introduce \textbf{importance sampling}, choosing a non-uniform probability distribution \( \Pi(x) \) that concentrates samples in the regions contributing most to the integral. For \( I_p \), we select a normalizable power-law density with \( \ell < p < 1 \):
+\[
+    \Pi_\ell(x) = \frac{C_0}{x^\ell} = \frac{1 - \ell}{x^\ell} \qquad \text{for } x \in (0, 1] \, ,
+\]
+where normalization \( \int_0^1 \mathrm{d}x \, \Pi_\ell(x) = 1 \) fixes \( C_0 = 1 - \ell \). The reweighted sampled function becomes
+\[
+    f(x) = \frac{g(x)}{\Pi_\ell(x)} = \frac{x^{\ell - p}}{1 - \ell} \, ,
+\]
+and the integral is estimated by averaging \( f(x_i) \) over \( M \) random points \( x_i \) distributed according to \( \Pi_\ell(x) \), \( I_p \approx \frac{1}{M} \sum_{i=1}^M f(x_i) \).
 
-A smart choice of the sampling distribution is one that makes the sample function as smooth as possible, which minimizes the variance of the estimator. This means we want to transfer as much of the complexity of the integrand to the sampling distribution, which is a trade-off between the ease of sampling and the efficiency of the method.
+\TODO{add image of importance sampling concentrating random sample points near the origin where one over x to the power p diverges}
+
+The guiding principle of importance sampling is to transfer as much of the integrand's peaked or singular structure as possible into \( \Pi(x) \), making \( f(x) \) as smooth and flat as possible. Indeed, the importance-sampling variance
+\[
+    \sigma_{\mathrm{IS}}^2 = \int_{0}^{1} \mathrm{d}x \, \Pi(x) \left( f(x) - I_p \right)^2
+\]
+becomes finite whenever \( \ell > 2p - 1 \) and vanishes in the ideal limit \( \Pi(x) \propto g(x) \) (here \( \ell \to p^- \), where \( f(x) \) approaches a constant). In practice, choosing \( \Pi(x) \) balances variance reduction against the computational cost of sampling from it.
+
+\begin{example}[Analytical Variance Reduction via Importance Sampling]
+    To see variance reduction explicitly on a regular integral, consider
+    \[
+        \theta = \int_{0}^{1} \mathrm{d}x \, \frac{e^x}{e - 1} \, x = \frac{1}{e - 1} \, .
+    \]
+    Choosing the normalized importance distribution \( \Pi(x) = \frac{e^x}{e - 1} \) on \( [0, 1] \), which mimics the growth of the integrand, reduces the sampled function to the smooth linear function \( f(x) = x \). Comparing the direct-sampling variance \( \sigma_{\mathrm{DS}}^2 \) with the importance-sampling variance \( \sigma_{\mathrm{IS}}^2 \) analytically yields
+    \[
+        \begin{aligned}
+            \sigma_{\mathrm{DS}}^2 & = \int_{0}^{1} \mathrm{d}x \, \left( \frac{e^x}{e - 1} \, x - \frac{1}{e - 1} \right)^2 = \frac{e^2 - 5}{4(e - 1)^2} \simeq 0.202 \, ,  \\
+            \sigma_{\mathrm{IS}}^2 & = \int_{0}^{1} \mathrm{d}x \, \frac{e^x}{e - 1} \left( x - \frac{1}{e - 1} \right)^2 = \frac{e^2 - 3e + 1}{(e - 1)^2} \simeq 0.079 \, ,
+        \end{aligned}
+    \]
+    demonstrating a reduction of the variance by more than a factor of two without increasing the number of samples \( M \).
+\end{example}
+
+For simple one-dimensional densities, points distributed according to \( \Pi(x) \) can be generated from uniform random numbers \( u \in (0, 1] \) via the \textbf{transformation method}, which inverts the cumulative distribution function \( u = \mathcal{G}^{-1}(x) = \int_{x_0}^{x} \mathrm{d}x' \, \Pi(x') \). For \( \Pi_\ell(x) \), this gives explicitly:
+\[
+    u = (1 - \ell) \int_{0}^{x} \mathrm{d}x' \, (x')^{-\ell} = x^{1 - \ell} \implies x = \mathcal{G}(u) = u^{\frac{1}{1 - \ell}} \, .
+\]
+However, the transformation method is not a free lunch: in a high-dimensional many-body system with Boltzmann weight \( \Pi(X) \propto e^{-\beta H(X)} \), integrating and inverting the cumulative distribution analytically is just as hard as evaluating the full partition function \( \mathcal{Z} \) itself.
 
 \subsubsection{Motivation for Markov Chain Monte Carlo}
 
-We can imagine to substitute the distribution with program sampling a sequence of configurations that are correlated with each other, by letting him move to the points in which the function is larger, and therefore the sampling distribution is similar to the integrand. This is the idea behind Markov chain Monte Carlo methods, but the correlation between the configurations is a problem, since it introduces a bias in the estimator.
+To realize importance sampling without knowing the normalization \( \mathcal{Z} \) or inverting the cumulative distribution, we can emulate it dynamically through a stochastic sequence of configurations (a \textbf{chain}), \( x_0 \to x_1 \to x_2 \to \dots \), in which a local update rule moves preferentially toward regions of large target weight \( P(X) \) and leaves low-weight regions rapidly.
 
-We need to find a way to select a chain which is representative of the distribution, and we need to find a way to decorrelate the configurations, which is a central problem in Monte Carlo simulations. The problem of how to generate uncorrelated configurations is addressed by using Markov chain Monte Carlo methods, which generate a sequence of configurations that are correlated with each other, but the correlation decays exponentially with the number of steps.
+\TODO{add image of a sequential chain of configurations jumping across the domain toward the region where the integrand is largest}
 
-\section{Markov Chain Monte Carlo}
-
-One possibility to sample a probability distribution is to engineer a chain of events spanning the L-dimensional configuration target space: ...
-
-    [...]
-
-We need to find an algorithm that implements these ideas in a practical way, and we need to find a way to decorrelate the configurations, which is a central problem in Monte Carlo simulations.
-
-\subsection{Transition Matrix}
-
-[...]
-
-rewriting the probability as products of transition matrices does not guarantee that each step have memory only of the previous step, since the transition matrix may depend on the whole history of the chain. We need to find a way to construct a transition matrix that depends only on the current configuration, which is a central problem in Markov chain Monte Carlo methods.
-
-    [...]
-
-\subsection{Markov Chains and Correlations}
-
-[...]
-
-\subsection{Master Equation}
-
-[...]
-
-\subsection{Proposal/Rejection Methods}
-
-[...]
-
-
-
-\section{MC Methods and Ising Model}
-
- [...]
-
- [...]
-
-\subsection{Monte Carlo Step and Algorithm}
-
-[...]
-
-\subsection{Correlations and Autocorrelation Time}
-
-[...]
-
-Is the series of event something we can consider stochastically independent or not? This is the main question we have to ask even before looking at the results of the simulation.
-
-    [...]
-
-    [--- Jupiter notebook with code and plots ---]
-
-\subsubsection{Critical Slowing Down}
-
-[...]
-
-figure 4...
-
-simulating low temperature: the minimal energy configurations... simulating high temperature: all the configurations are equally probable... simulating near the critical temperature: the system is critical and the correlation length diverges, which implies that the system is correlated over long distances and the configurations are correlated with each other... self similarity...
-
-\begin{example}[Magnetization Domains]
-
-    At the critical point, domains appear of any size, and the system is self-similar. The correlation length diverges, and the system exhibits long-range correlations.
-
-        [...]
-
-\end{example}
-
-[Wolff algorithm jupyter notebook with code and plots, different temperatures and configurations...]
-
-\section{Advanced Monte Carlo Methods}
-
-introduction, processors invention and first scientist use, overcoming the limitations of the Metropolis algorithm and critical slowing down, we want something that scales as \(L^z\) where \(z\) is as small as possible, and we want to decorrelate the configurations as much as possible, which is a central problem in Monte Carlo simulations.
-
-two papers: Swendsen-Wang and Wolff, which are cluster algorithms that overcome the limitations of the Metropolis algorithm and critical slowing down. The Swendsen-Wang algorithm is a cluster algorithm that updates clusters of spins simultaneously, while the Wolff algorithm is a cluster algorithm that updates a single cluster of spins at a time.
-
-\subsection{Cluster Algorithms}
-
-self similarity was known, we want to recognize clusters of spins that are correlated with each other, and we want to update them simultaneously, which is the idea behind cluster algorithms.
-
-Cluster algorithms updates has to respect detailed balance (fraction of probabilities equal to fraction of reverse transitions) and ergodicity (the ability to reach all possible states), which are the two conditions that guarantee that the Markov chain converges to the target distribution.
-
-    [...]
-
-\subsubsection{Swendsen-Wang Algorithm}
-
-brief review of the algorithm, fortuin-kasteleyn bond percolation, potts model, very brief professor skipped it
-
-\subsection{Wolff Algorithm}
-
-intro and steps... \TODO{add image of the algorithm}
-
-ergodicity from the fact that single spin flips are the building blocks of the algorithm, and we can reach any configuration by flipping single spins...
-
-\subsubsection{Detailed Balance}
-
-[...]
-
-energy difference between two configurations is how much we have deformed the boundary of the cluster... boundary energy, proportional to \(\beta J\)...
-
-at high temperature, \(p_{add} =0\) it becomes single spin flip, at low temperature \(p_{add} = 1\) it becomes a global flip, and in between it is a cluster flip, which is the idea behind the Wolff algorithm. furthermore it is very efficient, the cost is proportional to the size of the cluster.
-
-We want to show if it is able to decorrelate the configurations, and we want to show that it is able to overcome critical slowing down, which is a central problem in Monte Carlo simulations.
-
-Jupiter notebook with code and plots... at low temperature, the system is ordered and the clusters are large, flipping at every step globally and as the temperaturs decreases the residual clusters inside the ferromagnetic domains are flipped, and they become all aligned with the rest of the domain... at the critical point cluster of any size appear, and the system is self-similar, and the clusters are flipped at every step, and the system decorrelates very fast... at high temperature, the system is disordered and the clusters are small, flipping at every step locally and as the temperature increases the residual clusters inside the paramagnetic domains are flipped, and they become all random uncorrelated spins...
-
-\subsubsection{Autocorrelation Time}
-
-for both energy and magnetization, as function of system size, it grows as \(L^{\sim 0.25}\), so we have improvenment over the Metropolis algorithm, which grows as \(L^{\sim 2.1}\), and we have overcome critical slowing down, which is a central problem in Monte Carlo simulations. our goal is \(L \gg \xi \gg 1\).
-
-This is not only a computational tool, this is a way of thinking about physical systems, and it is a way to understand the critical behavior of strongly correlated systems.
-
-    [...]
-
-\section{Path Integral Monte Carlo}
-
-1D quabtum Ising model...
-
-Goal: ground state quantum phase diagram...
-
-Quantum partition function...
-
-Stroboscopic time evolution... N intervals of length $\epsilon = \frac{T}{N}$...
-
-So we can take the partition funcition and chop it up into N pieces, and then insert a complete set of states in between each piece...
-\[
-    Z = \sum_{\{\sigma_0\}} \bra{\sigma_0} e^{-\epsilon H} e^{-\epsilon H} \cdots e^{-\epsilon H} \ket{\sigma_0}, \quad \mathbb{I} = \sum_{\{\sigma_i\}} \ket{\sigma_i}\bra{\sigma_i},
-\]
-such that in the end we have
-\[
-    Z = \sum_{\{\sigma_0\}} \sum_{\{\sigma_1\}} \cdots \sum_{\{\sigma_{N-1}\}} \bra{\sigma_0} e^{-\epsilon H} \ket{\sigma_1} \bra{\sigma_1} e^{-\epsilon H} \ket{\sigma_2} \cdots \bra{\sigma_{N-2}} e^{-\epsilon H} \ket{\sigma_{N-1}} \bra{\sigma_{N-1}} e^{-\epsilon H} \ket{\sigma_0}.
-\]
-
-Now we make the first approximation, using baker-campbell-hausdorff formula, we can write
-\[
-    e^{-\epsilon (H_0 + H_1)} = e^{-\epsilon H_0} e^{-\epsilon H_1} + \mathcal{O}(\epsilon^2),
-\]
-where $H_0$ and $H_1$ are the two parts of the Hamiltonian that do not commute:
-\[
-    H_0 = -J \sum_{\langle i,j \rangle} \hat{\sigma}_i^z \hat{\sigma}_j^z, \quad H_1 = -h \sum_i \hat{\sigma}_i^x.
-\]
-In principle its difficult to make \(\epsilon\) small enough to make the error negligible,but there is always an \(N\) high enough that the error is negligible. Computations are performed at finite \(N\) and \(\beta\), taking the limit \(N \to \infty\) and \(\beta \to \infty\) at the end. It depends on the order of the limits, but in practice we can take \(N\) or \(\beta\) large/small enough that the error is negligible:
-\[
-    \langle \hat{\sigma}_1^z \rangle = (\cdots) + \mathcal{O}\left(\frac{\beta^2}{N^2}\right).
-\]
-Each of the matrix elements can be computed in the basis of eigenstates of \(\hat{\sigma}^z\):
-\[
-    \dots
-\]
-where we have applied the first exponential in \(H_0\) on the left bra. Now given the cofigurations, the first exponential out of the matrix element is easy to compute, since it is diagonal in the \(\hat{\sigma}^z\) basis, while the remaining exponential is not diagonal in the \(\hat{\sigma}^z\) basis, but we can compute it using the fact that \(\hat{\sigma}^x\) has eigenvalues \(\pm 1\) and thus \((\sigma^x)^2 = 1\):
-\[
-    \dots
-\]
-by recognizing the Taylor expansion of the exponential function of an idempotent operator. So the off diagonal term lets the two slices of the path interact, and it is responsible for the quantum fluctuations of the system.
-
-    [...]
-
-Putting together all the pieces, we can write the partition function as a sum over classical configurations in a 2D lattice... Anisotropic Ising model, with different couplings in the two directions. The quantum fluctuations are encoded in the off diagonal term, which couples the different slices of the path.
-
-Since gamma is not an expcation value, it comes from an off diagonal term, if it evr becomes imaginary, it means that the system is unstable and the ground state is not well defined: it would not be a classical system anymore.
-
-\subsection{Off Diagonal Observables}
-
-[...]
-
+Because each step moves by a finite jump from the previous configuration, successive points are inevitably correlated. The central challenge of Markov chain Monte Carlo (MCMC) is therefore twofold: designing a chain that visits configurations proportionally to \( P(X) \) without ever computing \( \mathcal{Z} \), while ensuring that configurations decorrelate rapidly enough to permit unbiased statistical estimation.

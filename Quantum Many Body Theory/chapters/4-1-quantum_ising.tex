@@ -1,0 +1,487 @@
+% ====== session 18 ======
+
+\chapter{1D Quantum Ising Model} \label{ch:1d_quantum_ising}
+
+Having established in section~\ref{sec:pimc} how the 1D transverse-field quantum Ising Hamiltonian \eqref{eq:1d_qim_hamiltonian} maps onto a strongly anisotropic 2D classical Ising model (with coupling \( \gamma \to \infty \) along imaginary time and \( \epsilon J \to 0 \) along space; see table~\ref{tab:quantum_classical_dictionary}), we now turn to its exact analytical study. Far from being merely a solvable toy model, the 1D quantum Ising chain serves as a transparent laboratory to introduce three foundational concepts and non-perturbative methods of quantum many-body theory:
+\begin{enumerate}
+    \item \textbf{Quantum phase transitions:} zero-temperature transitions driven purely by competing non-commuting operators rather than thermal fluctuations.
+    \item \textbf{(Self-)duality:} exact non-local operator mappings (specifically Kramers-Wannier duality) that relate strong- and weak-coupling regimes and pin down critical points without solving the model explicitly.
+    \item \textbf{Fermionization (Gaussian representation):} the Jordan-Wigner transformation mapping interacting spin-\( 1/2 \) degrees of freedom onto free lattice fermions, enabling exact diagonalization of the spectrum and analytical evaluation of spin correlation functions and entanglement properties.
+\end{enumerate}
+
+\section{Perturbative Limits, Symmetries, and Kramers-Wannier Duality} \label{sec:qim_duality}
+
+Because we work exclusively with quantum operators throughout this chapter, we drop operator hats on the Pauli matrices (\( \hat{\sigma}_i^\alpha \to \sigma_i^\alpha \)) while retaining \( \hat{H} \) for the Hamiltonian. Rewriting \eqref{eq:1d_qim_hamiltonian} here for clarity, the 1D transverse-field quantum Ising chain of \( L \) spin-\( 1/2 \) sites reads
+\[
+    \hat{H} = -J \sum_{\langle i, j \rangle} \sigma_i^z \sigma_j^z - h \sum_{i=1}^L \sigma_i^x \, , \qquad J > 0 \, , \quad h \ge 0 \, .
+\]
+(Choosing \( +h \sum_i \sigma_i^x \) is unitarily equivalent via a global \( \pi \)-rotation about the \( z \)-axis, which leaves the spectrum invariant and merely reverses the alignment of the paramagnetic ground state along the \( x \)-axis.)
+
+\TODO{add image of spins on a one dimensional chain for the quantum Ising model}
+
+Although the path-integral mapping of section~\ref{sec:pimc} relates \( \mathcal{Z}_Q \) to the partition function of a 2D classical Ising model, the resulting classical couplings are strongly anisotropic (strong along imaginary time, weak along space), so we cannot deduce the full ground-state physics directly from the isotropic 2D classical solution without further analysis.
+
+\subsection{Perturbative Limits and the Ground-State Phase Diagram} \label{subsec:qim_limits}
+
+Before seeking an exact solution, we inspect the two opposite solvable limits obtained by setting each coupling to zero in turn on a chain of \( L \) sites.
+
+\paragraph{Ferromagnetic limit (\( h = 0, J > 0 \)).} When the transverse field vanishes, \( \hat{H} = -J \sum_{\langle i, j \rangle} \sigma_i^z \sigma_j^z \) is diagonal in the \( \sigma^z \) eigenbasis \( \{ \ket{\uparrow}, \ket{\downarrow} \} \). Each aligned nearest-neighbor bond contributes \( -J \) and each anti-aligned (frustrated) bond contributes \( +J \):
+\begin{itemize}
+    \item \textbf{Ground-state manifold:} under periodic boundary conditions (PBC, with \( L \) bonds), minimizing the energy yields two degenerate fully polarized ferromagnetic ground states, \( \ket{\uparrow \uparrow \cdots \uparrow} \) and \( \ket{\downarrow \downarrow \cdots \downarrow} \), with energy \( E_0 = -JL \).
+    \item \textbf{Domain-wall excitations:} flipping any contiguous block of spins creates two \textbf{domain walls} (kinks), each costing energy \( 2J \). For example, on a periodic ring of \( L = 6 \) sites, the all-up ground state has energy \( E_0 = -6J \); flipping a single spin or flipping three contiguous spins both leave four satisfied bonds and two frustrated interface bonds, giving the exact same energy \( E = -4J + 2J = -2J \). In general, under PBC domain walls must occur in even numbers, so the first excited manifold sits at \( E_{2\,\mathrm{DW}} = -J(L - 4) \) (with higher manifolds at \( E_{2m\,\mathrm{DW}} = -J(L - 4m) \)). Under open boundary conditions (OBC), a single domain wall is allowed at an energy cost of \( 2J \) from a single stressed bond.
+    \item \textbf{Perturbative transverse field (\( 0 < h \ll J \)):} turning on a small \( h \) lifts both degeneracies in distinct ways. Connecting the two ferromagnetic vacua requires flipping all \( L \) spins, occurring only at \( L \)-th order in perturbation theory and splitting the symmetric and antisymmetric superpositions (cat states) by an exponentially small finite-size gap \( \Delta E_{\mathrm{GS}} \sim e^{-L/\xi(h)} \). Within the degenerate two-domain-wall manifold at \( -J(L - 4) \), acting with \( \sigma_i^x \) next to a kink shifts the domain wall by one lattice spacing, imparting kinetic energy and broadening the degenerate level into a continuous excitation band.
+\end{itemize}
+
+\TODO{add image of the energy spectrum in the ferromagnetic limit with a six spin periodic chain example comparing one and three flipped spins}
+
+\paragraph{Paramagnetic limit (\( J = 0, h > 0 \)).} Setting \( J = 0 \) leaves decoupled spins in a uniform transverse field, \( \hat{H} = -h \sum_{i=1}^L \sigma_i^x \). Denoting the \( \sigma_i^x = +1 \) and \( \sigma_i^x = -1 \) eigenstates by \( \ket{\rightarrow} \) and \( \ket{\leftarrow} \), respectively:
+\begin{itemize}
+    \item \textbf{Unique ground state:} minimizing the energy uniquely selects the polarized product state \( \ket{\rightarrow \rightarrow \cdots \rightarrow} \) with \( E_0 = -hL \) (or \( \ket{\leftarrow \cdots \leftarrow} \) under the \( +h \) convention). Unlike the ferromagnetic limit, this ground state is non-degenerate and externally polarized without spontaneous symmetry breaking: it is a \textbf{paramagnet}.
+    \item \textbf{Single spin-flip excitations:} flipping one spin from \( \ket{\rightarrow} \) to \( \ket{\leftarrow} \) raises the energy by \( 2h \), placing the first excited manifold at \( E_{1\,\mathrm{flip}} = -h(L - 2) \). In sharp contrast to domain walls at \( h = 0 \), these excitations are local and strictly additive: flipping \( n \) spins anywhere on the chain costs \( 2nh \), yielding \( E_{n\,\mathrm{flips}} = -h(L - 2n) \).
+\end{itemize}
+
+\TODO{add image of the energy spectrum in the paramagnetic limit alongside the putative ground state phase diagram as a function of the coupling ratio}
+
+\paragraph{Ground-state phase diagram.} At \( T = 0 \), the competition between the non-commuting terms depends solely on the dimensionless ratio \( h / J \in [0, \infty) \), interpolating between the ferromagnet at small \( h / J \) and the paramagnet at large \( h / J \). A priori, three scenarios are possible at intermediate couplings:
+    \begin{enumerate}
+        \item \textbf{Single trivial phase:} perturbation theory breaks down immediately and the two limits are smoothly connected without any phase transition.
+        \item \textbf{Two phases, one transition:} the ferromagnetic and paramagnetic phases are the only phases, separated by a single quantum phase transition at a critical ratio \( (h / J)_c \).
+        \item \textbf{Multiple phases and transitions:} one or more intermediate non-perturbative phases invisible from either limit intervene between the ferromagnet and the paramagnet. (Multiple phases can indeed arise even with only two competing energy scales, as famously occurs in the Hubbard model as a function of hopping and on-site repulsion.)
+    \end{enumerate}
+    Our task is therefore to determine how many phases and transitions occur and to establish the nature of the transition.
+
+    \subsection{Symmetries and Kramers-Wannier Self-Duality} \label{subsec:kw_duality}
+
+    Inspecting the Hamiltonian reveals two distinct symmetry structures. First, the model obeys a global \( \mathbb{Z}_2 \) spin-inversion symmetry generated by the \textbf{parity operator}
+    \begin{equation} \label{eq:qim_parity}
+        P = \prod_{j=1}^L \sigma_j^x \, , \qquad P^2 = \mathbb{I} \, , \qquad [\hat{H}, P] = 0 \, .
+    \end{equation}
+    Because \( P \sigma_i^z P = -\sigma_i^z \) and \( P \sigma_i^x P = \sigma_i^x \), flipping all spins along \( z \) leaves both \( \sigma_i^x \) and the quadratic exchange product \( \sigma_i^z \sigma_{i+1}^z \) unchanged. (Adding a longitudinal field \( -h_z \sum_i \sigma_i^z \) explicitly breaks this symmetry, which requires every term in \( \hat{H} \) to contain only even powers of \( \sigma^z \).)
+
+    Second, the chain possesses a generalized transformation known as \textbf{Kramers-Wannier duality}, originally formulated in 1941 for the 2D classical Ising model and mirrored in the 1D quantum chain via the quantum-to-classical mapping.
+
+    \subsubsection{Dual Bond Operators and Verification of the Pauli Algebra}
+
+    To construct the duality directly on the quantum chain, we introduce dual operators residing on the bonds (dual sites) labeled by half-integers \( i + 1/2 \) between physical sites \( i \) and \( i + 1 \):
+    \begin{equation} \label{eq:kw_dual_operators}
+        \mu_{i+1/2}^x = \sigma_i^z \sigma_{i+1}^z \, , \qquad \mu_{i+1/2}^z = \prod_{j \le i} \sigma_j^x \, .
+    \end{equation}
+    While \( \mu_{i+1/2}^x \) is strictly local (acting on sites \( i \) and \( i + 1 \)), \( \mu_{i+1/2}^z \) is a non-local string operator extending over all sites \( j \le i \). Both operators are Hermitian, have eigenvalues in \( \{ \pm 1 \} \), and square to the identity (since Pauli operators on distinct sites commute and satisfy \( (\sigma_j^\alpha)^2 = \mathbb{I} \)):
+    \[
+        \left( \mu_{i+1/2}^x \right)^2 = (\sigma_i^z)^2 (\sigma_{i+1}^z)^2 = \mathbb{I} \, , \qquad \left( \mu_{i+1/2}^z \right)^2 = \prod_{j \le i} (\sigma_j^x)^2 = \mathbb{I} \, .
+    \]
+    Note that \( \mu_{i+1/2}^x \) and \( \mu_{i+1/2}^z \) are not projectors (which obey \( \Pi^2 = \Pi \)); rather, they are isospectral to Pauli matrices, and extending the string across all \( L \) sites reproduces the global parity operator \eqref{eq:qim_parity}, \( P = \mu_{L+1/2}^z \).
+
+    To prove that \( \{ \mu_{i+1/2}^\alpha \} \) generate a faithful Pauli algebra, we check their anticommutation and commutation relations against the canonical Pauli identities \( \{ \sigma_i^\alpha, \sigma_i^\beta \} = 2 \delta_{\alpha\beta} \mathbb{I} \) and \( [\sigma_i^\alpha, \sigma_j^\beta] = 2i \delta_{ij} \epsilon_{\alpha\beta\gamma} \sigma_i^\gamma \):
+    \begin{enumerate}
+        \item \textbf{Same bond (\( i + 1/2 \)):} the supports of \( \mu_{i+1/2}^x = \sigma_i^z \sigma_{i+1}^z \) and \( \mu_{i+1/2}^z = \prod_{j \le i} \sigma_j^x \) overlap at a single site, namely site \( i \). Factoring out all commuting operators on sites \( j < i \) and \( i + 1 \) isolates site \( i \):
+              \[
+                  \left\{ \mu_{i+1/2}^x, \mu_{i+1/2}^z \right\} = \sigma_{i+1}^z \left( \prod_{j < i} \sigma_j^x \right) \left\{ \sigma_i^z, \sigma_i^x \right\} = 0 \, .
+              \]
+              The corresponding same-bond commutator yields
+              \[
+                  \left[ \mu_{i+1/2}^x, \mu_{i+1/2}^z \right] = \sigma_{i+1}^z \left( \prod_{j < i} \sigma_j^x \right) \left[ \sigma_i^z, \sigma_i^x \right] = 2i \left( \prod_{j < i} \sigma_j^x \right) \sigma_i^y \sigma_{i+1}^z \equiv -2i \, \mu_{i+1/2}^y \, ,
+              \]
+              which defines the third Pauli component \( \mu_{i+1/2}^y \equiv -\left( \prod_{j < i} \sigma_j^x \right) \sigma_i^y \sigma_{i+1}^z \) and completes the local \( \mathrm{su}(2) \) algebra on bond \( i + 1/2 \).
+        \item \textbf{Distinct bonds (\( k + 1/2 \neq i + 1/2 \)):} same-component operators trivially commute because all \( \mu^x \) contain only \( \sigma^z \) and all \( \mu^z \) contain only \( \sigma^x \) (for instance, \( [\mu_{i+1/2}^z, \mu_{i-1/2}^z] = 0 \) despite overlapping on all sites \( j \le i - 1 \)). For \( \mu_{k+1/2}^x \) and \( \mu_{i+1/2}^z \) with \( k \neq i \), there are two cases:
+              \begin{itemize}
+                  \item For \( k > i \), the supports are disjoint, so \( [\mu_{k+1/2}^x, \mu_{i+1/2}^z] = 0 \) immediately.
+                  \item For \( k < i \), both sites \( k \) and \( k + 1 \) lie strictly inside the string \( j \le i \) (for example, \( k = i - 3 \) gives \( \mu_{i-5/2}^x = \sigma_{i-3}^z \sigma_{i-2}^z \)). Commuting \( \sigma_k^z \sigma_{k+1}^z \) past \( \sigma_k^x \sigma_{k+1}^x \) generates two minus signs, which cancel to \( (-1)^2 = +1 \), giving \( [\mu_{k+1/2}^x, \mu_{i+1/2}^z] = 0 \) (and equivalently \( \{ \mu_{k+1/2}^x, \mu_{i+1/2}^z \} = 2 \mu_{k+1/2}^x \mu_{i+1/2}^z \neq 0 \)).
+              \end{itemize}
+    \end{enumerate}
+    Hence the dual operators \( \{ \mu_{i+1/2}^\alpha \} \) obey the exact Pauli algebra on the dual lattice.
+
+    \TODO{add image of the spatial support of the Kramers Wannier dual operators on the chain and their overlap diagrams verifying the Pauli algebra}
+
+    \subsubsection{Physical Interpretation: Domain-Wall Creation and Counting}
+
+    Acting with \( \mu_{i+1/2}^z \) on the polarized ferromagnetic ground state \( \ket{\uparrow \uparrow \cdots \uparrow} \) flips all spins on sites \( 1, \dots, i \) while leaving sites \( i + 1, \dots, L \) unchanged:
+    \[
+        \mu_{i+1/2}^z \ket{\uparrow \uparrow \cdots \uparrow} = \ket{\downarrow \cdots \downarrow \uparrow \cdots \uparrow} \, .
+    \]
+    Thus \( \mu_{i+1/2}^z \) creates a single domain wall (kink) on bond \( i + 1/2 \) (it is known as the \textbf{Kadanoff-Ceva disorder operator}). Because \( (\mu_{i+1/2}^z)^2 = \mathbb{I} \), applying it a second time annihilates the domain wall; it is therefore a Hermitian domain-wall creation/annihilation operator.
+
+    Meanwhile, \( \mu_{k+1/2}^x = \sigma_k^z \sigma_{k+1}^z \) acts diagonally on \( \sigma^z \)-basis configurations, returning \( +1 \) on every aligned bond (such as every bond of \( \ket{\uparrow \uparrow \cdots \uparrow} \)) and \( -1 \) exclusively on bonds hosting a domain wall:
+    \[
+        \mu_{k+1/2}^x \ket{\uparrow \uparrow \cdots \uparrow} = (+1) \ket{\uparrow \uparrow \cdots \uparrow} \, , \qquad \mu_{i+1/2}^x \ket{\downarrow \cdots \downarrow \uparrow \cdots \uparrow} = (-1) \ket{\downarrow \cdots \downarrow \uparrow \cdots \uparrow} \, .
+    \]
+    Mapping the eigenvalues \( \{ +1, -1 \} \) to binary occupation numbers \( \{ 0, 1 \} \) defines the local domain-wall number operator on bond \( i + 1/2 \) and the total domain-wall counting operator:
+    \[
+        N_{i+1/2} = \frac{1 - \mu_{i+1/2}^x}{2} = \begin{cases}
+            0 & \text{if } \mu_{i+1/2}^x = +1 \text{ (no domain wall)} \, ,      \\
+            1 & \text{if } \mu_{i+1/2}^x = -1 \text{ (domain wall present)} \, ,
+        \end{cases}
+        \qquad
+        N_{\mathrm{DW}} = \sum_i N_{i+1/2} = \sum_i \frac{1 - \mu_{i+1/2}^x}{2} \, .
+    \]
+
+    \TODO{add image illustrating the action of the domain wall disorder operator on the all up ferromagnetic state together with the bond eigenvalues and domain wall occupation numbers}
+
+    \subsubsection{Dual Hamiltonian, Self-Duality, and Physical Consequences}
+
+    To rewrite \( \hat{H} \) in the domain-wall language, we invert \eqref{eq:kw_dual_operators} in the bulk. While \( \sigma_i^z \sigma_{i+1}^z = \mu_{i+1/2}^x \) is immediate, the single-site transverse operator \( \sigma_i^x \) is isolated by multiplying two adjacent strings so that all factors on sites \( j \le i - 1 \) square to the identity:
+    \[
+        \mu_{i-1/2}^z \mu_{i+1/2}^z = \left( \prod_{j \le i-1} \sigma_j^x \right) \left( \prod_{j \le i} \sigma_j^x \right) = \left[ \prod_{j \le i-1} (\sigma_j^x)^2 \right] \sigma_i^x = \sigma_i^x \, .
+    \]
+    Substituting both bulk identities into the Hamiltonian transforms the local spin language into the domain-wall language:
+    \begin{equation} \label{eq:kw_dual_hamiltonian}
+        \hat{H} = -J \sum_i \mu_{i+1/2}^x - h \sum_i \mu_{i-1/2}^z \mu_{i+1/2}^z \, .
+    \end{equation}
+    Comparing \eqref{eq:kw_dual_hamiltonian} with \eqref{eq:1d_qim_hamiltonian}, the Hamiltonian retains the exact same functional form with the roles of the two couplings exchanged (\( J \leftrightarrow h \)); a site-wise Hadamard rotation swapping \( \mu^x \leftrightarrow \mu^z \) restores the original spin orientation identically. (Had we started with the \( +h \sum_i \sigma_i^x \) sign convention, the dual couplings would acquire opposite signs, \( +h \sum \mu^z \mu^z - J \sum \mu^x \), which are likewise absorbed by a bipartite sublattice \( \pi \)-rotation about \( x \) together with a global \( \pi \)-rotation about \( z \), leaving the spectrum unchanged.)
+
+    This exact \textbf{self-duality} under \( J \leftrightarrow h \) carries three major physical consequences:
+    \begin{enumerate}
+        \item \textbf{Pinning the putative critical point:} because boundary terms shift the total energy only by \( \mathcal{O}(1) \), the thermodynamic-limit ground-state energy density satisfies \( e_0(J, h) = e_0(h, J) \). Factoring out \( J \) via \( e_0(J, h) = J \varepsilon(\lambda) \) with \( \lambda \equiv h / J \) yields
+              \begin{equation} \label{eq:kw_energy_self_duality}
+                  \varepsilon(\lambda) = \lambda \, \varepsilon\!\left( \frac{1}{\lambda} \right) \, .
+              \end{equation}
+              Any non-analyticity (quantum phase transition) at \( \lambda_c \) automatically implies a dual non-analyticity at \( 1 / \lambda_c \). Therefore, if the chain possesses a single quantum phase transition, it must lie precisely at the self-dual point \( \lambda_c = 1 \), i.e., \( h = J \) (analogous to how Kramers and Wannier pinned the 2D classical critical coupling \( \sinh(2\beta_c J) = 1 \) prior to Onsager's solution). Note, however, that duality alone cannot prove that a transition exists, nor can it exclude multiple transitions occurring in dual pairs \( (\lambda_c, 1 / \lambda_c) \).
+        \item \textbf{Order versus disorder observables:} for \( h < J \), the local ferromagnetic correlator saturates to a finite value, \( \langle \sigma_i^z \sigma_j^z \rangle \to m^2 \neq 0 \) at large separation, while the dual string correlator \( \langle \mu_a^z \mu_b^z \rangle = \left\langle \prod_{a < j < b} \sigma_j^x \right\rangle \to 0 \). For \( h > J \), these roles reverse: a local order parameter on one side of the duality maps onto a non-local string operator on the other.
+        \item \textbf{Duality of elementary excitations:} at small \( h / J \), domain walls are non-local in the \( \sigma \) basis but become simple local flips \( \mu_{i+1/2}^z \ket{\uparrow \cdots \uparrow} \) in the dual basis; conversely, at large \( h / J \), excitations are local single spin flips (enacted by \( \sigma_i^z \) on the polarized \( \sigma^x \) ground state). Duality thus exchanges kinks in the ferromagnet with spin flips in the paramagnet.
+    \end{enumerate}
+
+    \subsection{Boundary Conditions and Non-Invertibility on a Periodic Ring} \label{subsec:kw_non_invertibility}
+
+    Although \eqref{eq:kw_dual_hamiltonian} looks superficially like an ordinary symmetry transformation at \( J = h \), boundary conditions reveal a profound structural distinction between open and periodic chains.
+
+    \paragraph{Open boundary conditions.} On an open chain of \( L \) sites (\( i = 1, \dots, L \)) and \( L - 1 \) bonds, the \( L - 1 \) dual Pauli pairs \( (\mu_{k+1/2}^x, \mu_{k+1/2}^z) \) (\( k = 1, \dots, L - 1 \)) together with the boundary pair \( (\sigma_L^z, P) \) form \( L \) mutually commuting Pauli pairs generating the full operator algebra of \( L \) qubits. Using \( \sigma_1^x = \mu_{3/2}^z \), \( \sigma_i^x = \mu_{i-1/2}^z \mu_{i+1/2}^z \) for \( 2 \le i \le L - 1 \), and \( \sigma_L^x = \mu_{L-1/2}^z P \), the open-chain Hamiltonian maps exactly onto
+    \[
+        \hat{H}_L(J, h) = -J \sum_{k=1}^{L-1} \mu_{k+1/2}^x - h \sum_{k=1}^{L-2} \mu_{k+1/2}^z \mu_{k+3/2}^z - h \mu_{3/2}^z - h P \mu_{L-1/2}^z \, .
+    \]
+    Because \( \sigma_L^z \) drops out, \( P = \pm 1 \) acts as a conserved parameter: within each parity sector, the open chain is unitarily equivalent to a dual Ising chain on \( L - 1 \) sites with longitudinal boundary fields \( h \) on the left and \( \pm h \) on the right.
+
+    \paragraph{Periodic boundary conditions and non-invertible symmetry.} On a closed periodic ring of \( L \) sites, the mapping is strictly \textbf{non-invertible}. Because \( [\hat{H}, P] = 0 \) and \( P^2 = \mathbb{I} \), the Hilbert space decomposes into two decoupled parity sectors, \( \mathcal{H} = \mathcal{H}_+ \oplus \mathcal{H}_- \), distinguished in the \( \sigma^x \) eigenbasis by having an even (\( P = +1 \)) or odd (\( P = -1 \)) number of \( \ket{\leftarrow} \) spins. Indeed, \( \sigma_i^x \) is diagonal in this basis, whereas each exchange term \( \sigma_i^z \sigma_{i+1}^z \) flips two adjacent spins simultaneously (e.g., \( \sigma_i^z \sigma_{i+1}^z \ket{\rightarrow \cdots \rightarrow \leftarrow} = \ket{\rightarrow \cdots \leftarrow \rightarrow} \)), changing the count of \( \ket{\leftarrow} \) spins by \( 0 \) or \( \pm 2 \) and strictly conserving \( P \).
+
+    Now map the periodic \( \sigma \)-ring onto the dual \( \mu \)-ring of \( L \) bonds \( (1 + 1/2, \dots, L + 1/2) \). Recalling that \( P = \mu_{L+1/2}^z \) (equivalently \( P = \mu_{L+1/2}^z \mu_{1/2}^z \) with \( \mu_{1/2}^z \equiv \mathbb{I} \)) and \( P^2 = \mathbb{I} \), rewriting the closing site operator \( \sigma_1^x = \mu_{3/2}^z \) as a nearest-neighbor dual bond across the periodic seam explicitly inserts the conserved parity operator \( P \) into the dual Hamiltonian:
+    \[
+        \sigma_1^x = \mu_{3/2}^z = P \, \mu_{L+1/2}^z \mu_{3/2}^z \, .
+    \]
+    Simultaneously, multiplying all \( L \) local dual bond operators around the closed ring enforces the exact global constraint on the dual parity operator:
+    \[
+        \tilde{P} \equiv \prod_{i=1}^L \mu_{i+1/2}^x = \prod_{i=1}^L (\sigma_i^z)^2 = \mathbb{I} \, .
+    \]
+    Consequently, the duality does not map the periodic ring onto itself as a one-to-one unitary bijection on \( \mathcal{H} \):
+    \begin{itemize}
+        \item The even-parity sector \( (\mathrm{PBC}, P = +1) \) maps onto the dual chain with \textbf{periodic boundary conditions} in the even dual sector, \( (\mathrm{PBC}, \tilde{P} = +1) \).
+        \item The odd-parity sector \( (\mathrm{PBC}, P = -1) \) maps onto the dual chain with \textbf{antiperiodic boundary conditions} (a sign flip on the closing bond), \( (\mathrm{APBC}, \tilde{P} = +1) \).
+    \end{itemize}
+    Because the mapping twists boundary conditions depending on the symmetry sector, projects out the \( \tilde{P} = -1 \) sector, and leaves \( \mathbb{Z}_2 \)-odd local operators such as \( \sigma_i^z \) with no local dual image, Kramers-Wannier duality on a closed chain is not unitary and cannot be inverted. At the self-dual point \( J = h \), it constitutes a paradigmatic \textbf{non-invertible (generalized) symmetry}. (As a concrete exercise, one can compare the full finite-size spectra of \( \hat{H}_\sigma \) and \( \hat{H}_\mu \) when both carry PBC; boundary twists shift energies only at \( \mathcal{O}(1) \), preserving \eqref{eq:kw_energy_self_duality} in the thermodynamic limit.) Notably, this non-invertible structure underlies the topological superconducting phase of the fermionized Kitaev chain and reappears in two dimensions in the duality between the 2D quantum Ising model and \( \mathbb{Z}_2 \) lattice gauge theory.
+
+    \TODO{add image illustrating the bipartite parity sectors of the Ising Hilbert space and the Kramers Wannier duality mapping on a periodic ring with a twisted boundary bond in the odd parity sector}
+
+    To rigorously confirm that a single continuous quantum phase transition occurs at \( h = J \), determine how the energy gap closes, and compute exact correlation functions, we now solve the 1D quantum Ising chain exactly via Jordan-Wigner fermionization and Bogoliubov diagonalization.
+
+    % ====== session 19 ======
+
+    \section{Exact Solution via Free Fermions} \label{sec:qim_free_fermions}
+
+    While Kramers-Wannier duality in section~\ref{sec:qim_duality} pinned the putative critical point of the 1D quantum Ising chain to the self-dual point \( h = J \), duality alone cannot prove that a phase transition occurs there or yield the excitation spectrum. To solve the model exactly, we map the interacting spin-\( 1/2 \) chain onto a quadratic theory of free spinless lattice fermions via the \textbf{Jordan-Wigner transformation} and diagonalize it using a \textbf{Bogoliubov transformation}.
+
+    To keep notation compact throughout the derivation and match standard conventions, we abbreviate the Pauli operators as \( \sigma_j^x \to X_j \), \( \sigma_j^y \to Y_j \), and \( \sigma_j^z \to Z_j \). Rewriting the Hamiltonian \eqref{eq:1d_qim_hamiltonian} for clarity,
+    \[
+        \hat{H} = -J \sum_{\langle i, j \rangle} Z_i Z_j - h \sum_{i=1}^L X_i \, , \qquad J, h \ge 0 \, .
+    \]
+
+    \subsection{The Jordan-Wigner Transformation} \label{subsec:jordan_wigner}
+
+    Our goal is to map each local spin-\( 1/2 \) degree of freedom on site \( j \in \{ 1, \dots, L \} \) onto a single spinless fermionic mode \( (c_j, c_j^\dagger) \) obeying the canonical anticommutation relations \( \{ c_i, c_j^\dagger \} = \delta_{ij} \) and \( \{ c_i, c_j \} = \{ c_i^\dagger, c_j^\dagger \} = 0 \).
+
+    \TODO{add image of the one dimensional spin chain illustrating the mapping from local spin operators to spinless fermion creation and annihilation operators}
+
+    \paragraph{Matching parity symmetries.} A natural guiding principle is to match the global \( \mathbb{Z}_2 \) spin-inversion parity \eqref{eq:qim_parity}, \( P = \prod_{j=1}^L X_j \), to the conserved fermion parity \( P = \prod_{j=1}^L (1 - 2 n_j) = (-1)^{N_f} \) (where \( n_j \equiv c_j^\dagger c_j \) is the local occupation operator and \( N_f = \sum_{j=1}^L n_j \); any physical fermionic Hamiltonian, even with pairing terms that break total particle-number conservation, changes \( N_f \) only in pairs and therefore conserves \( P \)). Comparing the two products identifies the transverse spin operator locally as
+    \begin{equation} \label{eq:jw_x_operator}
+        X_j = 1 - 2 n_j = 1 - 2 c_j^\dagger c_j \, .
+    \end{equation}
+    Because \( n_j \) is an idempotent projector (\( n_j^2 = c_j^\dagger c_j c_j^\dagger c_j = c_j^\dagger (1 - c_j^\dagger c_j) c_j = n_j \) by the Pauli exclusion principle), this preserves \( X_j^2 = (1 - 2 n_j)^2 = \mathbb{I} - 4 n_j + 4 n_j^2 = \mathbb{I} \), and bilinear number operators on distinct sites automatically commute (\( [X_i, X_j] = 0 \) for \( i \neq j \)). Under \eqref{eq:jw_x_operator}, the empty fermion state \( \ket{0}_j \) (\( n_j = 0 \)) corresponds to \( \ket{\rightarrow_x}_j \) (\( X_j = +1 \)), while the occupied state \( \ket{\bullet}_j = c_j^\dagger \ket{0}_j \) (\( n_j = 1 \)) corresponds to \( \ket{\leftarrow_x}_j \) (\( X_j = -1 \)). (An alternative particle-hole convention sets \( X_j = 2 n_j - 1 \), exchanging empty and occupied states.)
+
+    \begin{remark}[Jordan-Wigner versus Two-Species Representations]
+        In arbitrary spatial dimensions, spin-\( 1/2 \) operators can also be represented locally via two-flavor bilinears of Schwinger bosons or Abrikosov fermions (schematically \( S_j^+ = a_j^\dagger b_j \)). However, two-species representations enlarge the local Hilbert space and require enforcing a local single-occupancy constraint \( a_j^\dagger a_j + b_j^\dagger b_j = 1 \) at every site. In 1D, the Jordan-Wigner mapping matches the two-dimensional local Hilbert space exactly with a single spinless fermion and no local constraints, at the price of introducing non-locality in the off-diagonal spin operators.
+    \end{remark}
+
+    \paragraph{Failure of locality and the Jordan-Wigner string.} Introducing the spin raising and lowering operators in the \( X_j \) eigenbasis,
+    \[
+        \sigma_j^\pm = \frac{1}{2} \left( Z_j \mp i Y_j \right) \, , \qquad \left[ X_j, \sigma_j^\pm \right] = \pm 2 \sigma_j^\pm \, ,
+    \]
+    creating a fermion lowers \( X_j \) from \( +1 \) to \( -1 \), suggesting the naive local identification \( c_j^\dagger \leftrightarrow \sigma_j^- \) and \( c_j \leftrightarrow \sigma_j^+ \). While this reproduces the correct single-site relations \( \{ \sigma_j^-, \sigma_j^+ \} = \mathbb{I} \) and \( (\sigma_j^\pm)^2 = 0 \), it fails on distinct sites \( i \neq j \), where spin operators commute (\( [\sigma_i^-, \sigma_j^+] = 0 \)) and therefore yield \( \{ \sigma_i^-, \sigma_j^+ \} = 2 \sigma_i^- \sigma_j^+ \neq 0 \).
+
+    \TODO{add image comparing the local two state spin basis with the spinless fermion Fock states and showing why the naive local operator identification fails across distinct sites}
+
+    To enforce fermionic anticommutation across distinct sites in 1D, we exploit the linear ordering \( 1 < 2 < \dots < L \) of the chain and attach a non-local \textbf{Jordan-Wigner string} \( \prod_{i < j} X_i \) to each spin operator:
+    \begin{equation} \label{eq:jordan_wigner_map}
+        c_j^\dagger = \sigma_j^- \prod_{i < j} X_i \, , \qquad c_j = \sigma_j^+ \prod_{i < j} X_i \, .
+    \end{equation}
+    Because the string is Hermitian, commutes with \( \sigma_j^\pm \), and squares to the identity, multiplying \eqref{eq:jordan_wigner_map} on the right by \( \prod_{i < j} X_i = \prod_{i < j} (1 - 2 n_i) \) immediately yields the inverse mapping:
+    \begin{equation} \label{eq:jordan_wigner_inverse}
+        \sigma_j^- = c_j^\dagger \prod_{i < j} (1 - 2 n_i) \, , \qquad \sigma_j^+ = c_j \prod_{i < j} (1 - 2 n_i) \, , \qquad Z_j = \sigma_j^- + \sigma_j^+ = (c_j^\dagger + c_j) \prod_{i < j} (1 - 2 n_i) \, .
+    \end{equation}
+    As a consistency check, the string cancels identically in the local number operator, \( c_j^\dagger c_j = \sigma_j^- \sigma_j^+ = \frac{1}{4}(Z_j + i Y_j)(Z_j - i Y_j) = (1 - X_j)/2 = n_j \), recovering \eqref{eq:jw_x_operator}.
+
+    \TODO{add image of the non local Jordan Wigner string along the one dimensional chain and the site by site overlap diagram verifying canonical fermionic anticommutation}
+
+    \paragraph{Verification of canonical anticommutation relations.} On the same site (\( i = j \)), the identical strings square to \( \mathbb{I} \), giving \( \{ c_j^\dagger, c_j \} = \{ \sigma_j^-, \sigma_j^+ \} = \mathbb{I} \). For distinct sites, take \( i > j \) without loss of generality (the case \( i < j \) follows by Hermitian conjugation):
+    \[
+        \begin{aligned}
+            \{ c_i^\dagger, c_j \} & = \left\{ \sigma_i^- \prod_{k < i} X_k, \, \sigma_j^+ \prod_{l < j} X_l \right\}                                         \\
+                                   & = \left( \prod_{l < j} X_l \right)^2 \left( \prod_{j < k < i} X_k \right) \left\{ \sigma_i^- X_j, \, \sigma_j^+ \right\} \\
+                                   & = \left( \prod_{j < k < i} X_k \right) \left( \sigma_i^- X_j \sigma_j^+ + \sigma_j^+ X_j \sigma_i^- \right) \, ,
+        \end{aligned}
+    \]
+    where the common left tails (\( l < j \)) squared to \( \mathbb{I} \) and the intermediate segment (\( j < k < i \)) factored out. On site \( j \), inspecting the action on \( \{ \ket{\rightarrow_x}, \ket{\leftarrow_x} \} \) (or using \( \{ X_j, Z_j \} = \{ X_j, Y_j \} = 0 \)) establishes the single-site anticommutation identity \( \{ X_j, \sigma_j^+ \} = 0 \), i.e., \( \sigma_j^+ X_j = -X_j \sigma_j^+ \). Pulling \( X_j \) to the left turns the anticommutator into a commutator on distinct sites:
+    \[
+        \{ c_i^\dagger, c_j \} = \left( \prod_{j \le k < i} X_k \right) \left[ \sigma_i^-, \sigma_j^+ \right] = 0 \qquad (i > j) \, .
+    \]
+    An identical calculation using \( \{ X_j, \sigma_j^\pm \} = 0 \) verifies \( \{ c_i^\dagger, c_j^\dagger \} = \{ c_i, c_j \} = 0 \).
+
+    On a closed periodic ring, all sites are equivalent until we fix a reference starting site (\( j = 1 \)) and an orientation around the loop, making the path \( 1 < 2 < \dots < L \) well defined. Crucially, in 1D the non-local strings cancel on every bulk nearest-neighbor bond, preserving locality (whereas in \( D \ge 2 \), any 1D ordering path leaves long strings attached even to bulk nearest-neighbor couplings).
+
+    \TODO{add image of a periodic one dimensional ring showing the chosen starting site and orientation defining the Jordan Wigner string path}
+
+    \subsection{Fermionized Hamiltonian, Kitaev Wire, and Boundary Conditions} \label{subsec:kitaev_wire}
+
+    Using \eqref{eq:jordan_wigner_inverse}, we rewrite every bulk nearest-neighbor exchange bond \( (j, j + 1) \) (\( 1 \le j \le L - 1 \)). Splitting the string of \( Z_{j+1} \) as \( \left[ \prod_{i < j} (1 - 2 n_i) \right] (1 - 2 n_j) \), the common left tail squares to \( \mathbb{I} \) and cancels completely:
+    \[
+        \begin{aligned}
+            Z_j Z_{j+1} & = \left[ \prod_{i < j} (1 - 2 n_i) \right]^2 (c_j^\dagger + c_j)(1 - 2 n_j)(c_{j+1}^\dagger + c_{j+1}) \\
+                        & = (c_j^\dagger + c_j - 2 c_j^\dagger n_j - 2 c_j n_j)(c_{j+1}^\dagger + c_{j+1})                       \\
+                        & = (c_j^\dagger - c_j)(c_{j+1}^\dagger + c_{j+1}) \, ,
+        \end{aligned}
+    \]
+    where we used \( c_j^\dagger n_j = (c_j^\dagger)^2 c_j = 0 \) and \( c_j n_j = c_j c_j^\dagger c_j = (1 - c_j^\dagger c_j) c_j = c_j \).
+
+    \paragraph{Bulk Kitaev wire.} Substituting \eqref{eq:jw_x_operator} and \( Z_j Z_{j+1} \) into the Ising Hamiltonian (and using \( -c_i c_{i+1}^\dagger = c_{i+1}^\dagger c_i \) and \( -c_i c_{i+1} = c_{i+1} c_i \)) maps the interacting spin chain onto a quadratic (Gaussian) fermionic Hamiltonian:
+    \begin{equation} \label{eq:kitaev_chain_hamiltonian}
+        \hat{H} = 2h \sum_{i=1}^L c_i^\dagger c_i - h L - J \sum_i \left( c_i^\dagger c_{i+1} + c_{i+1}^\dagger c_i + c_i^\dagger c_{i+1}^\dagger + c_{i+1} c_i \right) \, .
+    \end{equation}
+    Three physical contributions appear transparently: an on-site chemical potential \( 2h \) (penalizing fermion occupation so that \( h \gg J \) favors the empty vacuum \( \ket{0} \)), nearest-neighbor tight-binding hopping \( -J (c_i^\dagger c_{i+1} + c_{i+1}^\dagger c_i) \), and nearest-neighbor \textbf{\( p \)-wave superconducting pairing} \( -J (c_i^\dagger c_{i+1}^\dagger + c_{i+1} c_i) \) (spinless fermions cannot pair on the same site due to \( (c_i^\dagger)^2 = 0 \)). This Hamiltonian with equal hopping and pairing amplitudes is the \textbf{Kitaev wire}.
+
+    \TODO{add image of nearest neighbor spinless fermion hopping between adjacent lattice sites in the fermionized Hamiltonian}
+
+    \paragraph{Majorana fermion picture.} Introducing \( 2L \) Hermitian Majorana operators obeying \( \{ \gamma_a, \gamma_b \} = 2 \delta_{ab} \),
+    \[
+        \gamma_j^A = c_j + c_j^\dagger = \left( \prod_{i < j} X_i \right) Z_j \, , \qquad \gamma_j^B = i (c_j^\dagger - c_j) = -\left( \prod_{i < j} X_i \right) Y_j \, ,
+    \]
+    we find \( X_j = -i \gamma_j^A \gamma_j^B \) and \( Z_j Z_{j+1} = -i \gamma_j^B \gamma_{j+1}^A \), casting the Hamiltonian into pure Majorana bilinears:
+    \[
+        \hat{H} = i h \sum_i \gamma_i^A \gamma_i^B + i J \sum_i \gamma_i^B \gamma_{i+1}^A \, .
+    \]
+    In the paramagnetic regime (\( h \gg J \)), Majoranas pair within each site into a trivial product state; in the ferromagnetic regime (\( J \gg h \)), they pair across bonds, leaving \( \gamma_1^A \) and \( \gamma_L^B \) unpaired at the ends of an open chain. These two edge Majoranas combine into a non-local zero-energy fermion mode \( f = (\gamma_1^A + i \gamma_L^B)/2 \) whose two occupations encode the twofold ferromagnetic ground-state degeneracy: in fermionic language, the ordered Ising phase is a 1D topological superconductor.
+
+    \TODO{add image of the Majorana pairing pattern of the Kitaev chain comparing on site pairing in the paramagnetic phase with inter site pairing and unpaired edge modes in the ferromagnetic phase}
+
+    \begin{example}[Block-Diagonal Parity Structure of a Two-Site Open Kitaev Wire]
+        Because \( [\hat{H}, P] = 0 \), the Ising Hamiltonian is strictly block-diagonal in parity sectors, \( \hat{H} = \mathrm{diag}(\hat{H}^+, \hat{H}^-) \). For an open \( L = 2 \) chain, \( \hat{H} = 2h(n_1 + n_2) - 2h - J(c_1^\dagger c_2^\dagger + c_1^\dagger c_2 + c_2^\dagger c_1 + c_2 c_1) \). Ordering the Fock basis into the even sector \( \{ \ket{00}, \ket{11} \} \) (\( P = +1 \)) and the odd sector \( \{ \ket{01}, \ket{10} \} \) (\( P = -1 \)) gives
+        \[
+            \hat{H}_{\mathrm{Kitaev}}^{(L=2)} = \begin{pmatrix}
+                -2h & -J  & 0  & 0  \\
+                -J  & +2h & 0  & 0  \\
+                0   & 0   & 0  & -J \\
+                0   & 0   & -J & 0
+            \end{pmatrix} \, .
+        \]
+        Superconducting pairing couples exclusively \( \ket{00} \leftrightarrow \ket{11} \) in the even block (eigenvalues \( \pm \sqrt{4h^2 + J^2} \)), whereas nearest-neighbor hopping acts exclusively inside the odd block \( \ket{01} \leftrightarrow \ket{10} \) (eigenvalues \( \pm J \)), where the transverse-field energies cancel.
+    \end{example}
+
+    \paragraph{Boundary term on a periodic ring.} On a periodic spin chain, the closing bond \( Z_L Z_1 \) does not cancel the Jordan-Wigner string. Inserting \( X_L^2 = \mathbb{I} \) to complete the global parity operator \( P = \prod_{j=1}^L X_j = (-1)^{N_f} \), we obtain
+    \begin{equation} \label{eq:jw_closing_bond}
+        \begin{aligned}
+            Z_L Z_1 & = \left( \prod_{j < L} X_j \right) (c_L^\dagger + c_L)(c_1^\dagger + c_1) = \left( \prod_{j=1}^L X_j \right) X_L (c_L^\dagger + c_L)(c_1^\dagger + c_1) \\
+                    & = -P (c_L^\dagger - c_L)(c_1^\dagger + c_1) \, ,
+        \end{aligned}
+    \end{equation}
+    where the crucial minus sign arises because \( X_L \) sits to the \emph{left} of \( (c_L^\dagger + c_L) \): \( X_L (c_L^\dagger + c_L) = (1 - 2 n_L)(c_L^\dagger + c_L) = c_L^\dagger + c_L - 2 c_L^\dagger = -(c_L^\dagger - c_L) \). Matching \eqref{eq:jw_closing_bond} to the bulk bond form \( (c_L^\dagger - c_L)(c_{L+1}^\dagger + c_{L+1}) \) enforces the parity-dependent fermionic boundary condition \( c_{L+1} = -P c_1 \):
+    \begin{itemize}
+        \item \textbf{Even parity (\( P = +1 \)):} \( -P = -1 \), so the fermions obey \textbf{antiperiodic boundary conditions (APBC)}, \( c_{L+1} = -c_1 \), with quantized momenta \( k = \frac{2\pi}{L}\left( n + \frac{1}{2} \right) \).
+        \item \textbf{Odd parity (\( P = -1 \)):} \( -P = +1 \), so the fermions obey \textbf{periodic boundary conditions (PBC)}, \( c_{L+1} = +c_1 \), with quantized momenta \( k = \frac{2\pi}{L} n \).
+    \end{itemize}
+    Here \( n \in (-L/2, L/2] \cap \mathbb{Z} \). The exact spectrum of the periodic spin chain is therefore the union of the even-fermion-number eigenstates of \( \hat{H}^{(c), \mathrm{APBC}} \) and the odd-fermion-number eigenstates of \( \hat{H}^{(c), \mathrm{PBC}} \). (For an antiperiodic spin chain, flipping the sign of \( Z_L Z_1 \) exchanges the two sectors: \( P = +1 \mapsto \mathrm{PBC} \) and \( P = -1 \mapsto \mathrm{APBC} \).)
+
+\TODO{add image of the periodic spin chain closing bond and the parity block decomposition mapping even and odd spin sectors onto antiperiodic and periodic fermionic rings}
+
+\subsection{Fourier Space and Bogoliubov Diagonalization} \label{subsec:bogoliubov_ising}
+
+Within each fixed-parity sector, the quadratic Hamiltonian \eqref{eq:kitaev_chain_hamiltonian} is translationally invariant and decouples in momentum space via the unitary Fourier transform (setting the lattice spacing \( a = 1 \)):
+\[
+    c_j = \frac{1}{\sqrt{L}} \sum_k e^{i k j} c_k \, , \qquad c_j^\dagger = \frac{1}{\sqrt{L}} \sum_k e^{-i k j} c_k^\dagger \, ,
+\]
+where \( \{ c_k, c_{k'}^\dagger \} = \delta_{k, k'} \). Notice that in the even-parity (APBC) sector (for even \( L \)), every allowed momentum comes strictly in pairs \( (+k, -k) \) without \( k = 0, \pi \), whereas the odd-parity (PBC) sector contains the self-conjugate modes \( k = 0 \) and \( k = \pi \) (which are already diagonal).
+
+Evaluating each term of \eqref{eq:kitaev_chain_hamiltonian} using \( \frac{1}{L} \sum_{j=1}^L e^{i(k - k')j} = \delta_{k, k'} \):
+\begin{itemize}
+    \item \textbf{Tight-binding hopping and chemical potential:}
+          \[
+              2h \sum_{j=1}^L c_j^\dagger c_j - hL - J \sum_{j=1}^L \left( c_j^\dagger c_{j+1} + c_{j+1}^\dagger c_j \right) = \sum_k 2 (h - J \cos k) c_k^\dagger c_k - hL \, .
+          \]
+    \item \textbf{\( p \)-wave superconducting pairing:}
+          \[
+              -J \sum_{j=1}^L c_j^\dagger c_{j+1}^\dagger = -\frac{J}{L} \sum_{j, k, k'} e^{-i(k + k')j} e^{-i k'} c_k^\dagger c_{k'}^\dagger = -J \sum_k e^{i k} c_k^\dagger c_{-k}^\dagger = -i J \sum_k \sin k \, c_k^\dagger c_{-k}^\dagger \, ,
+          \]
+          where the even \( \cos k \) contribution vanishes identically upon summation because \( c_k^\dagger c_{-k}^\dagger = -c_{-k}^\dagger c_k^\dagger \) is odd under \( k \to -k \). By Hermitian conjugation, \( -J \sum_{j=1}^L c_{j+1} c_j = +i J \sum_k \sin k \, c_{-k} c_k \).
+\end{itemize}
+
+\paragraph{Nambu spinor representation.} Because pairing couples exclusively opposite momenta \( (+k, -k) \), we introduce the two-component \textbf{Nambu spinor} \( \Psi_k = (c_k, c_{-k}^\dagger)^{\mathsf{T}} \) (analogous to the Bogoliubov-de Gennes formalism of BCS theory in Part~I). Symmetrizing the diagonal terms via \( c_{-k}^\dagger c_{-k} = 1 - c_{-k} c_{-k}^\dagger \) and using \( \sum_k \cos k = 0 \) over either symmetric momentum grid casts \eqref{eq:kitaev_chain_hamiltonian} into a sum of independent \( 2 \times 2 \) blocks:
+\begin{equation} \label{eq:ising_nambu_hamiltonian}
+    \hat{H} = \sum_k \Psi_k^\dagger H_k \Psi_k \, , \qquad H_k = \begin{pmatrix}
+        h - J \cos k & -i J \sin k     \\
+        i J \sin k   & -(h - J \cos k)
+    \end{pmatrix} = (h - J \cos k) \tau^z + (J \sin k) \tau^y \, ,
+\end{equation}
+where \( \tau^x, \tau^y, \tau^z \) are Pauli matrices in Nambu (particle-hole) space. Conceptually, the block-diagonal structure of \eqref{eq:ising_nambu_hamiltonian} encodes a dramatic reduction in computational complexity. In the original real-space spin basis, nearest-neighbor couplings couple all \( L \) spins simultaneously across an exponentially large \( 2^L \)-dimensional Hilbert space. In momentum space, by contrast, distinct opposite-momentum pairs \( (+k, -k) \) are completely decoupled, reducing the diagonalization of a single \( 2^L \times 2^L \) matrix to \( L / 2 \) independent \( 2 \times 2 \) blocks (yielding \( L \) independent modes) and lowering the complexity from exponential to polynomial in \( L \). This mirrors the exact same mechanism encountered in Part~I for the spin-\( 1/2 \) BCS superconductor, where pairing decoupled a \( 4^L \)-dimensional Hilbert space into \( 2L \) independent momentum modes.
+
+Because \( H_k = \mathbf{d}_k \cdot \boldsymbol{\tau} \) is traceless and Hermitian, its eigenvalues are \( \pm \epsilon_k \), where
+\[
+    \epsilon_k = \sqrt{(h - J \cos k)^2 + (J \sin k)^2} = \sqrt{h^2 + J^2 - 2 h J \cos k} \, .
+\]
+
+\paragraph{Bogoliubov diagonalization.} Defining the momentum-dependent \textbf{Bogoliubov angle} \( \theta_k \) across the Brillouin zone via
+\begin{equation} \label{eq:ising_bogoliubov_angle}
+    \cos \theta_k = \frac{h - J \cos k}{\epsilon_k} \, , \qquad \sin \theta_k = \frac{J \sin k}{\epsilon_k} \, , \qquad \theta_{-k} = -\theta_k \, ,
+\end{equation}
+(explicitly \( \theta_k = \mathrm{sgn}(k) \arccos\left[ (h - J \cos k) / \epsilon_k \right] \) for \( k \in (-\pi, \pi) \)), we apply the unitary rotation \( U_k = \exp\!\left( -i \frac{\theta_k}{2} \tau^x \right) \) in Nambu space, which satisfies \( U_k H_k U_k^\dagger = \epsilon_k \tau^z \). The rotated Nambu spinor \( \tilde{\Psi}_k = (\eta_k, \eta_{-k}^\dagger)^{\mathsf{T}} = U_k \Psi_k \) defines the \textbf{Bogoliubov quasiparticle modes}:
+\begin{equation} \label{eq:ising_bogoliubov_modes}
+    \eta_k = \cos\left( \frac{\theta_k}{2} \right) c_k - i \sin\left( \frac{\theta_k}{2} \right) c_{-k}^\dagger \, .
+\end{equation}
+Because \( \theta_{-k} = -\theta_k \), these linear combinations of original modes \( c_k \) and \( c_{-k}^\dagger \) obey canonical fermionic anticommutation relations:
+\[
+    \begin{aligned}
+        \{ \eta_k, \eta_{k'}^\dagger \} & = \left( \cos^2\frac{\theta_k}{2} + \sin^2\frac{\theta_k}{2} \right) \delta_{k, k'} = \delta_{k, k'} \, ,                                        \\
+        \{ \eta_k, \eta_{k'} \}         & = -i \left( \cos\frac{\theta_k}{2} \sin\frac{\theta_{-k}}{2} + \sin\frac{\theta_k}{2} \cos\frac{\theta_{-k}}{2} \right) \delta_{k, -k'} = 0 \, .
+    \end{aligned}
+\]
+
+Substituting \( H_k = U_k^\dagger (\epsilon_k \tau^z) U_k \) into \eqref{eq:ising_nambu_hamiltonian}, using \( \eta_{-k} \eta_{-k}^\dagger = 1 - \eta_{-k}^\dagger \eta_{-k} \) and \( \epsilon_{-k} = \epsilon_k \), brings the 1D quantum Ising Hamiltonian into its exact diagonal free-fermion form:
+\begin{equation} \label{eq:ising_diagonalized_hamiltonian}
+    \hat{H} = \sum_k E_k \left( \eta_k^\dagger \eta_k - \frac{1}{2} \right) \, , \qquad E_k \equiv 2 \epsilon_k = 2 \sqrt{h^2 + J^2 - 2 h J \cos k} \, .
+\end{equation}
+Because the quasiparticle excitation energy \( E_k \ge 0 \) is non-negative for all \( k \), the many-body ground state \( \ket{\psi_0} \) is the Bogoliubov quasiparticle vacuum satisfying \( \eta_k \ket{\psi_0} = 0 \) for every \( k \). Moreover, for \( h, J > 0 \), \( E_k \) attains its minimum at \( k = 0 \), yielding the single-quasiparticle energy gap \( \Delta = E_{k=0} = 2 |h - J| \), which remains strictly positive throughout the ferromagnetic (\( h < J \)) and paramagnetic (\( h > J \)) phases and closes linearly at the unique quantum critical point \( h = J \)—confirming the Kramers-Wannier self-dual prediction. We examine the ground-state wave function, parity sectors, excitation spectrum, and critical scaling in detail next.
+
+\TODO{add image of the quasiparticle energy gap versus transverse magnetic field showing linear closing at the quantum critical point}
+
+% ====== session 20 ======
+
+\subsection{Ground State, Parity, and Excitation Spectrum} \label{subsec:qim_spectrum}
+
+From the diagonalized free-fermion Hamiltonian \eqref{eq:ising_diagonalized_hamiltonian},
+\[
+    \hat{H} = \sum_k E_k \left( \eta_k^\dagger \eta_k - \frac{1}{2} \right) \, , \qquad E_k = 2 \epsilon_k = 2 \sqrt{h^2 + J^2 - 2 h J \cos k} \, ,
+\]
+a complete orthonormal eigenbasis of the many-body Hilbert space is labeled by the Bogoliubov quasiparticle occupation numbers \( n_k = \langle \eta_k^\dagger \eta_k \rangle \in \{ 0, 1 \} \), namely \( \ket{n_{k_1}, n_{k_2}, \dots, n_{k_L}} \), with total energy \( E = E_0 + \sum_k E_k n_k \).
+
+\paragraph{Ground-state wave function and parity.} Because \( E_k \ge 0 \) for all momenta \( k \), minimizing the energy requires leaving every Bogoliubov mode unoccupied. The many-body ground state \( \ket{\varphi_0} \) is therefore the quasiparticle vacuum defined by
+\[
+    \langle \eta_k^\dagger \eta_k \rangle = 0 \iff \eta_k \ket{\varphi_0} = 0 \qquad \forall k \, .
+\]
+Expressed in terms of the bare Jordan-Wigner fermions \( (c_k, c_k^\dagger) \) acting on the bare vacuum \( \ket{0} \) (satisfying \( c_k \ket{0} = 0 \), corresponding to all \( X_i = +1 \)), \( \ket{\varphi_0} \) takes the normalized BCS-like pair-product form (for even \( L \)):
+\begin{equation} \label{eq:ising_bcs_ground_state}
+    \ket{\varphi_0} = \prod_{k > 0} \left( \cos\frac{\theta_k}{2} + i \sin\frac{\theta_k}{2} c_k^\dagger c_{-k}^\dagger \right) \ket{0} \, ,
+\end{equation}
+which is annihilated by \( \eta_k \) for both \( k > 0 \) and \( k < 0 \) by virtue of \( \theta_{-k} = -\theta_k \). Because \eqref{eq:ising_bcs_ground_state} is a Gaussian (quasi-free) state, all multi-point correlation functions reduce to two-point contractions via Wick's theorem.
+
+To determine the global \( \mathbb{Z}_2 \) parity of \( \ket{\varphi_0} \), we express the spin-parity operator \eqref{eq:qim_parity} in fermionic form using \eqref{eq:jw_x_operator}:
+\[
+    P = \prod_{j=1}^L X_j = \prod_{j=1}^L \left( 1 - 2 c_j^\dagger c_j \right) = \prod_{j=1}^L \left( 1 - 2 n_j \right) = \exp\left( i \pi \sum_{j=1}^L n_j \right) \, .
+\]
+Expanding \eqref{eq:ising_bcs_ground_state} produces a coherent superposition of Fock states containing \( 0, 2, 4, \dots \) bare fermions: although \( \ket{\varphi_0} \) does not have a definite fermion number \( N_f \), every component contains an even number of fermions created in opposite-momentum pairs \( c_k^\dagger c_{-k}^\dagger \), so the ground state resides strictly in the even-parity sector:
+\[
+    P \ket{\varphi_0} = +\ket{\varphi_0} \, .
+\]
+
+\paragraph{Ground-state energy density and thermodynamics.} Evaluating \eqref{eq:ising_diagonalized_hamiltonian} on \( \ket{\varphi_0} \) gives the exact finite-size ground-state energy \( E_0 = -\frac{1}{2} \sum_k E_k = -\sum_k \sqrt{h^2 + J^2 - 2 h J \cos k} \). Passing to the thermodynamic limit \( L \to \infty \) replaces \( \frac{1}{L} \sum_k \to \int_{-\pi}^{\pi} \frac{\mathrm{d}k}{2\pi} \), yielding the intensive ground-state energy density
+\begin{equation} \label{eq:ising_gs_energy_density}
+    e_0(J, h) = \lim_{L \to \infty} \frac{E_0}{L} = -\frac{1}{2\pi} \int_{-\pi}^{\pi} \mathrm{d}k \, \sqrt{h^2 + J^2 - 2 h J \cos k} = -\frac{2}{\pi} (h + J) \, \tilde{E}\!\left( \frac{4 h J}{(h + J)^2} \right) \, ,
+\end{equation}
+where \( \tilde{E}(m) = \int_0^{\pi/2} \mathrm{d}\phi \, \sqrt{1 - m \sin^2 \phi} \) is the complete elliptic integral of the second kind. Notice that both the prefactor \( (h + J) \) and the argument \( m = 4 h J / (h + J)^2 \in [0, 1] \) are manifestly symmetric under \( h \leftrightarrow J \), providing a direct analytical verification of Kramers-Wannier self-duality \eqref{eq:kw_energy_self_duality}. At the self-dual point \( h = J \), \( \tilde{E}(1) = 1 \) gives \( e_0(J, J) = -4J / \pi \). Moreover, at finite temperature \( T > 0 \), the free-fermion representation immediately yields the exact free-energy density
+\[
+    f(T) = -\frac{T}{2\pi} \int_{-\pi}^{\pi} \mathrm{d}k \, \ln\left[ 2 \cosh\left( \frac{E_k}{2T} \right) \right] \, .
+\]
+
+\paragraph{Single- and multi-quasiparticle excitation spectrum.} To construct the lowest excited states above \( \ket{\varphi_0} \), we create a single Bogoliubov quasiparticle at the momentum \( \bar{k} \) minimizing \( E_k \). For \( h, J > 0 \), \( \cos k \) reaches its maximum \( +1 \) at \( \bar{k} = 0 \), giving
+\[
+    E_{k=0} = 2 \sqrt{h^2 + J^2 - 2 h J} = 2 |h - J| \, .
+\]
+The first excited state is thus \( \ket{\varphi_1} = \eta_{k=0}^\dagger \ket{\varphi_0} \), with energy \( E_1 = E_0 + 2 |h - J| \). Because \( \eta_k^\dagger = \cos(\theta_k / 2) c_k^\dagger + i \sin(\theta_k / 2) c_{-k} \) changes the bare fermion number by \( \pm 1 \), it anticommutes with parity (\( P \eta_k^\dagger = -\eta_k^\dagger P \)), so \( \ket{\varphi_1} \) carries odd parity (\( P = -1 \)).
+
+On a finite periodic chain, recall from section~\ref{subsec:kitaev_wire} that the \( P = +1 \) (APBC) sector has half-integer momenta, whereas the \( P = -1 \) (PBC) sector contains the self-conjugate modes \( k = 0 \) and \( k = \pi \) where \( H_k \) is already diagonal. Because \( H_{k=0} = (h - J) \tau^z \) reverses sign at \( h = J \), for \( h > J \) (paramagnet) the lowest \( P = -1 \) state indeed carries one \( k = 0 \) quasiparticle at energy \( \Delta = 2(h - J) \) above \( \ket{\varphi_0} \), whereas for \( h < J \) (ferromagnet) occupying the \( k = 0 \) mode lowers the energy so that the lowest \( P = -1 \) state becomes degenerate with \( \ket{\varphi_0} \) up to an exponentially small finite-size splitting \( \mathcal{O}(e^{-L/\xi}) \), providing the exact finite-size signature of spontaneous \( \mathbb{Z}_2 \) symmetry breaking.
+
+The second excited level is obtained by creating a single quasiparticle at the smallest non-zero quantized momenta \( \bar{k} = \pm 2\pi / L \). Because \( E_k \) is even in \( k \), this level is twofold degenerate, spanned by \( \eta_{2\pi/L}^\dagger \ket{\varphi_0} \) and \( \eta_{-2\pi/L}^\dagger \ket{\varphi_0} \) with energy \( E_2 = E_0 + E_{2\pi/L} \) and odd parity \( P = -1 \). Iterating this construction builds the entire many-body spectrum recursively: \( m \)-quasiparticle states \( \eta_{k_1}^\dagger \cdots \eta_{k_m}^\dagger \ket{\varphi_0} \) (with distinct momenta by the Pauli exclusion principle) have strictly additive energies \( E_0 + \sum_{\alpha=1}^m E_{k_\alpha} \) and parity \( P = (-1)^m \).
+
+\TODO{add image of the low lying excitation spectrum of the one dimensional quantum Ising chain showing the even parity ground state the first excited state at zero momentum and the twofold degenerate second excited level}
+
+Comparing the two-particle continuum against the upper edge of the single-particle band at the Brillouin-zone boundary \( \bar{k} = \pi \) (where \( E_\pi = 2\sqrt{h^2 + J^2 + 2 h J} = 2(h + J) \)) illustrates an important structural property: for large \( L \),
+\[
+    E_\pi = 2(h + J) \quad \text{versus} \quad E_{k=0} + E_{2\pi/L} \xrightarrow{L \to \infty} 4 |h - J| \, .
+\]
+Deep in the gapped phases (\( h / J > 3 \) or \( h / J < 1/3 \)), the single-particle band lies strictly below the two-particle continuum (\( E_\pi < 2 E_{k=0} \)), whereas in the intermediate window \( 1/3 < h / J < 3 \) around criticality, the combined energy of two low-momentum quasiparticles drops below a single zone-boundary excitation (\( E_\pi > E_{k=0} + E_{2\pi/L} \)). In interacting spin models (such as cluster Ising generalizations), such kinematic overlap enables quasiparticle decay or bound-state formation; in the pure 1D quantum Ising chain, however, the Bogoliubov quasiparticles are strictly non-interacting (and one- and two-particle states carry opposite parity), so no hybridization or bound states occur.
+
+\subsection{Quantum Critical Point and Relativistic Scaling} \label{subsec:qim_criticality}
+
+From the single-quasiparticle spectrum, the many-body energy gap is
+\begin{equation} \label{eq:ising_exact_gap}
+    \Delta = E_{k=0} = 2 |h - J| \, .
+\end{equation}
+The gap remains strictly positive throughout the ordered ferromagnetic phase (\( h < J \), favoring all spins up or all spins down) and the disordered paramagnetic phase (\( h > J \), polarized along \( x \)), and closes linearly at the unique quantum critical point \( h = J \), confirming the Kramers-Wannier self-dual prediction and ruling out any intermediate phase. Concurrently, the spatial correlation length \( \xi \) remains finite in both gapped phases and diverges as \( h \to J \) from either side.
+
+\TODO{add image of the excitation gap closing linearly and the correlation length diverging at the quantum critical point as functions of the transverse magnetic field}
+
+To characterize the critical point directly, we expand \( \cos k = 1 - \frac{k^2}{2} + \mathcal{O}(k^4) \) in \( E_k \) for small momenta \( k \) close to \( h \simeq J \):
+\[
+    \begin{aligned}
+        E_k & = 2 \sqrt{h^2 + J^2 - 2 h J \left( 1 - \frac{k^2}{2} + \mathcal{O}(k^4) \right)} \\
+            & \simeq \sqrt{4(h - J)^2 + 4 h J k^2} \simeq \sqrt{\Delta^2 + v^2 k^2} \, ,
+    \end{aligned}
+\]
+where \( \Delta = 2 |h - J| \) and \( v = 2J \) (restoring \( \hbar \) and lattice spacing \( a \), \( v = 2 J a / \hbar \)). In condensed matter physics, \( v \) carries dimensions of velocity and acts as the characteristic \textbf{speed of sound} governing the propagation of low-energy excitation waves (analogous to acoustic phonons). In the language of quantum field theory, this dispersion reproduces the relativistic energy-momentum relation \( E(k) = \sqrt{m^2 + c^2 k^2} \) seen in particle propagators, with the gap \( \Delta \) playing the role of the rest mass and \( v \) serving as an effective speed of light.
+
+Right at the critical point (\( h = J \), \( \Delta = 0 \)), the spectrum becomes gapless and strictly linear at low momentum:
+\[
+    E_k \simeq v |k| \propto |k|^z \, , \qquad z = 1 \, .
+\]
+This fixes the \textbf{dynamical critical exponent} \( z = 1 \), which governs the relative scaling of energy (inverse time) and momentum (inverse length). Although the microscopic lattice breaks continuous Lorentz symmetry, \( z = 1 \) implies that Lorentz invariance emerges in the long-wavelength, low-energy limit (described by the \( c = 1/2 \) conformal field theory of a massless free Majorana fermion). The remaining static critical exponents follow directly from the exact solution: the correlation length diverges as \( \xi = v / \Delta \propto |h - J|^{-1} \) (giving \( \nu = 1 \)), and the second derivative of the ground-state energy density \eqref{eq:ising_gs_energy_density},
+\[
+    -\frac{\partial^2 e_0}{\partial h^2} = \frac{1}{2\pi} \int_{-\pi}^{\pi} \mathrm{d}k \, \frac{J^2 \sin^2 k}{\epsilon_k^3} \, ,
+\]
+diverges logarithmically as \( h \to J \) (giving \( \alpha = 0 \)), matching the exact exponents of the 2D classical Ising universality class predicted by the quantum-to-classical mapping in table~\ref{tab:quantum_classical_dictionary}.
+
+\TODO{add image of the low momentum excitation dispersion near criticality comparing the gapped hyperbolic spectrum with the gapless linear critical dispersion}
+
+\section{Correlation Functions} \label{sec:qim_correlations}
+
+Correlation functions quantify how local degrees of freedom constrain one another across spatial distances, providing the primary diagnostic for long-range order and phase transitions in quantum many-body systems. In the 1D quantum Ising chain, the free-fermion representation makes a broad hierarchy of correlation probes analytically accessible:
+\begin{itemize}
+    \item \textbf{Few-body correlations and order parameters:} local expectation values such as two-point spin correlators \( \langle Z_i Z_j \rangle \) or \( \langle X_i Y_j \rangle \), alongside the macroscopic magnetization \( M = \sum_{i=1}^L Z_i \). Deep in the ferromagnetic phase (\( h \ll J \)), the exact finite-size \( \mathbb{Z}_2 \)-symmetric ground state is an equal-weight cat-state superposition, \( \frac{1}{\sqrt{2}} \left( \ket{\uparrow \cdots \uparrow} + \ket{\downarrow \cdots \downarrow} \right) \), on which the linear magnetization vanishes identically (\( \langle M \rangle = 0 \)). While the squared magnetization \( \langle M^2 \rangle \) distinguishes the ferromagnet (\( \langle M^2 \rangle = L^2 \)) from the paramagnet (\( \langle M^2 \rangle = L \), still non-zero due to \( Z_i^2 = \mathbb{I} \)), cleanly identifying the transition in finite-size numerics relies on higher-order combinations such as the fourth-order \textbf{Binder cumulant},
+          \[
+              U_4 = 1 - \frac{\langle M^4 \rangle}{3 \langle M^2 \rangle^2} \, ,
+          \]
+          which approaches \( 2/3 \) in the ordered ferromagnet and \( 0 \) in the disordered paramagnet.
+    \item \textbf{Non-local correlations:} string observables extending over macroscopic distances, such as \( \left\langle \prod_{j=1}^{L/2} Z_{2j} \right\rangle \). Rarely considered in classical magnetism prior to the 1980s, non-local string and loop correlators serve as defining probes of symmetry-protected and intrinsic topological order.
+    \item \textbf{Entanglement and collective quantum correlations:} measures such as entanglement entropy (as well as quantum discord, Bell inequalities, and magic) that probe genuinely quantum correlations shared across bipartitions of the many-body state.
+\end{itemize}
+Here we focus on the simplest two-body correlations and their representation in fermion language.
+
+\subsection{Spin and Fermion Two-Point Correlators} \label{subsec:spin_fermion_correlators}
+
+Consider the real-space longitudinal spin-spin correlation function \( \langle Z_i Z_j \rangle \) in the ground state \( \ket{\varphi_0} \), taking \( i < j \) without loss of generality. Substituting the inverse Jordan-Wigner transformation \eqref{eq:jordan_wigner_inverse}, every string factor \( (1 - 2 n_l) \) with \( l < i \) commutes past \( (c_i^\dagger + c_i) \) and cancels via \( (1 - 2 n_l)^2 = \mathbb{I} \):
+\begin{equation} \label{eq:zz_jw_string}
+    \begin{aligned}
+        \langle Z_i Z_j \rangle & = \left\langle \prod_{l=1}^{i-1} (1 - 2 n_l) (c_i^\dagger + c_i) \prod_{m=1}^{j-1} (1 - 2 n_m) (c_j^\dagger + c_j) \right\rangle                                                                             \\
+                                & = \left\langle (c_i^\dagger + c_i) \prod_{m=i}^{j-1} (1 - 2 n_m) (c_j^\dagger + c_j) \right\rangle = \left\langle (c_i^\dagger - c_i) \prod_{m=i+1}^{j-1} (1 - 2 n_m) (c_j^\dagger + c_j) \right\rangle \, ,
+    \end{aligned}
+\end{equation}
+where the last step uses \( (c_i^\dagger + c_i)(1 - 2 n_i) = c_i^\dagger - c_i \). Although the left tail cancels, evaluating \eqref{eq:zz_jw_string} directly at arbitrary separation \( |j - i| > 1 \) remains non-trivial for two reasons: the surviving intermediate string turns \( \langle Z_i Z_j \rangle \) into a high-order expectation value of \( 2 |j - i| \) real-space fermions, while the ground state \eqref{eq:ising_bcs_ground_state} is factorized in momentum space rather than real space.
+
+By contrast, momentum-space two-point fermionic correlations follow immediately from the BCS-like pair structure \eqref{eq:ising_bcs_ground_state}, rewritten here for convenience:
+\[
+    \ket{\varphi_0} = \prod_{k > 0} \left( \cos\frac{\theta_k}{2} + i \sin\frac{\theta_k}{2} c_k^\dagger c_{-k}^\dagger \right) \ket{0} \, .
+\]
+\begin{enumerate}
+    \item \textbf{Fermionic momentum distribution:} acting with \( c_{\bar{k}} \) on the \( (\bar{k}, -\bar{k}) \) pair factor annihilates the empty component and projects onto the pair amplitude \( i \sin(\theta_{\bar{k}} / 2) \), yielding the exact BCS-like occupation
+          \begin{equation} \label{eq:ising_momentum_distribution}
+              \langle c_{\bar{k}}^\dagger c_{\bar{k}} \rangle = \sin^2\left( \frac{\theta_{\bar{k}}}{2} \right) = \frac{1 - \cos \theta_{\bar{k}}}{2} = \frac{1}{2} \left( 1 - \frac{h - J \cos \bar{k}}{\epsilon_{\bar{k}}} \right) \, ,
+          \end{equation}
+          where we used the half-angle identity together with \eqref{eq:ising_bogoliubov_angle}. As an immediate consistency check, \eqref{eq:ising_momentum_distribution} vanishes identically in the paramagnetic limit \( h \gg J \) (empty vacuum) and reduces to \( \cos^2(\bar{k} / 2) \) at \( h = 0 \), whose Brillouin-zone average \( \langle n_i \rangle = 1/2 \) reproduces \( \langle X_i \rangle = 1 - 2 \langle n_i \rangle = 0 \).
+    \item \textbf{Anomalous pairing correlator:} because \eqref{eq:ising_bcs_ground_state} breaks total fermion-number conservation, the anomalous two-point function is non-zero. Acting with \( c_{-k} c_k \) on the \( (k, -k) \) factor gives \( c_{-k} c_k \left( i \sin\frac{\theta_k}{2} c_k^\dagger c_{-k}^\dagger \ket{0} \right) = i \sin\frac{\theta_k}{2} \ket{0} \), whose overlap with \( \cos\frac{\theta_k}{2} \bra{0} \) yields
+          \begin{equation} \label{eq:ising_anomalous_correlator}
+              \langle c_{-k} c_k \rangle = \frac{i}{2} \sin \theta_k = \frac{i J \sin k}{2 \epsilon_k} \, , \qquad \langle c_k c_{-k} \rangle = -\langle c_{-k} c_k \rangle = -\frac{i}{2} \sin \theta_k \, .
+          \end{equation}
+\end{enumerate}
+
+The purely imaginary value of \eqref{eq:ising_anomalous_correlator} is completely consistent with quantum mechanics: an expectation value \( \langle \hat{O} \rangle \) is guaranteed to be real only when \( \hat{O} \) is Hermitian, whereas \( c_{-k} c_k \) is non-Hermitian with adjoint \( (c_{-k} c_k)^\dagger = c_k^\dagger c_{-k}^\dagger \) (giving the complex conjugate \( -\frac{i}{2} \sin\theta_k \)). Any Hermitian combination, such as \( i(c_{-k} c_k - c_k^\dagger c_{-k}^\dagger) \) or the physical spin correlator \eqref{eq:zz_jw_string}, automatically yields a real observable. To map \eqref{eq:ising_momentum_distribution} and \eqref{eq:ising_anomalous_correlator} back to real space and evaluate the multi-fermion string \eqref{eq:zz_jw_string} systematically via Wick's theorem and Toeplitz determinants, the most natural framework is the real Hermitian Majorana representation introduced in section~\ref{subsec:kitaev_wire}, which we develop next.
