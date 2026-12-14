@@ -457,16 +457,6 @@ Correlation functions quantify how local degrees of freedom constrain one anothe
 \end{itemize}
 Here we focus on the simplest two-body correlations and their representation in fermion language.
 
---- 21 ---
-
-In the context of entanglement, we want to look at the partial trace of the density matrix over a subsystem, \(\rho_A = \mathrm{Tr}_B\ket{\psi}\bra{\psi} \). if we look at properties of the reduced density matrix,we can understand that they are the same of a probabilistic distribution, such that it has an entropy associated with it: the von Neumann entropy \(S_A = -\mathrm{Tr}(\rho_A \log \rho_A)\) quantifies the amount of entanglement between subsystems \(A\) and \(B\). one can look at the scaling of the entanglement entropy with the size of the subsystem \(l_A\) to understand the nature of correlations in the system (for simplicity \(l_A = l_B\)). in the ferromagnetic phase, the entanglement entropy saturates to a constant value (area law), in the paramagnetic phase, the entanglement entropy also saturates to a constant value. at the critical point, the entanglement entropy scales logarithmically with the size of the subsystem, \(S_A \sim \frac{c}{3} \log l_A\), where \(c\) is the central charge of the underlying conformal field theory. for the 1D quantum Ising model, \(c = 1/2\), indicating that the critical point is described by a free Majorana fermion CFT. this logarithmic scaling is a sign that entanglement is long-ranged at the critical point, and it reflects the scale invariance of the system...
-
-there is an important previous result\TODO{put ref} that shows that looking at the entanglement between two single spins in the different partitions, they were able to get phase transitions in the system, and they were able to get the critical exponents. this is a very important result because it shows that entanglement can be used as a tool to study phase transitions in quantum many-body systems, and it is where the mess started...
-
-global and local correlators... local, h>>J and h<<J as correlation functions of sigma i sigma j... in one case not important where i watch i will get the same state, in the other they will be random because we are measuring out of the base in which tehre are correlations... in one case power law, in the other saturates to a constant value, correlation lenght... another relation to a massless field theory...
-
-------
-
 \subsection{Spin and Fermion Two-Point Correlators} \label{subsec:spin_fermion_correlators}
 
 Consider the real-space longitudinal spin-spin correlation function \( \langle Z_i Z_j \rangle \) in the ground state \( \ket{\varphi_0} \), taking \( i < j \) without loss of generality. Substituting the inverse Jordan-Wigner transformation \eqref{eq:jordan_wigner_inverse}, every string factor \( (1 - 2 n_l) \) with \( l < i \) commutes past \( (c_i^\dagger + c_i) \) and cancels via \( (1 - 2 n_l)^2 = \mathbb{I} \):
@@ -497,3 +487,52 @@ By contrast, momentum-space two-point fermionic correlations follow immediately 
 The purely imaginary value of \eqref{eq:ising_anomalous_correlator} is completely consistent with quantum mechanics: an expectation value \( \langle \hat{O} \rangle \) is guaranteed to be real only when \( \hat{O} \) is Hermitian, whereas \( c_{-k} c_k \) is non-Hermitian with adjoint \( (c_{-k} c_k)^\dagger = c_k^\dagger c_{-k}^\dagger \) (giving the complex conjugate \( -\frac{i}{2} \sin\theta_k \)). Any Hermitian combination, such as \( i(c_{-k} c_k - c_k^\dagger c_{-k}^\dagger) \) or the physical spin correlator \eqref{eq:zz_jw_string}, automatically yields a real observable. To map \eqref{eq:ising_momentum_distribution} and \eqref{eq:ising_anomalous_correlator} back to real space and evaluate the multi-fermion string \eqref{eq:zz_jw_string} systematically via Wick's theorem and Toeplitz determinants, the most natural framework is the real Hermitian Majorana representation introduced in section~\ref{subsec:kitaev_wire}, which we develop next.
 
 % ====== session 21 ======
+
+\subsection{Long-Distance Spin Correlations} \label{subsec:long_distance_spin_correlations}
+
+To extract the asymptotic spatial behavior of the two-spin correlation function \( \langle Z_i Z_{i+r} \rangle \) from its Jordan-Wigner string representation \eqref{eq:zz_jw_string}, one expresses the string in terms of the Majorana operators \( (\gamma_j^A, \gamma_j^B) \) of section~\ref{subsec:kitaev_wire} as \( \langle Z_i Z_{i+r} \rangle = \left\langle \prod_{l=0}^{r-1} (-i \gamma_{i+l}^B \gamma_{i+l+1}^A) \right\rangle \). Because the BCS-like ground state \eqref{eq:ising_bcs_ground_state} is Gaussian, Wick's theorem collapses this expectation value of \( 2r \) Majorana operators into an \( r \times r \) Toeplitz determinant built from the two-point contractions \( F_n = \langle -i \gamma_j^B \gamma_{j+n}^A \rangle \). Evaluating the long-distance asymptotics (\( r \gg 1 \)) via Szeg\H{o}'s theorem and its Fisher-Hartwig extensions yields three distinct regimes across the phase diagram:
+\begin{equation} \label{eq:ising_zz_asymptotics}
+    \langle Z_i Z_{i+r} \rangle \simeq \begin{cases}
+        \left( 1 - \frac{h^2}{J^2} \right)^{1/4} & \text{if } h < J \quad \text{(ferromagnetic long-range order)} \, , \\[6pt]
+        C \, r^{-1/4}                            & \text{if } h = J \quad \text{(quantum critical point)} \, ,         \\[6pt]
+        \propto r^{-1/2} e^{-r / \xi}            & \text{if } h > J \quad \text{(paramagnetic exponential decay)} \, ,
+    \end{cases}
+\end{equation}
+where \( C \approx 0.645 \) and \( \xi^{-1} = \ln(h / J) \). Each regime has a direct physical interpretation:
+\begin{itemize}
+    \item \textbf{Ferromagnetic phase (\( h < J \)):} the ground state exhibits long-range order along \( Z \), so measuring spins at arbitrarily distant sites returns correlated outcomes regardless of separation. The saturation value \( \langle Z_i Z_{i+r} \rangle \to m^2 \) yields the exact spontaneous magnetization \( m = (1 - h^2 / J^2)^{1/8} \), fixing the magnetization critical exponent \( \beta = 1/8 \).
+    \item \textbf{Paramagnetic phase (\( h > J \)):} the ground state is polarized along the transverse \( X \) axis, so measuring \( Z_i \) and \( Z_{i+r} \) probes operators in a basis orthogonal to the ordering axis. Outcomes at distant sites become effectively random, and correlations decay exponentially on the scale of the finite correlation length \( \xi \).
+    \item \textbf{Quantum critical point (\( h = J \)):} the correlation length diverges (\( \xi \to \infty \)), eliminating any characteristic length scale. Correlations decay algebraically as \( r^{-\eta} \) with anomalous dimension \( \eta = 1/4 \), providing a direct signature of a massless relativistic field theory (the \( (1+1)\mathrm{D} \) Ising field theory, lying in the same universality class as lattice \( \lambda \phi^4 \) theory).
+\end{itemize}
+
+\TODO{add image of the longitudinal two spin correlation function versus separation comparing constant saturation in the ferromagnetic phase power law decay at criticality and exponential decay in the paramagnetic phase}
+
+\subsection{Bipartite Entanglement Entropy} \label{subsec:bipartite_entanglement}
+
+Beyond few-body correlators such as \eqref{eq:ising_zz_asymptotics}, global (collective) quantum correlations can be probed through bipartite entanglement. Consider a periodic 1D spin ring of total length \( L \) in its pure ground state \( \ket{\psi} = \ket{\varphi_0} \), partitioned into two complementary contiguous subsystems \( A \) and \( B \) of lengths \( l_A \) and \( l_B \) (\( l_A + l_B = L \), taking the symmetric bipartition \( l_A = l_B = L / 2 \) for simplicity). The quantum correlations between \( A \) and \( B \) are encoded in the \textbf{reduced density matrix} of subsystem \( A \), obtained by tracing out the degrees of freedom in \( B \):
+\[
+    \varrho_A = \mathrm{Tr}_B \ket{\psi}\bra{\psi} \, .
+\]
+As a density operator on \( \mathcal{H}_A \), \( \varrho_A \) is Hermitian, normalized (\( \mathrm{Tr}_A \varrho_A = 1 \)), and positive semidefinite; its spectral decomposition reads
+\[
+    \varrho_A = \sum_\alpha \alpha \ket{\alpha}\bra{\alpha} \, , \qquad 0 \le \alpha \le 1 \, , \qquad \sum_\alpha \alpha = 1 \, .
+\]
+Because the eigenvalues \( \{ \alpha \} \) satisfy the axioms of a classical probability distribution, one associates to \( \varrho_A \) the \textbf{von Neumann entropy}:
+\begin{equation} \label{eq:von_neumann_entropy}
+    S_A = -\mathrm{Tr}_A \left( \varrho_A \ln \varrho_A \right) = -\sum_\alpha \alpha \ln \alpha \, .
+\end{equation}
+Since the global state \( \ket{\psi} \) is pure, \( S_A \) directly quantifies the entanglement between \( A \) and \( B \) (the \textbf{entanglement entropy}): it vanishes if and only if \( \varrho_A \) is pure (a single eigenvalue \( \alpha = 1 \), corresponding to an unentangled product state \( \ket{\psi} = \ket{\psi_A} \otimes \ket{\psi_B} \)), and grows with the degree of entanglement across the cut. Whereas evaluating \eqref{eq:von_neumann_entropy} in a generic spin chain requires diagonalizing a \( 2^{l_A} \times 2^{l_A} \) matrix, the Gaussian nature of the fermionized ground state guarantees that \( \varrho_A \) is itself Gaussian and completely determined by the \( 2 l_A \times 2 l_A \) Majorana correlation matrix (Peschel's method), reducing the computational cost from exponential \( \mathcal{O}(2^{l_A}) \) to polynomial \( \mathcal{O}(l_A^3) \).
+
+Tracking the scaling of \( S_A \) with the subsystem size \( l_A \) sharply distinguishes the gapped phases from the critical point:
+\begin{itemize}
+    \item \textbf{Gapped phases (\( h \ll J \) and \( h \gg J \)):} \( S_A(l_A) \) saturates to a constant independent of \( l_A \) as \( l_A \to \infty \), obeying the 1D \textbf{area law}. Because the correlation length \( \xi \) is finite, spins deep in the bulk of \( A \) cannot communicate with \( B \), restricting entanglement to a neighborhood of size \( \sim \xi \) around the two boundary points separating \( A \) and \( B \). Deep in the paramagnet (\( h \gg J \)), the ground state approaches a product state and \( S_A \to 0 \). Deep in the ferromagnet (\( h \to 0 \)), the finite-size \( \mathbb{Z}_2 \)-symmetric cat-state ground state carries an additional \( \ln 2 \) contribution (whereas a symmetry-broken state has \( S_A \to 0 \)). Near criticality, the saturation plateau scales as \( S_A \approx \frac{c}{3} \ln \xi + \text{const.} \)
+    \item \textbf{Quantum critical point (\( h = J \)):} as \( \xi \to \infty \), entanglement becomes long-ranged and scale invariance violates the area law logarithmically:
+          \begin{equation} \label{eq:cft_entanglement_scaling}
+              S_A(l_A) = \frac{c}{3} \ln l_A + \text{const.} \, , \qquad c = \frac{1}{2} \, ,
+          \end{equation}
+          where \( c \) is the \textbf{central charge} of the underlying \( (1+1)\mathrm{D} \) conformal field theory (\( c = 1/2 \) for a free massless Majorana fermion).
+\end{itemize}
+
+\TODO{add image of the bipartition of a periodic spin ring into two complementary subsystems alongside the scaling of the entanglement entropy with subsystem length showing area law saturation in the gapped phases and logarithmic growth at the critical point}
+
+Historically, the connection between entanglement and quantum criticality was first demonstrated in the 1D Ising chain by Osterloh, Amico, Falci, and Fazio (2002), who extracted the quantum phase transition and critical scaling directly from the pairwise entanglement between two single spins via the Jordan-Wigner solution. The logarithmic CFT scaling \eqref{eq:cft_entanglement_scaling} was established in continuum field theory by Holzhey, Larsen, and Wilczek (1994) and demonstrated on 1D quantum spin chains by Vidal, Latorre, Rico, and Kitaev (2003) and Calabrese and Cardy (2004). Note that while \eqref{eq:cft_entanglement_scaling} detects the central charge \( c \), it does not uniquely specify the entire universality class: distinct critical theories can share the same central charge, requiring additional critical exponents or finer entanglement diagnostics to distinguish them.

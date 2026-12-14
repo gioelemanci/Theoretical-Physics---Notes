@@ -1,161 +1,346 @@
-\chapter{Lattice Gauge Theories and Topological Order} \label{chap:lattice_gauge_theories}
+\chapter{Lattice Gauge Theories and Topological Order} \label{ch:lattice_gauge_theories}
 
-Now that we have moved from the classical ising model (exploiting several connection: methodological (mc and mcmc), conceptual (phase trans, stat mech, partition function as path integral) connection to quantum model and field theories (correlation functions, massless fields, critical exponents, etc)), we can now leave the quantum ising model.
+Having completed our study of the Ising landscape, moving from the classical Ising model via Markov chain Monte Carlo and the path-integral correspondence to the exact solution of the 1D quantum Ising chain (spontaneous symmetry breaking, Kramers-Wannier duality, fermionization, and continuum field theory), we now move beyond the conventional Ginzburg-Landau paradigm. In all ordered phases encountered so far, including ferromagnetism (characterized by the local magnetization \( \langle \sigma_i^z \rangle \)) and BCS superconductivity (characterized by the pairing condensate \( \langle c^\dagger c^\dagger \rangle \)), phases are classified by spontaneous breaking of a global symmetry and detected by a local order parameter.
 
-Starting from quantum ising model one can discover new models in which order parameters are non local, and the order parameter is not a simple magnetization, but rather a topological order parameter. in the past we have seen magnetization and correlation c dagger c dagger (superconductivity) as order parameters, but now we will see that there are other order parameters that are not local, and that are not related to symmetry breaking, but rather to topological properties of the system.
+\TODO{add image summarizing the completed Ising model roadmap connecting the classical Ising model to Markov chain Monte Carlo path integral mapping and the one dimensional quantum Ising chain}
 
-Experimentalist discover non local order parameters, topological orders, in 1980s, and theorist discovered them in 1990s. The first topological order parameter was discovered in the fractional quantum hall effect. we can define a new class of tehories, called lattice gauge theories.
+However, nature hosts ordered quantum phases that defy this paradigm, possessing no local order parameter and characterized instead by global, inherently non-local properties known as \textbf{topological orders}. Historically, Franz Wegner (1971) constructed the first statistical-mechanics model displaying a phase transition without a local order parameter, followed shortly by Kenneth Wilson's (1974) non-perturbative lattice formulation of continuum gauge theories. On the experimental side, non-local topological order was discovered in the 1980s through the integer (1980) and fractional (1982) quantum Hall effects, prompting the general theoretical formalization of topological order in the 1990s. The shared theoretical framework unifying these phenomena across condensed matter physics (spin liquids, quantum spin ice, dimer models, the toric code) and high-energy physics (lattice QED and QCD) is \textbf{lattice gauge theory} (LGT).
 
-The next sections are based on a series of works done by wegner in the 1970s.
+\section{Wegner's \texorpdfstring{\( \mathbb{Z}_2 \)}{Z2} Lattice Gauge Theory} \label{sec:wegner_z2_lgt}
 
-\section{Wegner theory}
+Following Wegner's construction, we formulate a \( \mathbb{Z}_2 \) lattice gauge theory in the Hamiltonian picture on a two-dimensional square lattice.
 
-in the ising model we put 1/2 spins on the vertices of a lattice, and we put interactions on the edges of the lattice. in wegner theory we put 1/2 spins on the edges of a lattice, and we put interactions on the vertices of the lattice. this is a very important difference, because it changes the nature of the order parameter, and it changes the nature of the phase transition.
+\subsection{Link Degrees of Freedom and Local Gauge Constraints} \label{subsec:z2_gauge_hilbert_space}
 
-now we impose a local symmetry on the system: we have to do at a local level what we know to work at a global level: for the ising model we had a global spin flip symmetry, and we could define the global parity operaotor commuting with the hamiltonian, and we could define the global magnetization as an order parameter. we have not even define an hamiltonian yet, but we can already see looking at the hilbert space that it factors in 2 sectors, one with eigenvalue +1 and one with eigenvalue -1 of the global parity operator. \(\mathcal{H} = \mathcal{H}_+\oplus\mathcal{H}_-\).
+In contrast to the standard Ising model, where spin-\( 1/2 \) degrees of freedom reside on lattice vertices and interact along edges, in Wegner's theory we place spin-\( 1/2 \) variables \( \sigma_j^\alpha \) on the \textbf{links} (edges) of the square lattice, while constraints and interactions are organized around two elementary structures: a \textbf{vertex star} (\( + \)), consisting of the four links meeting at a vertex, and an elementary \textbf{plaquette} (\( \Box \)), consisting of the four links encircling a square face.
 
-now we compose all the spins around a vertex, and we define a local parity operator, which is the product of the spins around a vertex:
+\TODO{add image of a two dimensional square lattice with spin half variables placed on the links highlighting an elementary plaquette and a local vertex star}
+
+We now promote the global \( \mathbb{Z}_2 \) symmetry of the Ising model to a \textbf{local symmetry} directly at the level of the Hilbert space, even before specifying a Hamiltonian. Recall that in the Ising chain the global parity operator \( P = \prod_j \sigma_j^x \) satisfies \( P^2 = \mathbb{I} \) and decomposes the Hilbert space into two orthogonal symmetry sectors, \( \mathcal{H} = \mathcal{H}_+ \oplus \mathcal{H}_- \). Replicating this structure locally around every vertex star \( + \), we define the \textbf{local vertex (star) parity operator}:
+\begin{equation} \label{eq:z2_star_operator}
+    P_+ = \prod_{j \in +} \sigma_j^z \, , \qquad P_+^2 = \mathbb{I} \, , \qquad [P_+, P_{+'}] = 0 \, .
+\end{equation}
+(Note that applying a link-wise Hadamard rotation swapping \( \sigma_j^x \leftrightarrow \sigma_j^z \) maps \eqref{eq:z2_star_operator} onto the alternative convention \( G_x = \prod_{\ell \ni x} \sigma_\ell^x \) with plaquettes built from \( \sigma_\ell^z \), leaving all physical properties strictly identical.)
+
+Because \( P_+ \) has eigenvalues \( \pm 1 \) at every vertex, enforcing the local \( \mathbb{Z}_2 \) Ising symmetry (called a \textbf{gauge symmetry} in theoretical physics) restricts the full tensor-product Hilbert space \( \mathcal{H} \) to the \textbf{physical Hilbert space} of locally invariant states:
+\begin{equation} \label{eq:z2_physical_hilbert_space}
+    \mathcal{H}_{\mathrm{phys}} = \left\{ \ket{\psi} \in \mathcal{H} : P_+ \ket{\psi} = \ket{\psi} \ \forall \text{ vertices } + \right\} \, .
+\end{equation}
+States satisfying \( P_+ \ket{\psi} = +\ket{\psi} \) everywhere are physical (gauge-invariant), whereas states with \( P_+ = -1 \) at one or more vertices are unphysical (corresponding to static background \( \mathbb{Z}_2 \) charges \( q_+ = 1 \) in the lattice \( \mathbb{Z}_2 \) Gauss's law \( P_+ \ket{\psi} = (-1)^{q_+} \ket{\psi} \)). Testing single-vertex configurations in the \( \sigma^z \) eigenbasis illustrates the rule directly:
+\begin{itemize}
+    \item \( (\uparrow, \uparrow, \uparrow, \uparrow) \): \( P_+ = (+1)^4 = +1 \) (physical);
+    \item \( (\uparrow, \uparrow, \downarrow, \uparrow) \): \( P_+ = (+1)^3 (-1) = -1 \) (unphysical);
+    \item \( (\uparrow, \uparrow, \downarrow, \downarrow) \): \( P_+ = (+1)^2 (-1)^2 = +1 \) (physical).
+\end{itemize}
+
+\TODO{add image showing three example spin configurations around a single vertex star distinguishing physical states with even parity from unphysical states with odd parity}
+
+Out of the \( 2^4 = 16 \) unconstrained spin configurations around a single vertex, \( P_+ = +1 \) selects exactly \( 8 \) physical vertices (\( 1 \) all-up, \( 1 \) all-down, and \( \binom{4}{2} = 6 \) zero-magnetization configurations with two spins up and two down) and discards the remaining \( 8 \) unphysical configurations. Globally, on a 2D square lattice with \( N \) link spins, each link joins two vertices and each vertex touches four links, so there are \( N / 2 \) vertices and hence an extensive number \( N / 2 \) of local conserved operators \( P_+ \). (On a periodic torus, every link appears in exactly two stars, enforcing the global identity \( \prod_+ P_+ = \mathbb{I} \); thus \( N / 2 - 1 \) constraints are independent, reducing the Hilbert-space dimension from \( 2^N \) to \( 2^{N / 2 + 1} \).)
+
+\subsection{Minimal Gauge-Invariant Hamiltonian} \label{subsec:z2_gauge_hamiltonian}
+
+To define quantum dynamics that preserve \( \mathcal{H}_{\mathrm{phys}} \), the Hamiltonian must commute with every local star operator, \( [\hat{H}, P_+] = 0 \) for all vertices \( + \). We build the minimal non-trivial Hamiltonian as the sum of a diagonal part \( \hat{H}_z \) and an off-diagonal part \( \hat{H}_x \):
+\begin{enumerate}
+    \item \textbf{Diagonal term (\( \hat{H}_z \)):} because \( P_+ \) is composed exclusively of \( \sigma^z \) operators, any product of \( \sigma^z \) operators (\( \mathbb{I} \), \( \sigma_i^z \), \( \sigma_i^z \sigma_j^z \), and higher products) commutes with all \( P_+ \). Dropping the trivial identity, the simplest local diagonal term is a uniform single-link field, \( \hat{H}_z = h \sum_{i \in |, -} \sigma_i^z \), summed over all vertical (\( | \)) and horizontal (\( - \)) links.
+    \item \textbf{Off-diagonal term (\( \hat{H}_x \)):} introducing quantum fluctuations requires \( \sigma^x \) operators, which anticommute with \( \sigma^z \) and can violate \eqref{eq:z2_physical_hilbert_space}. Acting with a single \( \sigma_i^x \) flips one link spin and reverses \( P_+ \) from \( +1 \) to \( -1 \) at both endpoint vertices; attempting to heal these defects with two additional \( \sigma^x \) links along an open path (three links in total) merely moves the two \( P_+ = -1 \) violations to the other corners of the plaquette. Closing the loop with a fourth \( \sigma^x \) heals both remaining vertices simultaneously. Thus the lowest-order gauge-invariant off-diagonal operator is the four-link \textbf{plaquette operator} (also called the shortest \textbf{Wegner-Wilson loop}, introduced by Wegner in 1971 prior to Wilson's 1974 formulation):
+          \begin{equation} \label{eq:wegner_wilson_plaquette}
+              W_\Box = \prod_{j \in \Box} \sigma_j^x \, .
+          \end{equation}
+          Algebraically, \( [W_\Box, P_+] = 0 \) holds at every vertex because any plaquette shares either \( 0 \) or \( 2 \) links with any star \( + \), generating \( (-1)^0 = +1 \) or \( (-1)^2 = +1 \) upon commuting \( \sigma^x \) past \( \sigma^z \).
+\end{enumerate}
+
+\TODO{add image showing step by step why a single link flip and an open three link string violate vertex parity whereas a closed four link plaquette operator restores gauge invariance}
+
+Combining the minimal electric and magnetic terms yields the Hamiltonian of Wegner's \( \mathbb{Z}_2 \) lattice gauge theory:
+\begin{equation} \label{eq:z2_lgt_hamiltonian}
+    \hat{H} = h \sum_{i \in |, -} \sigma_i^z - g^2 \sum_{\Box} \prod_{j \in \Box} \sigma_j^x \, , \qquad [\hat{H}, P_+] = 0 \quad \forall \text{ vertices } + \, .
+\end{equation}
+(Writing \( +g^2 \) instead of \( -g^2 \) is unitarily equivalent on a bipartite dual lattice.) Writing the plaquette coupling as \( g^2 \) directly reflects the analogy with the Hamiltonian of continuum electromagnetism,
 \[
-    P_+ = \prod_{j \in X} \sigma_j^2\dots
+    \hat{H}_{\mathrm{EM}} \sim \frac{\mathbf{E}^2}{g^2} + g^2 \mathbf{B}^2 \, ,
 \]
-and we categorize the hilbert space in physical states (invariant) and unphysical states (not invariant) under the local parity operator...
+where the single-link operator \( \sigma_i^z \) plays the role of the electric field energy (\( \mathbf{E}^2 \)) and the plaquette curl \( \prod_{j \in \Box} \sigma_j^x \) plays the role of the magnetic field energy (\( \mathbf{B}^2 \)). Because both \( \mathbb{Z}_2 \) and \( \mathrm{U}(1) \) are Abelian gauge groups, every Abelian lattice gauge theory shares this same two-term structure (in contrast to non-Abelian theories such as \( \mathrm{SU}(3) \) QCD, which involve color indices and gluon self-interactions).
 
-three examples of vertices... this rule is selecting local states that have the same local ising symmmetry at the level of the hilbert space, but now we are cool therist and we can say gauge instead of local, and we can say gauge symmetry instead of local symmetry.
+\subsection{Absence of Spontaneous Gauge Symmetry Breaking and Phase Diagram} \label{subsec:z2_gauge_phases}
 
-the ensamble of physical states is the ensemble of states that are invariant under the local parity operator, and we want to define an order parameter that is invariant under the local parity operator. we want an hamiltonian commuting with all the vertices local parity operators. the number of P is N/2. we have for each site 8 physical vertices and 8 unphysical, and 6 zero magnetization states.
+In standard statistical mechanics, distinct phases are separated by spontaneous symmetry breaking (SSB) of a global symmetry, governed by the representations of the symmetry group: in the quantum Ising model, both phases admit non-zero local expectation values on representative states (\( \langle \sigma^z \rangle \neq 0 \) in the ferromagnet, \( \langle \sigma^x \rangle \neq 0 \) in the paramagnet), but only the ferromagnetic phase spontaneously breaks global \( \mathbb{Z}_2 \) invariance by selecting one of two symmetry-related ground states.
 
-let us now define the hamiltonian of the wegner theory
+In a lattice gauge theory, however, a \textbf{local (gauge) symmetry can never be spontaneously broken} (\textit{Elitzur's theorem}, 1975). In the Hamiltonian picture, the obstruction is immediate: any local gauge-variant operator \( \mathcal{O} \) that anticommutes with \( P_+ \) at some vertex (such as a single link spin flip \( \sigma_\ell^x \)) satisfies \( P_+ \mathcal{O} P_+ = -\mathcal{O} \), and therefore has strictly vanishing expectation value on every physical state \( \ket{\psi} \in \mathcal{H}_{\mathrm{phys}} \):
 \[
-    \mathbb{I} + \sigma^z + \sigma^z \sigma^z + \sigma^z \sigma^z \sigma^z + \dots
+    \bra{\psi} \mathcal{O} \ket{\psi} = \bra{\psi} P_+ \mathcal{O} P_+ \ket{\psi} = -\bra{\psi} \mathcal{O} \ket{\psi} = 0 \, .
 \]
-there can be anything which has combinations of sigma z, such that it will commute with all the local parity operators. we could put any number in a product, such that we chose identity and a sigma z. for sigma x we have to check the plaquette.
+More generally, even if an explicit gauge-breaking source field is added and removed after taking the thermodynamic limit \( V \to \infty \), local fluctuations always restore \( \langle \mathcal{O} \rangle = 0 \) because a local gauge transformation flips only finitely many degrees of freedom and faces no macroscopic domain-wall energy barrier.
 
-\TODO{draw of a gauge invariant plaquette}
+\begin{remark}[Higgs Mechanism and Local Symmetry]
+    The common statement that the Higgs mechanism is ``spontaneous symmetry breaking of a local gauge symmetry'' is mathematically incorrect, as it directly violates Elitzur's theorem. Statements such as \( \langle \phi \rangle \neq 0 \) are strictly gauge-fixed descriptions that conceal gauge redundancy; physically, the Higgs mechanism is a phase or regime in which gauge bosons acquire a finite mass without breaking local gauge invariance.
+\end{remark}
 
-if we apply a sigma x on a single edge, we will change the parity of the two vertices connected to that edge. if we apply a sigma x on all the edges of a plaquette, we will not change the parity of any vertex, and we will have a gauge invariant operator. sigma x not ok. sigma x sigma x sigma x is still not ok. sigma x sigma x sigma x sigma x is ok. we can define a plaquette operator as the product of the four sigma x around a plaquette, and this will commute with all the local parity operators. this is the plaquette operator, called also wilson loop (should have been called wegner-wilson loop):
+Consequently, the phases of \eqref{eq:z2_lgt_hamiltonian} cannot be distinguished by any local order parameter. Examining the limiting regimes as a function of the dimensionless ratio \( h / g^2 \) nevertheless reveals two radically distinct quantum phases:
+\begin{itemize}
+    \item \textbf{Confined (paramagnetic) phase (\( h \gg g^2 \)):} neglecting the plaquette term, minimizing \( h \sum_i \sigma_i^z \) (for \( h > 0 \)) uniquely selects the product state with all spins down, \( \ket{\downarrow \downarrow \cdots \downarrow} \). Because \( P_+ = (-1)^4 = +1 \) at every vertex, this state lies strictly inside \( \mathcal{H}_{\mathrm{phys}} \). Remarkably, this seemingly trivial paramagnetic phase is the exact lattice analogue of \textbf{confinement} in QCD, where static charges are bound by an electric flux string whose energy grows linearly with separation (area law for Wilson loops).
+    \item \textbf{Deconfined (topologically ordered) phase (\( h \ll g^2 \)):} setting \( h = 0 \) leaves only the commuting plaquette terms \( -g^2 \sum_\Box \prod_{j \in \Box} \sigma_j^x \), yet the ground state is highly non-trivial. Attempting to minimize every plaquette with a naive \( \sigma^x \)-basis product state (such as all spins in \( \ket{\rightarrow} \)) fails because \( \ket{\rightarrow} = \frac{1}{\sqrt{2}} (\ket{\uparrow} + \ket{\downarrow}) \) mixes \( P_+ = +1 \) and \( P_+ = -1 \) states indiscriminately (out of \( 16 \) configurations around a vertex, only \( 8 \) are physical). Projecting onto the constrained physical subspace \( \mathcal{H}_{\mathrm{phys}} \) turns even a single-term Hamiltonian into a macroscopically entangled superposition (a loop condensate), closely mirroring topological field theories such as Chern-Simons theory where local constraints and topology drive non-trivial physics. This phase is \textbf{deconfined} and exhibits topological order, separated from the confined paramagnet by a continuous quantum phase transition.
+\end{itemize}
+
+\TODO{add image of the ground state phase diagram of the two dimensional Z2 lattice gauge theory as a function of the coupling ratio showing the deconfined topological phase and the confined paramagnetic phase}
+
+In the following lectures, we will formalize non-local order parameters (Wilson loops and the Fredenhagen-Marcu ratio) to distinguish confinement from deconfinement, and we will show that applying a 2D duality transformation maps Wegner's \( \mathbb{Z}_2 \) lattice gauge theory directly onto the 2D transverse-field quantum Ising model, linking their excitations and phase transitions (in the 3D classical Ising universality class) and explaining why the confining paramagnet maps to the Ising ferromagnet.
+
+\section[Quantum Link Models and Gauss's Law]{Extension to \texorpdfstring{\( \mathrm{U}(1) \)}{U(1)} Lattice Gauge Theory: Quantum Link Models and Gauss's Law} \label{sec:u1_lgt}
+
+Can the same link-spin construction be extended from discrete \( \mathbb{Z}_2 \) to a continuous \( \mathrm{U}(1) \) gauge symmetry, realizing a lattice spin analogue of quantum electrodynamics (QED)? Yes: developed in the 1980s and 1990s in high-energy physics (Horn; Orland and Rohrlich; Chandrasekharan and Wiese) as \textbf{quantum link models}, and in condensed matter physics as effective low-energy descriptions of frustrated pyrochlore magnets (\textbf{quantum spin ice}, hosting emergent magnetic monopoles and, in 3D, a gapless emergent photon), \( \mathrm{U}(1) \) spin gauge theories reveal the direct geometric meaning of local gauge constraints.
+
+\subsection{Spin-\( S \) Link Variables and Lattice Gauss's Law} \label{subsec:u1_gauss_law}
+
+On a 2D square lattice, we place an arbitrary quantum spin-\( S \) degree of freedom \( S_j^\alpha \) (\( \alpha = x, y, z \)) on every link. Rather than the multiplicative \( \mathbb{Z}_2 \) parity \eqref{eq:z2_star_operator}, the continuous \( \mathrm{U}(1) \) local symmetry is generated by the additive total \( z \)-spin around each vertex star:
+\begin{equation} \label{eq:u1_charge_operator}
+    Q_+ = \sum_{j \in +} S_j^z \, ,
+\end{equation}
+which generates continuous local \( \mathrm{U}(1) \) rotations \( e^{i \theta_+ Q_+} \) on the four links touching vertex \( + \). Fixing a static background charge distribution \( q_+ \) selects the physical Hilbert space via the local constraint
 \[
-    W = \prod_{j \in \Box} \sigma_j^x
-\]
-a plaquette is what is encircles in a space of four edges, and the plaquette operator is the product of the four sigma x around a plaquette. this is a gauge invariant operator, and we can define the hamiltonian of the wegner theory as
-
-the first question to answer is: what are the phases of a gauge theory? we have seen that in the ising model we have a phase transition between a disordered phase and an ordered phase, and we have seen that the order parameter is the magnetization. in the wegner theory we have a phase transition between a disordered phase and an ordered phase, but we have not yet defined an order parameter.
-
-from stat mech what is the difference between two phases? the difference is in spontaneous symmetry breaking: it depends on the number of representations of the symmetry group. in the ising model we have a global symmetry, and we have two representations of the symmetry group: one with eigenvalue +1 and one with eigenvalue -1. we want to address if we can use the same definition of phase transition in the wegner theory, and if we can use the same definition of order parameter.
-
-gauge symmetry in physics cannot be broken, it is a local symmetry. mathematically, the statement "higgs mechanism is spontaneous symmetry breaking of a local symmetry" is wrong, because it is not possible to break a local symmetry. the correct statement is that the higgs mechanism is a phase transition in which the gauge boson acquires a mass, and this is not a spontaneous symmetry breaking of a local symmetry.
-
-the definition of order in a gauge theory is somewhat convoluted, because we cannot use the same definition of order parameter. let us write the hamiltonian as
-\[
-    H = h \sum_{j \in |,\setminus } \sigma_j^z - g^2 \sum_{j \in \Box} (\prod_{j \in \Box} \sigma_j^x)
-\]
-when h is large, the ground state is a product state of all spins up or all spins down, and this is a disordered phase, paramagnetic... it is equivalent to the phenomenon of confinement in gauge theories (qcd). when h is small, its not so easy: naively across a plaquette we have 16 states, but only 8 are physical, and the ground state is a superposition of physical and unphysical states, because even if we have only one term in the hamiltonian, gauge theories are constrained by the structure of the hilbert space, and we have to project the ground state on the physical subspace. these are non trivial theories.
-
-We wrote \(g^2\) because we want to make a connection with the gauge coupling constant in electrodynamics, and we want to make a connection with the gauge coupling constant in qcd. for abelian gauge theories, the gauge coupling constant is related to the strength of the interaction between the gauge bosons, and for non abelian gauge theories, the gauge coupling constant is related to the strength of the interaction between the gauge bosons and the matter fields...
-
-h small is deconfinement...
-
-    [
-
-        we want to understand why a paramagnet is the same as a qcd theory...
-
-        non local order parameters...
-
-        we will find out that applying a duality transformation to the wegner theory, we will find that the wegner theory is dual to the quantum ising model, and we will find that excitations in the wegner theory are related to excitations in the quantum ising model, and we will find that the phase transition in the wegner theory is related to the phase transition in the quantum ising model...
-
-    ] this in the next lectures
-
-what about qed? can we do the same for a U(1) gauge theory? yes, in the 1980s horn and wiesel made quantum spin ices (never observed) which are U(1) gauge theories, and they found that the excitations are magnetic monopoles, and they found that the phase transition is related to the phase transition in the quantum ising model.
-
-we want to have a model in which at each vertex the symmetry is not Z2 but U(1), we can take arbitrary spins on the edges, and we have to define a U(1) conserved charge at each vertex: the easiest choice is to sum the spins along one direction
-\[
-    \sum_{j \in X} s_j^z = Q_+
-\]
-again physical state have a +1 coefficient when we apply the local operator, and unphysical states have a different coefficient. if we look at the sum as a sum of the sum of 2 spins on the same line, we can make an analogy with fluxes, \(E_j = (-1)^j s_j^z\), we can compute a difference in the electric field along a line, and we can define a local charge as the divergence of the electric field, and we can define a local charge as the sum of the spins along a line. if we now rewrite the condition for physical states as a condition on the divergence of the electric field, we can see that
-\[
-    \nabla_{||}E + \nabla_{=}E = q \implies \nabla E = q,
-\]
-this is the gauss law: we did not have generators, so it appeard as a constraint on the hilbert space. so given a set of static charge distributions, we can define a set of physical states as the set of states that satisfy the gauss law: spins have to accomodate the configuration of the charges. in lagrangian formulation the invariance of the action is manifest and we did not need an hilbert space, but in hamiltonian formulation we have to define the hilbert space, and we have to define the physical states as the states that satisfy the gauss law (constraint of the gauge theory).
-
-for q=0 at each vertex we have 2 spins up and 2 spins down, there are 6 possible vertices.
-
-for the hamiltonian, the product of sigma x around a plaquette does not work anymore, we can write ... \(F_{\Box}\) and \(F_{\Box}^2\) and the hamiltonian is
-\[
-    H = \sum_{j \in \Box} F_{\Box} + \sum_{j \in \Box} F_{\Box}^2
-\]
-and this model is called the rockshar-kivelson model, used to study htc, high temperature superconductivity, and it is a U(1) gauge theory.
-
-ltes check the double spin flip in the plaquette: [...]
-the hamiltonian counts the number of flippable plaquettes, and it is a sum of projectors, and the ground state is a superposition of all the physical states with equal weight. this is a deconfined phase, and it is a topological phase.
-
-without the \(F_{\Box}^2\) term, the model is solvable only numerically and its still very hard. with the second term there will be a magical analytical trick (which we will see in the case of the Z2 symmetry) that will allow us to find the ground state analytically.
-
-    % ====== session 22 ======
-
-    [...]
-
-    [...]
-
-let us assume we break a bit the gauge symmetry, we want to check if the expectation value of... we first take the limit for V to infty, then we take the limit for hx to zero (in this order)
-\[
-    \begin{aligned}
-        \lim_{h_x \to 0} \lim_{V \to \infty} \langle \sigma^x_{boh} \rangle_{V, h_x} & = \dots \\
-                                                                                     & =
-    \end{aligned}
-\]
-we apply a gauge transformation to the site, sending h to itself (gauge invariant), while \(\tilde{h}\) is sent to \(-\tilde{h}\) since applying G to sigma x get us a minus sign...
-
-    [... computations ...]
-
-all bonds not attached to the site are invariant under the gauge transformation, and all bonds attached to the site are sent to minus themselves...
-
-correct gauge transformed hamiltonian...
-
-... expectstion value. Now we can use this relation among operators to compute some bounds. The first bound is to define a quantity
-\[
-    A = \vert \langle \sigma^x_{m} \rangle_{h} -  \langle - \sigma^x_{m} \rangle_{h} \vert = \dots
-\]
-when we did a sort of cauchy-schwartz inequality... so now we check how does A depend upon V and h. A does not really depend upon V, but it depends upon h. A is a quantity containing Spontaneous Symmetry Breaking, since... gauge symmetries can not be broken spontaneously, we can only break them explicitly.
-
-this result is very important, but it does not tell us anything about the phase transition, or the observable that can be used to detect the spontaneous symmetry breaking. we have to find a different observable, and we have to find a different order parameter.
-
-New diagnostics: energetics. if we put two defects in our lattice, we call them Q and they are violations of gauss law (P psi = -psi), there will be a cost in energy to create these defects, and we can compute the energy of the system as a function of the distance between the two defects; looking at these energies will give us new insight on the phase transition; we will find confinement and deconfinement.
-\[
-    E_{QQ} - E_0 = V_{QQ}
+    Q_+ \ket{\psi} = q_+ \ket{\psi} \qquad \forall \text{ vertices } + \, .
 \]
 
-what is the meaning of charge? look at classical electrodynamics: \(\nabla E = \rho\) (leftover from gauge fields). now we should just apply the same phylosophy to the Z2 gauge theory: there are states with a charge, and there are states without a charge. the states with a charge are not invariant under the local parity operator, and they are not physical states. the states without a charge are invariant under the local parity operator, and they are physical states. we can define a charge as a violation of the gauss law, and we can define a charge as a violation of the local parity operator.
-
-if we draw a circle resembling the U(1) gauge theory, we can see that the Z2 transformation is a discrete version of the U(1) transformation, where each transformation is a rotation of 180 degrees. from an invariant state, creating a particle or an antiparticle will create a state that is not invariant under the local parity operator, and they will be the same thing. in Z3 a positron is 2 electrons, in Z4 a positron is 3 electrons, and in ZN a positron is N-1 electrons. in U(1) a positron is an electron with opposite charge. in Z2 the particle and the antiparticle are the same thing, and they are both violations of the local parity operator.
-
-This operation changes the enrgy of the system, and we can compute the energy of the system as a function of the distance between the two charges.
-
-when hz goes to infty, the ground state is a product state of all spins up or all spins down, and energy is \(E = -h_z N_{spins}\). now we create two charges, in two different vertices: we want that in the two vertices there is an odd number of spins down, and in all the other vertices there is an even number of spins down. but after fixing two vertices, if we fill all the edges with down spins, we will have an odd number of spins down in other vertices... the trick is to create a flux tube connecting the two charges, and we can fill all the edges with down spins, except for the edges of the flux tube. in this way we will have an odd number of spins down in the two vertices, and an even number of spins down in all the other vertices. the energy of this configuration is \(E = -h_z (N_{spins} - N_{FT}) + h N_{FT}\), where \(N_{FT}\) is the number of spins in the flux tube. so we have that \(V_{QQ} = E_{QQ} - E_0 = 2 h_z N_{FT}\). this is a linear potential, and it is a confining potential.
-
-in qcd the potential between a quark and an antiquark is linear, and this is the reason why we do not see free quarks in nature. the flux tube is called a string, and it is a string connecting the quark and the antiquark. the string can break, because we can create a quark-antiquark pair from the vacuum, and this will break the string into two strings.
-
+To connect \eqref{eq:u1_charge_operator} to electromagnetism, we split the four links of a vertex into its horizontal and vertical pairs and define the staggered electric-field operator
 \[
-    V_{QQ} = \begin{cases}
-        \sim 2      \\
-        \sim \log 2 \\
-        \sim \frac{1}{2}
+    E_j = (-1)^j S_j^z \, ,
+\]
+where the alternating sign \( (-1)^j \) flips whenever one crosses a vertex along either lattice axis. Two parallel spins across a vertex (\( S^z = +, + \)) then correspond to opposing electric fields (\( E = +, - \)) with non-zero discrete divergence, whereas antiparallel spins (\( S^z = +, - \)) correspond to continuous electric flux (\( E = +, + \)) with zero divergence. Rewriting the vertex sum in terms of vertical (\( \nabla_\parallel E \)) and horizontal (\( \nabla_\perp E \)) electric-field differences casts the physical-state constraint directly into \textbf{lattice Gauss's law}:
+\begin{equation} \label{eq:lattice_gauss_law}
+    \nabla_\parallel E + \nabla_\perp E = q \iff \nabla \cdot \mathbf{E} = q \, .
+\end{equation}
+(In the unstaggered Kogut-Susskind convention, \( E_\ell = S_\ell^z \) yields directly \( \sum_{\mu=1}^2 (E_{x,\mu} - E_{x-\hat{\mu},\mu}) = q_x \).)
+
+\TODO{add image of a two dimensional square lattice with spin S link variables defining the local U1 vertex charge and illustrating how the staggered electric field converts spin sums into a discrete divergence across a vertex}
+
+This clarifies a fundamental contrast between the Lagrangian and Hamiltonian formulations of gauge theories. In the Lagrangian (path-integral) formulation, gauge invariance of the action is manifest without introducing a Hilbert space, and the temporal gauge field \( A_0 \) (or Euclidean time-like links) acts automatically as a Lagrange multiplier projecting onto gauge-invariant states. In the Hamiltonian formulation, by contrast, no temporal gauge component is present; Gauss's law \eqref{eq:lattice_gauss_law} must therefore be imposed explicitly as a local constraint restricting \( \mathcal{H}_{\mathrm{phys}} \), forcing link spins to accommodate any prescribed static charge configuration.
+
+Specializing \eqref{eq:u1_charge_operator} to spin-\( 1/2 \) links (\( S = 1/2 \), \( S_j^z = \pm 1/2 \)) in the charge-neutral sector \( q = 0 \) eliminates the two fully polarized vertices (\( \uparrow\uparrow\uparrow\uparrow \) and \( \downarrow\downarrow\downarrow\downarrow \)) that were permitted under \( \mathbb{Z}_2 \) parity, leaving exactly \( \binom{4}{2} = 6 \) physical vertex configurations with two spins up and two spins down. In the electric-flux representation, this is the famous ``2-in, 2-out'' \textbf{ice rule} of the six-vertex model (quantum spin ice), reducing the Hilbert-space dimension on \( V \) vertices from \( 4^V \) to \( \sim W^V \) with Lieb's residual entropy constant \( W = (4/3)^{3/2} \approx 1.540 \).
+
+\TODO{add image of the six physical vertex configurations with two spins up and two spins down allowed by the spin half U1 zero charge ice rule}
+
+\subsection{Plaquette Dynamics and the Rokhsar-Kivelson Model} \label{subsec:rokhsar_kivelson}
+
+Within the \( \mathrm{U}(1) \) physical Hilbert space, the four-spin flip \( \prod_{j \in \Box} \sigma_j^x \) no longer commutes with \( Q_+ \) because flipping parallel spins changes local vertex magnetization. Labeling the four links encircling an elementary plaquette cyclically as \( (j, j+1, j+2, j+3) \), the minimal gauge-invariant kinetic operator is the alternating plaquette ring-exchange operator:
+\begin{equation} \label{eq:u1_plaquette_flip}
+    F_\Box = S_j^+ S_{j+1}^- S_{j+2}^+ S_{j+3}^- + \mathrm{h.c.} = S_j^+ S_{j+1}^- S_{j+2}^+ S_{j+3}^- + S_j^- S_{j+1}^+ S_{j+2}^- S_{j+3}^+ \, .
+\end{equation}
+Because every corner vertex receives one raising shift (\( \Delta S^z = +1 \)) and one lowering shift (\( \Delta S^z = -1 \)), \( [F_\Box, Q_+] = 0 \) holds identically at all vertices. Combining \eqref{eq:u1_plaquette_flip} with its square \( F_\Box^2 \) defines the \textbf{Rokhsar-Kivelson (RK) model}, originally introduced by Rokhsar and Kivelson (1988) as a quantum hard-core dimer model for high-temperature superconductivity in cuprates:
+\begin{equation} \label{eq:rokhsar_kivelson_hamiltonian}
+    \hat{H}_{\mathrm{RK}} = \sum_{\Box} \left( -J F_\Box + \lambda F_\Box^2 \right) \, .
+\end{equation}
+(Writing \( +F_\Box + F_\Box^2 \) at \( \lambda = J = 1 \) is unitarily equivalent on a bipartite lattice.)
+
+For spin-\( 1/2 \) link variables, where \( (S_j^+)^2 = (S_j^-)^2 = 0 \), the operator \( F_\Box^2 \) does \emph{not} reduce to the identity; instead, its eigenvalue depends on the plaquette configuration:
+\begin{itemize}
+    \item \textbf{Flippable (alternating) plaquette:} on \( (\uparrow, \downarrow, \uparrow, \downarrow) \) or \( (\downarrow, \uparrow, \downarrow, \uparrow) \) (circulating electric flux \( \ket{\circlearrowleft} \) or \( \ket{\circlearrowright} \)), applying \( F_\Box \) reverses all four spins and applying it a second time restores the original configuration, giving \( F_\Box^2 = 1 \).
+    \item \textbf{Non-flippable plaquette:} on any non-alternating configuration (such as \( (\uparrow, \downarrow, \uparrow, \uparrow) \)), both terms of \( F_\Box \) annihilate the state immediately, giving \( F_\Box^2 = 0 \).
+\end{itemize}
+Thus \( F_\Box^2 \) is the exact projector onto flippable plaquettes, and \( \sum_\Box F_\Box^2 \) counts the total number of flippable plaquettes in a configuration.
+
+\TODO{add image showing the cyclic link labeling of a plaquette together with the action of the squared ring exchange operator returning one on an alternating flippable plaquette and zero on a non flippable plaquette}
+
+Without the \( F_\Box^2 \) term (\( \lambda = 0 \)), the model \eqref{eq:rokhsar_kivelson_hamiltonian} is strongly interacting, analytically unsolvable, and demanding even numerically. At the fine-tuned \textbf{Rokhsar-Kivelson point} \( \lambda = J \), however, each plaquette contribution collapses into a positive semidefinite projector:
+\[
+    \hat{H}_{\mathrm{RK}} = J \sum_{\Box} \left( \ket{\circlearrowleft} - \ket{\circlearrowright} \right)_{\Box} \left( \bra{\circlearrowleft} - \bra{\circlearrowright} \right)_{\Box} \ge 0 \, .
+\]
+Every projector annihilates the equal-weight superposition of all ice configurations within a given topological flux sector, which is therefore an exact zero-energy ground state (a fine-tuned deconfined critical point in 2D exhibiting classical dipolar power-law correlations). We will encounter a simpler version of this exact-projector construction in the \( \mathbb{Z}_2 \) gauge theory when solving Kitaev's toric code.
+
+\begin{remark}[Quantum Link Models versus Continuous \( \mathrm{U}(1) \) Rotors]
+    Although \( \mathrm{U}(1) \) is a continuous group, finite spin-\( S \) quantum link models realize exact local \( \mathrm{U}(1) \) gauge invariance because \( E_j = S_j^z \) and \( U_j = S_j^+ \) obey the defining gauge commutation relation \( [E_j, U_j] = U_j \) and commute with \( Q_+ \) (with the non-Abelian link commutator \( [U_j, U_j^\dagger] = 2 E_j \neq 0 \) truncating the local Hilbert space to finite dimension \( 2S + 1 \), which is ideal for exact diagonalization and quantum simulation). Recovering the standard infinite-dimensional Kogut-Susskind \( \mathrm{U}(1) \) lattice gauge theory simply replaces \( S_j^+ \) by a continuous unitary clock (quantum rotor) variable \( U_j = e^{i \phi_j} \) (\( \phi_j \in [0, 2\pi) \)), canonically conjugate to the unbounded integer-valued electric field \( E_j = -i \partial_{\phi_j} \) satisfying \( [E_j, e^{i \phi_j}] = e^{i \phi_j} \) and \( [U_j, U_j^\dagger] = 0 \).
+\end{remark}
+
+% ====== session 22 ======
+
+\section[Elitzur's Theorem]{Absence of Spontaneous Gauge Symmetry Breaking:\\ Elitzur's Theorem} \label{sec:elitzur_theorem}
+
+In section~\ref{sec:wegner_z2_lgt}, we introduced Wegner's \( \mathbb{Z}_2 \) lattice gauge theory on a 2D square lattice, defined on the constrained physical Hilbert space \eqref{eq:z2_physical_hilbert_space} of states satisfying \( P_+ \ket{\psi} = \ket{\psi} \) (with \( P_+ = \prod_{j \in +} \sigma_j^z \)) at every vertex \( + \). Rewriting the minimal gauge-invariant Hamiltonian \eqref{eq:z2_lgt_hamiltonian} here for clarity, we attach a subscript to the longitudinal coupling \( h_z \) (to distinguish it from the gauge-breaking perturbation introduced below) and adopt the rescaled plaquette coupling \( g^2 / 2 \):
+\[
+    \hat{H} = h_z \sum_{j \in -, |} \sigma_j^z + \frac{g^2}{2} \sum_{\Box} F_\Box \, , \qquad F_\Box \equiv \prod_{j \in \Box} \sigma_j^x \, , \qquad h_z, g^2 > 0 \, .
+\]
+(As noted in section~\ref{subsec:z2_gauge_hamiltonian}, flipping the sign of \( g^2 \) is unitarily equivalent on a bipartite dual lattice.) While the strong-field limit \( h_z / g^2 \gg 1 \) yields a trivial gauge-invariant paramagnet \( \ket{\downarrow \downarrow \cdots \downarrow} \), the opposite limit \( h_z \to 0 \) cannot be captured by a naive \( \sigma^x \)-polarized product state because any such state violates Gauss's law. We now prove rigorously why no local gauge-variant operator (such as \( \langle \sigma_m^x \rangle \)) can act as a local order parameter for this phase.
+
+\subsection{Gauge-Variant Operators and the Order of Limits} \label{subsec:gauge_variant_order_of_limits}
+
+With respect to the local vertex generators \( G_+ \equiv P_+ \) (Hermitian and unitary, \( G_+^2 = \mathbb{I} \)), operators divide into two classes: \textbf{gauge-invariant operators} obeying \( [\mathcal{O}, G_+] = 0 \) (equivalently \( G_+ \mathcal{O} G_+ = \mathcal{O} \)) at every vertex \( + \), and \textbf{gauge-variant operators} satisfying \( [\mathcal{O}, G_+] \neq 0 \) on at least one vertex. In particular, a single-link operator \( \mathcal{O} = \sigma_m^x \) on bond \( m \) anticommutes with \( G_+ \) at both endpoint vertices of \( m \), so that \( G_+ \sigma_m^x G_+ = -\sigma_m^x \).
+
+As observed in section~\ref{subsec:z2_gauge_phases}, on any physical state \( \ket{\psi} \in \mathcal{H}_{\mathrm{phys}} \) at finite system size with no symmetry-breaking perturbation, a one-line Hamiltonian argument gives
+\[
+    \bra{\psi} \mathcal{O} \ket{\psi} = \bra{\psi} G_+ \mathcal{O} G_+ \ket{\psi} = -\bra{\psi} \mathcal{O} \ket{\psi} = 0.
+\]
+Taken alone, however, this finite-size argument is insufficient to rule out spontaneous symmetry breaking (SSB), because the exact same argument holds for a global symmetry at finite volume (for example, the exact finite-size ferromagnetic ground state of the Ising chain is a \( \mathbb{Z}_2 \)-symmetric cat state with \( \langle \sigma^z \rangle = 0 \)).
+
+Physically, spontaneous symmetry breaking is an extreme sensitivity to an infinitesimal perturbation: unlike a paramagnet (where spins merely respond locally to an applied field), a macroscopic ferromagnet is pinned collectively into one ordered state by an arbitrarily small symmetry-breaking field. Formally, testing whether a symmetry breaks spontaneously requires introducing an explicit symmetry-breaking perturbation and evaluating the expectation value in the non-commuting order of limits where the thermodynamic volume \( V \to \infty \) is taken \emph{before} the perturbation is removed.
+
+For our \( \mathbb{Z}_2 \) lattice gauge theory, we add an explicit gauge-symmetry-breaking transverse field of uniform strength \( h_x \) across all links:
+\begin{equation} \label{eq:gauge_breaking_perturbation}
+    \tilde{H} = h_x \sum_{j \in -, |} \sigma_j^x \, , \qquad [\tilde{H}, G_+] \neq 0 \, .
+\end{equation}
+Detecting spontaneous breaking of local \( \mathbb{Z}_2 \) gauge invariance on a fixed bond \( m \) therefore amounts to evaluating
+\[
+    \lim_{h_x \to 0} \lim_{V \to \infty} \langle \sigma_m^x \rangle_{V, h_x} \, .
+\]
+
+\subsection{Proof of Elitzur's Theorem} \label{subsec:elitzur_proof}
+
+\begin{theorem}[Elitzur, 1975] \label{thm:elitzur}
+    A local (gauge) symmetry cannot be spontaneously broken. In the 2D \( \mathbb{Z}_2 \) lattice gauge theory perturbed by \eqref{eq:gauge_breaking_perturbation}, for every link \( m \),
+    \begin{equation} \label{eq:elitzur_theorem}
+        \lim_{h_x \to 0} \lim_{V \to \infty} \langle \sigma_m^x \rangle_{V, h_x} = 0 \, .
+    \end{equation}
+\end{theorem}
+
+\begin{proof}
+    Consider the thermal expectation value of \( \sigma_m^x \) at inverse temperature \( \beta = 1/T \), finite volume \( V \), and finite perturbation \( h_x \) (writing \( h \equiv h_x \) in subscripts for brevity):
+    \[
+        \langle \sigma_m^x \rangle_h = \frac{1}{\mathcal{Z}} \mathrm{Tr}\left( e^{-\beta (\hat{H} + \tilde{H})} \sigma_m^x \right) \, , \qquad \mathcal{Z} \equiv \mathrm{Tr}\left( e^{-\beta (\hat{H} + \tilde{H})} \right) \, .
+    \]
+    Select one of the two endpoint vertices of bond \( m \), denoted \( m_R \), and apply the single-site local gauge transformation \( G_{m_R} = \prod_{j \in m_R} \sigma_j^z \) (\( G_{m_R}^\dagger = G_{m_R} \), \( G_{m_R}^2 = \mathbb{I} \)). Under conjugation \( \mathcal{O} \mapsto G_{m_R} \mathcal{O} G_{m_R} \):
+    \begin{enumerate}
+        \item The unperturbed Hamiltonian \( \hat{H} \) is gauge invariant, so \( G_{m_R} \hat{H} G_{m_R} = \hat{H} \).
+        \item Because link \( m \) touches vertex \( m_R \), \( G_{m_R} \sigma_m^x G_{m_R} = -\sigma_m^x \).
+        \item Every bond \( j \notin m_R \) not attached to \( m_R \) commutes with \( G_{m_R} \) and remains invariant, whereas the four bonds \( j \in m_R \) incident on \( m_R \) flip sign:
+              \[
+                  \begin{aligned}
+                      \tilde{H}' = G_{m_R} \tilde{H} G_{m_R} & = h_x \sum_{j \notin m_R} \sigma_j^x - h_x \sum_{j \in m_R} \sigma_j^x \\
+                                                             & = \tilde{H} - 2 h_x \sum_{j \in m_R} \sigma_j^x \, .
+                  \end{aligned}
+              \]
+    \end{enumerate}
+
+    \TODO{add image of a two dimensional square lattice highlighting a fixed link and one of its endpoint vertices where the local gauge transformation acts on the four incident bonds}
+
+    By cyclicity of the trace, inserting \( G_{m_R} \) leaves the numerator unchanged:
+    \[
+        \langle \sigma_m^x \rangle_h = \frac{1}{\mathcal{Z}} \mathrm{Tr}\left[ (-\sigma_m^x) \exp\left( -\beta \hat{H} - \beta \tilde{H} + 2\beta h_x \sum_{j \in m_R} \sigma_j^x \right) \right] \, .
+    \]
+    In the commuting classical (Euclidean path-integral) representation, the local perturbation shift factors out of the Boltzmann weight cleanly, yielding
+    \[
+        \langle \sigma_m^x \rangle_h = \left\langle -\sigma_m^x \exp\left( 2\beta h_x \sum_{j \in m_R} \sigma_j^x \right) \right\rangle_h \, .
+    \]
+    To diagnose spontaneous symmetry breaking, define the non-negative quantity
+    \[
+        A \equiv \left| \langle \sigma_m^x \rangle_h - \langle -\sigma_m^x \rangle_h \right| = 2 \left| \langle \sigma_m^x \rangle_h \right| \ge 0 \, .
+    \]
+    Substituting the transformed expectation value for the first term gives
+    \[
+        A = \left| \left\langle -\sigma_m^x \left[ \exp\left( 2\beta h_x \sum_{j \in m_R} \sigma_j^x \right) - 1 \right] \right\rangle_h \right| \le \left| e^{8\beta |h_x|} - 1 \right| \, ,
+    \]
+    where we applied the Cauchy-Schwarz inequality together with \( (\sigma_m^x)^2 = \mathbb{I} \) (so \( \| \sigma_m^x \| = 1 \)) and bounded the sum over the four bonds touching \( m_R \) by \( \left| \sum_{j \in m_R} \sigma_j^x \right| \le 4 \).
+
+    Crucially, this upper bound is completely independent of the system volume \( V \). Taking \( V \to \infty \) first and then removing the perturbation \( h_x \to 0 \) squeezes \( A \) to zero:
+    \[
+        0 \le \lim_{h_x \to 0} \lim_{V \to \infty} A \le \lim_{h_x \to 0} \left| e^{8\beta |h_x|} - 1 \right| = 0 \, ,
+    \]
+    which forces \( \lim_{h_x \to 0} \lim_{V \to \infty} \langle \sigma_m^x \rangle_{V, h_x} = 0 \).
+\end{proof}
+
+\begin{remark}[Exact Euclidean Bound and Contrast with Global Symmetries]
+    In the quantum Hamiltonian setting, \( \sum_{j \in m_R} \sigma_j^x \) does not commute with the \( h_z \sum_j \sigma_j^z \) term in \( \hat{H} \), so factoring the local exponential above is made strictly rigorous in the Euclidean path-integral formulation of a \( d \)-dimensional \( \mathbb{Z}_2 \) lattice gauge theory with gauge-invariant action \( S[\sigma] \) and source \( J \sum_\ell \sigma_\ell \). Removing the source on the \( 2d \) links \( B_x \) touching an endpoint \( x \) of link \( \ell_0 \) defines a modified ensemble \( \langle \cdot \rangle' \) invariant under the local flip at \( x \), which maps \( (\sigma_{\ell_0}, A_x) \mapsto (-\sigma_{\ell_0}, -A_x) \) with \( A_x = \sum_{\ell \in B_x} \sigma_\ell \) (\( |A_x| \le 2d \)). Then \( \langle \sigma_{\ell_0} \cosh(J A_x) \rangle' = 0 \), yielding the exact volume-independent bound
+    \[
+        \left| \langle \sigma_{\ell_0} \rangle_{J, V} \right| = \frac{\left| \langle \sigma_{\ell_0} \sinh(J A_x) \rangle' \right|}{\left\langle e^{J A_x} \right\rangle'} \le e^{2d |J|} \sinh(2d |J|) \xrightarrow{V \to \infty, \text{ then } J \to 0} 0 \, .
+    \]
+    The proof generalizes directly to any compact gauge group (such as \( \mathrm{U}(1) \) or \( \mathrm{SU}(N) \) via Haar integration) and remains valid with dynamical matter fields. Its success relies entirely on locality: flipping the \( 2d \) links around one vertex costs no macroscopic energy barrier (analogous to a zero-dimensional system), so local fluctuations always restore symmetry. For a global symmetry (as in the Ising model), flipping all \( N \propto V \) spins replaces the finite coordination number \( 2d \) by \( N \), causing the bound to diverge as \( V \to \infty \) and leaving room for spontaneous symmetry breaking protected by a domain-wall barrier \( \propto L^{d-1} \).
+\end{remark}
+
+Elitzur's theorem is a profound negative result: while gauge symmetries can be broken explicitly, they can never be broken spontaneously, and no local gauge-variant order parameter can classify the phases of a lattice gauge theory. However, theorem~\ref{thm:elitzur} does not forbid phase transitions in gauge theories, nor does it tell us how to detect them. We must therefore construct new, intrinsically non-local diagnostics.
+
+\section{Confinement and Non-Local Diagnostics} \label{sec:confinement_diagnostics}
+
+\subsection{Energetics, Static Charges, and Flux Tubes} \label{subsec:static_charges_flux_tube}
+
+Our first diagnostic probes the energetics of static defects. Rather than enforcing the charge-free \( \mathbb{Z}_2 \) Gauss's law \( P_+ \ket{\psi} = \ket{\psi} \) everywhere, we intentionally insert two static defects \( Q \) at two vertices separated by a distance \( r \), flipping the local parity constraint at those two sites to
+\[
+    P_+ \ket{\psi} = -\ket{\psi} \qquad \text{(at the two defect vertices } Q \text{)} \, ,
+\]
+while maintaining \( P_+ \ket{\psi} = +\ket{\psi} \) at all remaining vertices. Because \( [\hat{H}, P_+] = 0 \) everywhere, distinct static defect configurations define decoupled superselection sectors (and on a closed periodic surface, \( \prod_+ P_+ = \mathbb{I} \) forces violations to be introduced in pairs). Let \( E_0 \) denote the ground-state energy in the charge-free vacuum sector and \( E_{QQ} \) the ground-state energy in the two-defect sector; their difference defines the \textbf{static inter-charge potential}:
+\begin{equation} \label{eq:static_intercharge_potential}
+    V_{QQ}(r) = E_{QQ} - E_0 \, .
+\end{equation}
+
+\TODO{add image of a two dimensional square lattice with two static defects where the local vertex parity is minus one alongside the eight even parity charge free vertices and eight odd parity charged vertices}
+
+To understand the physical meaning of these defects, recall classical electrodynamics, where Gauss's law \( \nabla \cdot \mathbf{E} = \varrho \) defines electric charge passively as the ``leftover'' divergence of the gauge field without needing dynamical matter. Applying the same philosophy to \( \mathbb{Z}_2 \) lattice gauge theory partitions the \( 16 \) spin configurations around any vertex into \( 8 \) charge-free states (\( P_+ = +1 \), even number of down spins) and \( 8 \) charged states (\( P_+ = -1 \), odd number of down spins).
+
+Geometrically, viewing \( \mathbb{Z}_2 \) as the discrete subgroup of the \( \mathrm{U}(1) \) circle generated by a \( 180^\circ \) rotation clarifies the charge algebra. Starting from the neutral state (\( P_+ = +1 \)) on one side of the circle, creating a particle (rotating \( +180^\circ \) counterclockwise) and creating an antiparticle (rotating \( -180^\circ \) clockwise) land on the exact same diametrically opposite point \( Q = -1 \) (\( P_+ = -1 \)). More generally, in \( \mathbb{Z}_N \) gauge theories charges add modulo \( N \): in \( \mathbb{Z}_3 \) an antiparticle (``positron'') is equivalent to \( 2 \) particles (``electrons''), in \( \mathbb{Z}_4 \) to \( 3 \) particles, and in \( \mathbb{Z}_N \) to \( N - 1 \) particles (whereas in continuous \( \mathrm{U}(1) \) particles and antiparticles carry distinct opposite integer charges). In \( \mathbb{Z}_2 \), a charge is its own antiparticle.
+
+\TODO{add image of a circle illustrating the Z2 charge algebra where counterclockwise particle creation and clockwise antiparticle creation both rotate by one hundred eighty degrees to the same charged state}
+
+\paragraph{Flux-tube calculation in the paramagnetic limit (\( h_z \to \infty \)).} Neglecting the plaquette term (\( g^2 = 0 \)), the charge-free vacuum ground state has all \( N_{\mathrm{spins}} \) link spins aligned downward (\( \sigma_j^z = -1 \)), satisfying \( P_+ = (-1)^4 = +1 \) everywhere with ground-state energy
+\[
+    E_0 = -h_z N_{\mathrm{spins}} \, .
+\]
+Now introduce two static charges \( Q \) with \( P_+ = -1 \). Achieving odd parity at one charge vertex at minimal energy cost flips one incident link spin from \( \downarrow \) to \( \uparrow \). However, the neighboring vertex attached to that flipped link now has one \( \uparrow \) spin and must maintain even parity (\( P_+ = +1 \)), forcing at least one additional incident link to flip to \( \uparrow \). This constraint propagates step by step until an unbroken chain of \( N_{\mathrm{FT}} \) flipped \( \uparrow \) spins connects the two charges, while all remaining \( N_{\mathrm{spins}} - N_{\mathrm{FT}} \) links point downward. This chain of flipped electric-field links is an \textbf{electric flux tube} (or \textbf{confining string}).
+
+\TODO{add image of the paramagnetic ground state with all spins down alongside the lowest energy two charge state connected by an electric flux tube of flipped upward spins}
+
+Evaluating the energy of the flux-tube configuration gives
+\[
+    E_{QQ} = -h_z (N_{\mathrm{spins}} - N_{\mathrm{FT}}) + h_z N_{\mathrm{FT}} \, ,
+\]
+so subtracting \( E_0 \) yields the exact static potential \eqref{eq:static_intercharge_potential} in the \( h_z \to \infty \) limit:
+\begin{equation} \label{eq:linear_confinement_potential}
+    V_{QQ} = E_{QQ} - E_0 = 2 h_z N_{\mathrm{FT}} \simeq \sigma r \, ,
+\end{equation}
+where minimizing \( N_{\mathrm{FT}} \) pulls the flux tube taut along a shortest lattice path of length proportional to the separation \( r \) (Manhattan distance on the square lattice), defining the \textbf{string tension} \( \sigma \) (with bare value \( \sigma = 2 h_z \), which is dressed and reduced slightly by virtual plaquette fluctuations when finite \( g^2 \ll h_z \) is turned on). Because separating the two charges to infinity costs infinite energy, the strong-field paramagnetic phase of Wegner's \( \mathbb{Z}_2 \) lattice gauge theory exhibits \textbf{linear confinement}, providing a direct lattice analogue of quark confinement in QCD (where quarks are bound by a confining flux string; in real QCD with dynamical matter, once the string energy exceeds twice the quark mass, creating a quark-antiquark pair from the vacuum breaks the string into two shorter strings).
+
+Across gauge theories of different symmetry groups and dimensionalities, the large-distance static potential falls into three paradigmatic classes:
+\[
+    V_{QQ}(r) \sim \begin{cases}
+        \sigma r              & \text{linear confinement (QCD and the } \mathbb{Z}_2 \text{ paramagnet)} \, , \\
+        \ln r                 & \text{logarithmic confinement (2D QED)} \, ,                                  \\
+        c - \dfrac{\alpha}{r} & \text{deconfinement (Coulomb's law in } (3+1)\mathrm{D} \text{ QED)} \, .
     \end{cases}
 \]
-where...
+Thus the strong-field \( \mathbb{Z}_2 \) paramagnet mirrors QCD confinement, while our remaining objective is to identify the deconfined phase analogous to \( (3+1)\mathrm{D} \) QED in the small-\( h_z \) regime.
 
-qcd analogy with paramagnet, qed what analogy does it have with?
+\begin{remark}[Universality of Confining Strings and the L\"uscher Term]
+    Associating quark confinement in QCD with a seemingly trivial strong-field \( \mathbb{Z}_2 \) paramagnet may appear surprising at first sight. However, because the long-distance dynamics of confining flux tubes is governed by universality, discrete \( \mathbb{Z}_2 \) lattice gauge theories serve as powerful non-perturbative laboratories to study confining strings without the full technical complexity of \( \mathrm{SU}(3) \) Yang-Mills theory (a strategy actively pursued, for instance, within the Simons Collaboration on Confinement and QCD Strings and in Monte Carlo studies of Ising gauge theories by M.~Caselle and collaborators). Beyond the leading linear potential \eqref{eq:linear_confinement_potential}, transverse quantum fluctuations of the confining flux tube in \( d \) spacetime dimensions generate a universal subleading correction known as the \textbf{L\"uscher term}:
+    \[
+        V_{QQ}(r) = \sigma r + V_0 - \frac{\pi (d - 2)}{24 r} + \cdots \, ,
+    \]
+    where in real QCD the string tension sets the hadronic scale \( \sqrt{\sigma} \approx 440\,\mathrm{MeV} \).
+\end{remark}
 
-the observations we made about the potential are practical informations one can get from the system, but they are not observables in the sense of quantum mechanics, neither an order parameter in the sense of stat mech. we want to define an observable that can be used as an order parameter.
+Crucially, however, \( V_{QQ} = E_{QQ} - E_0 \) is neither a quantum-mechanical observable (an expectation value \( \bra{\psi} \hat{\mathcal{O}} \ket{\psi} \) in a single ground state) nor a standard statistical-mechanics order parameter: it is an indirect energetic comparison between distinct superselection sectors. To characterize confinement and deconfinement directly within the vacuum state, we must construct a genuine non-local gauge-invariant observable.
 
-we want to build observables which can replace correlation functions, containing sigma x or sigma y but not sigma z.
+\subsection{The Wegner-Wilson Loop and the Area Law} \label{subsec:wilson_loop_area_law}
 
-suppose we apply a sigma x on bond 1, alone it will not be gauge invariant, we have to apply other 2 sigma x, but we will get 2 new problems in the sites of the 2 new sigma x: the solution is to build a path Gamma of sigma x which has to be closed, and we can define a new operator as the product of sigma x along the path Gamma. This operator will be gauge invariant, and we call it werner-wilson loop operator, or just wilson loop operator. The wilson loop operator \(W\) is a non local operator, and it resembles the correlation function, but it is not a correlation function, because it is not a product of local operators.
+To replace local two-point correlation functions, we seek a gauge-invariant observable built from off-diagonal operators \( \sigma^x \) (or \( \sigma^y \), rather than the diagonal \( \sigma^z \) characterizing the paramagnet) that can probe correlations across macroscopic distances. Constructing such an operator link by link on the 2D square lattice immediately determines its geometry:
+\begin{itemize}
+    \item Applying a single \( \sigma^x \) on one link violates \( P_+ = +1 \) at both endpoint vertices.
+    \item Attaching additional \( \sigma^x \) operators on adjacent links heals the original vertices but shifts the two parity violations to the new open ends of the string.
+    \item Restoring gauge invariance at every vertex requires closing the string into a closed lattice contour \( \Gamma \).
+\end{itemize}
+This defines the \textbf{Wegner-Wilson loop} (or \textbf{Wilson loop}) operator:
+\begin{equation} \label{eq:wilson_loop_operator}
+    W_\Gamma = \prod_{i \in \Gamma} \sigma_i^x \, , \qquad [W_\Gamma, P_+] = 0 \quad \forall \text{ vertices } + \, ,
+\end{equation}
+which commutes with every vertex generator because any closed loop shares an even number of links (\( 0 \), \( 2 \), or \( 4 \)) with every star \( + \). Unlike few-body spin correlators, \( W_\Gamma \) is an intrinsically non-local (global) observable requiring simultaneous knowledge of all link spins along the entire closed contour \( \Gamma \).
 
-one can check that \([W, G_{+}]=0 \forall +\) ...
+\TODO{add image of the link by link construction of a closed Wegner Wilson loop on a two dimensional square lattice showing the enclosed plaquette area}
 
-in a paramegnet, we have a state where every spin is down, what will be the expectation value of the wilson loop operator? we have to apply a sigma x on all the edges of the path Gamma, and we will get a state where all the spins along the path Gamma are up, and all the other spins are down. if we now compute the expectation value of W in this state, we will get zero, because the state is orthogonal to the ground state. so in a paramagnet, the expectation value of W is zero.
+\paragraph{Perturbative evaluation in the paramagnetic phase and the area law.} Let us evaluate \( \langle W_\Gamma \rangle \) in the paramagnetic regime \( h_z \gg g^2 \) following Wilson's (1974) strong-coupling strategy. At zeroth order (\( g^2 = 0 \)), the bare ground state is \( \ket{\psi_0} = \ket{\downarrow \downarrow \cdots \downarrow} \). Acting with \( W_\Gamma \) flips every link spin along \( \Gamma \) from \( \downarrow \) to \( \uparrow \) while leaving all other spins down, yielding a state orthogonal to \( \ket{\psi_0} \) and hence \( \bra{\psi_0} W_\Gamma \ket{\psi_0} = 0 \).
 
-but in the classical setup this is preatty obvious, so we want to dress our ground state at leading order with perturbative corrections... wilson 1974...
+To obtain the leading non-vanishing quantum contribution, we expand the perturbed ground state \( \ket{\psi'} \) in powers of the small dimensionless parameter \( \lambda \equiv g^2 / (2 h_z) \ll 1 \):
+\[
+    \ket{\psi'} = \ket{\downarrow \downarrow \cdots \downarrow} + c_1 \sum_{\Box} F_\Box \ket{\downarrow \downarrow \cdots \downarrow} + c_2 \sum_{\Box_1, \Box_2} F_{\Box_1} F_{\Box_2} \ket{\downarrow \downarrow \cdots \downarrow} + \cdots \, ,
+\]
+where \( c_n \sim \left( \frac{g^2}{2 h_z} \right)^n \). Because \( \ket{\psi_0} \) is gauge invariant and \( [F_\Box, P_+] = 0 \), every perturbative state remains strictly inside \( \mathcal{H}_{\mathrm{phys}} \). At first order, a single plaquette flip creates four \( \uparrow \) spins around an elementary square; at second order, flipping two adjacent plaquettes acts twice on their shared central link, returning it to \( \downarrow \) via \( (\sigma_j^x)^2 = \mathbb{I} \) and leaving six \( \uparrow \) spins strictly along the outer boundary of the two-plaquette rectangle.
 
-so a paramagnet in perturbation theory has at first order a superposition of all up and all down, then we can flip a plaquette to get the next order, and we can flip two plaquettes to get the next order, and so on. \TODO{drawing} when we flip two contiguous plaquettes, the spin in the middle will be flipped twice, and it will be back to its original state. these are all physical states, and they are all gauge invariant. at a certain order, we could have all spin down apart from the spins along the path Gamma, which are up. now this implies that computing the expectation value of W in this state, we will get a non zero value: approximating the bra as all down (most important contribution), and the ket as the perturbative expansion, we will get a non zero value: the expectation value can be nonzero if there is a term in the perturbative expansion that has all spins down apart from the spins along the path Gamma, which are up, such that when applying the operator W to the ket, we will get a state that is not orthogonal to the bra. so in a paramagnet, the expectation value of W is non zero, and it will be proportional to \(\sim e^{-A_{\Gamma}}\) called aeral law, where \(A_{\Gamma}\) is the area enclosed by the path Gamma.
+\TODO{add image of the perturbative expansion of the paramagnetic ground state showing the zeroth order all down state one flipped plaquette at first order and two adjacent flipped plaquettes whose shared central link returns to down at second order}
 
-if we create two charges far apart they will cost a lot of energy, and the energy will be proportional to the distance between the two charges. if we create two charges close together, they will cost less energy, and the energy will be proportional to the distance between the two charges. We will next analyze the string energy and the wilson loop decay in the other regime, when h is small, and we will find that it will have found an order parameter that is non local, and it will be related to the topological order of the system.
+Evaluating \( \bra{\psi'} W_\Gamma \ket{\psi'} \) by retaining the dominant \( \mathcal{O}(1) \) component \( \bra{\downarrow \downarrow \cdots \downarrow} \) in the bra gives
+\[
+    \bra{\psi'} W_\Gamma \ket{\psi'} \sim \bra{\downarrow \downarrow \cdots \downarrow} W_\Gamma \ket{\psi'} \, .
+\]
+For this overlap to be non-zero, \( \ket{\psi'} \) must contain the exact configuration with \( \uparrow \) spins along the closed boundary \( \Gamma \) and \( \downarrow \) spins everywhere else. Just as two neighboring plaquettes cancelled their shared link, tiling the entire interior of \( \Gamma \) with elementary plaquettes cancels every interior link identically and reproduces the boundary operator:
+\[
+    \prod_{\Box \subset \Gamma} F_\Box = \prod_{i \in \Gamma} \sigma_i^x = W_\Gamma \, .
+\]
+Any lower order in perturbation theory leaves uncompensated flipped links and yields zero overlap. (Cross terms with \( k \) interior plaquettes flipped in the bra and the remaining \( A_\Gamma - k \) flipped in the ket likewise arise at the exact same minimal total order \( A_\Gamma \).) Denoting by \( A_\Gamma \) the number of elementary plaquettes enclosed by \( \Gamma \) (its area), the leading non-zero expectation value decays exponentially with the enclosed area:
+\begin{equation} \label{eq:wilson_area_law}
+    \langle W_\Gamma \rangle \sim \left( \frac{g^2}{2 h_z} \right)^{A_\Gamma} \sim e^{-\sigma A_\Gamma} \, ,
+\end{equation}
+where \( \sigma \approx \ln(2 h_z / g^2) + \mathcal{O}(1) \). Equation \eqref{eq:wilson_area_law} is the confining \textbf{area law} for the Wegner-Wilson loop, directly mirroring the linear confining potential \eqref{eq:linear_confinement_potential}. (Note that this Wilson-loop area law, describing exponential decay with the 2D area enclosed by a closed contour \( \Gamma \), is conceptually distinct from the entanglement-entropy area law \( S_A \sim |\partial A| \) of section~\ref{subsec:bipartite_entanglement}.)
+
+In the next lecture, we will evaluate both the static string energy \( V_{QQ} \) and the Wegner-Wilson loop \( \langle W_\Gamma \rangle \) in the opposite small-\( h_z \) regime (\( h_z \ll g^2 \)), where a perimeter-law scaling emerges and establishes \( W_\Gamma \) as a true non-local order parameter for confinement and topological order in pure lattice gauge theories.
