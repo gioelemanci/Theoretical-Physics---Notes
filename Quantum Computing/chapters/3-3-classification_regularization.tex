@@ -1,0 +1,656 @@
+\chapter{Classification, Regularization and Model Evaluation}
+\label{ch:classification_regularization}
+
+Linear regression models continuous target variables, but a large fraction of practical machine learning tasks require assigning observations to discrete categories. This chapter introduces \textbf{logistic regression} as the canonical supervised algorithm for binary classification, examining why linear regression fails on discrete targets, how the sigmoid function maps linear scores into probabilities and decision boundaries, and how a convex cross-entropy objective enables reliable gradient-based training. We then analyze the central tension between \textbf{optimization} and \textbf{generalization}, developing the concepts of underfitting, overfitting, \(L_2\) regularization, and rigorous model evaluation through training, cross-validation, and test dataset splitting.
+
+\section{Logistic Regression, Sigmoid Hypothesis and Decision Boundaries}
+\label{sec:logistic_regression}
+
+In a binary classification task, the target variable takes only two discrete values,
+\[
+    y \in \{0, 1\} \, ,
+\]
+where \(0\) is conventionally referred to as the \textbf{negative class} and \(1\) as the \textbf{positive class}. The assignment of semantic labels to \(0\) and \(1\) is mathematically arbitrary, although in applications it often follows the intuitive convention that the negative class denotes the absence of a property (for example, a benign tumor) and the positive class denotes its presence (a malignant tumor).
+
+\subsection{Why Linear Regression Fails for Classification}
+\label{subsec:why_linear_fails}
+
+A naive attempt to solve binary classification consists of ignoring the discrete nature of \(y\), fitting an ordinary linear regression hypothesis \(h_\theta(x) = \theta^T x\) to the training points, and thresholding the predicted output at \(0.5\) (predicting \(y = 1\) if \(h_\theta(x) \ge 0.5\) and \(y = 0\) if \(h_\theta(x) < 0.5\)). This approach breaks down for two structural reasons:
+\begin{enumerate}
+    \item \textbf{Sensitivity to outliers:} Adding even a single distant positive training example (for instance, a very large malignant tumor far to the right along the feature axis) tilts the least-squares regression line downward to minimize squared residuals. As a result, the horizontal location where \(h_\theta(x) = 0.5\) shifts strongly to the right, causing previously well-classified positive examples near the boundary to be misclassified as negative.
+    \item \textbf{Unbounded output range:} Because \(h_\theta(x) = \theta^T x\) is an affine function on \(\mathbb{R}^n\), its outputs can take values arbitrarily larger than \(1\) or smaller than \(0\), even though the true labels satisfy \(y \in \{0, 1\}\).
+\end{enumerate}
+Consequently, classification requires a dedicated hypothesis class whose output is intrinsically bounded within the unit interval \([0, 1]\).
+
+% TODO: Verify exact slide numbers (slides 6--13 of QML2627_Lecture3.pdf) for the tumor-size outlier graphic illustrating the breakdown of linear regression thresholding.
+
+\subsection{The Sigmoid Hypothesis and Probabilistic Interpretation}
+\label{subsec:sigmoid_hypothesis}
+
+To constrain predictions within \(0 \le h_\theta(x) \le 1\) while preserving the linear combination \(z = \theta^T x\) of input features, \textbf{logistic regression} composes \(\theta^T x\) with a smooth squashing map \(g: \mathbb{R} \to (0, 1)\).
+
+\begin{definition}[Logistic Regression Hypothesis and Sigmoid Function]
+    \label{def:logistic_hypothesis}
+    Given an augmented feature vector \(x = (1, x_1, \dots, x_n)^T \in \mathbb{R}^{n+1}\) and parameter vector \(\theta = (\theta_0, \theta_1, \dots, \theta_n)^T \in \mathbb{R}^{n+1}\), the \textbf{logistic regression hypothesis} is defined as
+    \begin{equation}
+        h_\theta(x) = g\left(\theta^T x\right) = \frac{1}{1 + e^{-\theta^T x}} \, ,
+        \label{eq:logistic_hypothesis}
+    \end{equation}
+    where the \textbf{sigmoid function} (also called the \textbf{logistic function}, which gives the algorithm its name) is
+    \begin{equation}
+        g(z) = \frac{1}{1 + e^{-z}} \, .
+        \label{eq:sigmoid_function}
+    \end{equation} \hfill \(\diamond\)
+\end{definition}
+
+The sigmoid function \eqref{eq:sigmoid_function} is strictly increasing, infinitely differentiable, and maps the entire real line \(\mathbb{R}\) smoothly onto \((0, 1)\), with the characteristic reference values and asymptotic limits:
+\[
+    \begin{aligned}
+        z = 0         & \implies e^{0} = 1 \implies g(0) = \frac{1}{2} \, ,  \\
+        z \to +\infty & \implies e^{-z} \to 0 \implies g(z) \to 1 \, ,       \\
+        z \to -\infty & \implies e^{-z} \to +\infty \implies g(z) \to 0 \, .
+    \end{aligned}
+\]
+Furthermore, \(g(z)\) satisfies the symmetry identity \(g(-z) = 1 - g(z)\) and the differential identity
+\begin{equation}
+    \frac{\mathrm{d}g(z)}{\mathrm{d}z} = \frac{e^{-z}}{\left(1 + e^{-z}\right)^2} = g(z)\left(1 - g(z)\right) \, ,
+    \label{eq:sigmoid_derivative}
+\end{equation}
+which plays a central role in computing parameter gradients in section~\ref{subsec:logistic_gd}.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.78\textwidth]{img/3-3-sigmoid_hypothesis.png}
+    \caption{Logistic regression hypothesis \(h_\theta(x) = g\left(\theta^T x\right)\) and graph of the sigmoid function \(g(z) = \left(1 + e^{-z}\right)^{-1}\), showing the midpoint \(g(0) = 0.5\) and horizontal asymptotes at \(0\) and \(1\).}
+    \label{fig:sigmoid_function}
+\end{figure}
+
+\paragraph{Probabilistic Interpretation.}
+Whereas the hypothesis in linear regression directly predicts the continuous target value \(y\), the output of \eqref{eq:logistic_hypothesis} is interpreted as the \textbf{estimated conditional probability} that the target belongs to the positive class \(y = 1\) given the input features \(x\) and parameters \(\theta\):
+\begin{equation}
+    h_\theta(x) = P(y = 1 \mid x; \theta) \, .
+    \label{eq:logistic_prob_interpretation}
+\end{equation}
+Since the binary outcomes \(y = 0\) and \(y = 1\) are mutually exclusive and exhaustive, the probabilities sum to unity,
+\[
+    P(y = 0 \mid x; \theta) + P(y = 1 \mid x; \theta) = 1 \, ,
+\]
+so that the probability of the negative class is immediately given by the complement \(P(y = 0 \mid x; \theta) = 1 - h_\theta(x)\). For instance, in the breast tumor example, a model output \(h_\theta(x) = 0.7\) indicates an estimated \(70\%\) probability that the tumor is malignant and a \(30\%\) probability that it is benign.
+
+\subsection{Linear and Non-Linear Decision Boundaries}
+\label{subsec:decision_boundaries}
+
+To convert the continuous probability estimate \(h_\theta(x) \in (0, 1)\) into a discrete class prediction \(\hat{y} \in \{0, 1\}\), one applies the standard decision threshold at \(0.5\):
+\begin{equation}
+    \hat{y} =
+    \begin{cases}
+        1 & \text{if } h_\theta(x) \ge 0.5 \iff \theta^T x \ge 0 \, , \\
+        0 & \text{if } h_\theta(x) < 0.5 \iff \theta^T x < 0 \, .
+    \end{cases}
+    \label{eq:logistic_decision_rule}
+\end{equation}
+The equivalence in \eqref{eq:logistic_decision_rule} follows directly from the monotonicity of \(g(z)\) and the midpoint property \(g(0) = 0.5\): \(g(z) \ge 0.5\) holds if and only if \(z \ge 0\), and \(g(z) < 0.5\) holds if and only if \(z < 0\).
+
+The \textbf{decision boundary} is the geometric locus in feature space where the hypothesis transitions between classes, defined implicitly by
+\begin{equation}
+    \theta^T x = 0 \, .
+    \label{eq:decision_boundary}
+\end{equation}
+Crucially, the decision boundary is a property of the \emph{hypothesis and its parameters \(\theta\)}, not of the training dataset itself; the training set is only used to learn the numerical values of \(\theta\).
+
+\begin{example}[Linear vs. Non-Linear Decision Boundaries]
+    \label{ex:decision_boundaries}
+    Consider a two-dimensional feature space \((x_1, x_2)\):
+    \begin{itemize}
+        \item \textbf{Linear boundary:} Using first-order features \(z = \theta_0 + \theta_1 x_1 + \theta_2 x_2\) with parameters \(\theta = (-3, 1, 1)^T\), the decision rule \eqref{eq:logistic_decision_rule} predicts \(\hat{y} = 1\) whenever \(x_1 + x_2 \ge 3\) and \(\hat{y} = 0\) whenever \(x_1 + x_2 < 3\). The decision boundary \(x_1 + x_2 = 3\) is a straight line separating the plane into two half-spaces.
+        \item \textbf{Non-linear (circular) boundary:} The argument \(z\) passed into the sigmoid function does not need to be linear in the raw input coordinates. Introducing higher-order polynomial features such as
+              \[
+                  z = \theta_0 + \theta_1 x_1 + \theta_2 x_2 + \theta_3 x_1^2 + \theta_4 x_2^2
+              \]
+              with \(\theta = (-1, 0, 0, 1, 1)^T\) yields the condition \(x_1^2 + x_2^2 \ge 1\) for \(\hat{y} = 1\). Here the decision boundary \(x_1^2 + x_2^2 = 1\) is the unit circle centered at the origin, classifying interior points as \(y = 0\) and exterior points as \(y = 1\). Higher-degree polynomials produce arbitrarily intricate curved boundaries capable of separating complex class geometries. \hfill \(\diamond\)
+    \end{itemize}
+\end{example}
+
+% TODO: Verify exact slide numbers (slides 23--32 of QML2627_Lecture3.pdf) if specific sketches of linear and circular decision boundaries should be exported as an additional figure.
+
+\section{Convex Log-Loss Cost Function and Gradient Updates}
+\label{sec:log_loss}
+
+Given a labeled training set \(\left\{\left(x^{(i)}, y^{(i)}\right)\right\}_{i=1}^m\) with \(x^{(i)} \in \mathbb{R}^{n+1}\), \(x_0^{(i)} = 1\), and \(y^{(i)} \in \{0, 1\}\), fitting the logistic regression model requires selecting an optimization objective \(J(\theta)\) that can be minimized reliably by gradient descent.
+
+\subsection{Non-Convexity of Squared Error under Sigmoid Hypotheses}
+\label{subsec:nonconvexity_mse}
+
+Recall that the squared-error cost function of linear regression \eqref{eq:mse_cost_general} can be written as the empirical average of a per-example cost term:
+\[
+    J(\theta) = \frac{1}{m} \sum_{i=1}^{m} \mathrm{cost}\left(h_\theta\left(x^{(i)}\right), y^{(i)}\right) \, ,
+    \qquad
+    \mathrm{cost}\left(h_\theta(x), y\right) = \frac{1}{2} \left(h_\theta(x) - y\right)^2 \, .
+\]
+If we naively substitute the non-linear logistic hypothesis \(h_\theta(x) = \left(1 + e^{-\theta^T x}\right)^{-1}\) into this squared-error expression, the resulting objective \(J(\theta)\) becomes a \textbf{non-convex} function of \(\theta\). As illustrated in panel~A of figure~\ref{fig:convex_vs_nonconvex_logistic}, the non-linearity of the sigmoid produces a wavy cost landscape containing numerous spurious local optima. Running gradient descent on such a surface provides no guarantee of reaching the global minimum. We therefore require an alternative per-example cost function specifically tailored to \(h_\theta(x) \in (0, 1)\) that restores global \textbf{convexity} (panel~B of figure~\ref{fig:convex_vs_nonconvex_logistic}).
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.86\textwidth]{img/3-3-nonconvex_vs_convex_cost.png}
+    \caption{Motivation for redesigning the classification objective: (A) plugging the non-linear sigmoid hypothesis into squared error produces a non-convex cost surface with many local optima; (B) choosing a convex cost function guarantees that gradient descent converges to the global minimum.}
+    \label{fig:convex_vs_nonconvex_logistic}
+\end{figure}
+
+\subsection{The Cross-Entropy (Log-Loss) Cost Function}
+\label{subsec:cross_entropy_loss}
+
+\begin{definition}[Logistic Regression Cost Function (Cross-Entropy / Log-Loss)]
+    \label{def:log_loss}
+    Suppressing the sample index \((i)\) temporarily, the per-example \textbf{logistic loss} for \(y \in \{0, 1\}\) and \(h_\theta(x) \in (0, 1)\) is defined piecewise as
+    \begin{equation}
+        \mathrm{cost}\left(h_\theta(x), y\right) =
+        \begin{cases}
+            -\log\left(h_\theta(x)\right)     & \text{if } y = 1 \, , \\
+            -\log\left(1 - h_\theta(x)\right) & \text{if } y = 0 \, .
+        \end{cases}
+        \label{eq:log_loss_piecewise}
+    \end{equation}
+    Because \(y\) takes values exclusively in \(\{0, 1\}\), the two branches of \eqref{eq:log_loss_piecewise} combine without approximation into the single closed expression
+    \begin{equation}
+        \mathrm{cost}\left(h_\theta(x), y\right) = -y \log\left(h_\theta(x)\right) - (1 - y) \log\left(1 - h_\theta(x)\right) \, .
+        \label{eq:log_loss_unified}
+    \end{equation}
+    Averaging \eqref{eq:log_loss_unified} over all \(m\) training examples defines the \textbf{cross-entropy} (or \textbf{log-loss}) cost function of logistic regression:
+    \begin{equation}
+        J(\theta) = -\frac{1}{m} \sum_{i=1}^{m} \left[ y^{(i)} \log\left(h_\theta\left(x^{(i)}\right)\right) + \left(1 - y^{(i)}\right) \log\left(1 - h_\theta\left(x^{(i)}\right)\right) \right] \, .
+        \label{eq:cross_entropy_cost}
+    \end{equation} \hfill \(\diamond\)
+\end{definition}
+
+One verifies immediately that substituting \(y = 1\) into \eqref{eq:log_loss_unified} cancels the second term and leaves \(-\log\left(h_\theta(x)\right)\), whereas substituting \(y = 0\) cancels the first term and leaves \(-\log\left(1 - h_\theta(x)\right)\).
+
+\paragraph{Behavioral Intuition and Statistical Origin.}
+Inspecting the two branches of \eqref{eq:log_loss_piecewise} on the domain \(h_\theta(x) \in (0, 1)\), shown in figure~\ref{fig:log_loss_branches}, confirms why this penalty aligns closely with classification intuition:
+\begin{itemize}
+    \item \textbf{Case \(y = 1\):} When the classifier predicts \(h_\theta(x) = 1\) (matching the true label with certainty), \(\mathrm{cost} = -\log(1) = 0\). Conversely, as \(h_\theta(x) \to 0\) (predicting \(P(y = 1 \mid x; \theta) = 0\) when the true class is \(y = 1\), such as declaring a malignant tumor benign with complete confidence), \(\mathrm{cost} = -\log\left(h_\theta(x)\right) \to +\infty\), imposing an unboundedly large penalty on confident false negatives.
+    \item \textbf{Case \(y = 0\):} When the classifier predicts \(h_\theta(x) = 0\), \(\mathrm{cost} = -\log(1) = 0\). Conversely, as \(h_\theta(x) \to 1\) (confidently predicting \(1\) when the true label is \(0\)), \(\mathrm{cost} = -\log\left(1 - h_\theta(x)\right) \to +\infty\), heavily penalizing confident false positives.
+\end{itemize}
+Beyond this geometric intuition, the cross-entropy objective \eqref{eq:cross_entropy_cost} possesses two foundational mathematical properties: (i) it arises directly in statistics from the principle of \textbf{maximum likelihood estimation (MLE)} for a Bernoulli conditional distribution \(P(y \mid x; \theta) = h_\theta(x)^y \left(1 - h_\theta(x)\right)^{1-y}\), and (ii) \(J(\theta)\) is a \textbf{convex} function of \(\theta\), ensuring the absence of spurious local minima.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.84\textwidth]{img/3-3-log_loss_branches.png}
+    \caption{Per-example logistic regression cost \(\mathrm{cost}\left(h_\theta(x), y\right)\) as a function of the predicted probability \(h_\theta(x) \in (0, 1)\) for \(y = 1\) (left, \(-\log h_\theta(x)\)) and \(y = 0\) (right, \(-\log\left(1 - h_\theta(x)\right)\)), illustrating zero cost for correct predictions and diverging penalties for confident misclassifications.}
+    \label{fig:log_loss_branches}
+\end{figure}
+
+\subsection{Gradient Descent for Logistic Regression}
+\label{subsec:logistic_gd}
+
+To minimize the convex cost function \eqref{eq:cross_entropy_cost} with respect to \(\theta\), we evaluate the partial derivative \(\frac{\partial J(\theta)}{\partial \theta_j}\) explicitly. For a single training example \((x, y)\) with linear score \(z = \theta^T x\) and hypothesis \(h_\theta(x) = g(z)\), applying the chain rule together with the sigmoid derivative \eqref{eq:sigmoid_derivative} and \(\frac{\partial z}{\partial \theta_j} = x_j\) gives
+\[
+    \begin{aligned}
+        \frac{\partial}{\partial \theta_j} \mathrm{cost}\left(h_\theta(x), y\right)
+         & = -\frac{y}{h_\theta(x)} \frac{\partial h_\theta(x)}{\partial \theta_j} + \frac{1 - y}{1 - h_\theta(x)} \frac{\partial h_\theta(x)}{\partial \theta_j} \\
+         & = \left( \frac{1 - y}{1 - h_\theta(x)} - \frac{y}{h_\theta(x)} \right) h_\theta(x) \left(1 - h_\theta(x)\right) x_j                                    \\
+         & = \left[ (1 - y) h_\theta(x) - y \left(1 - h_\theta(x)\right) \right] x_j                                                                              \\
+         & = \left( h_\theta(x) - y \right) x_j \, .
+    \end{aligned}
+\]
+Averaging over the \(m\) training examples yields the gradient of the cross-entropy objective:
+\begin{equation}
+    \frac{\partial J(\theta)}{\partial \theta_j} = \frac{1}{m} \sum_{i=1}^{m} \left( h_\theta\left(x^{(i)}\right) - y^{(i)} \right) x_j^{(i)} \, .
+    \label{eq:logistic_gradient}
+\end{equation}
+Substituting \eqref{eq:logistic_gradient} into the batch gradient descent template \eqref{eq:gd_general_update} produces the simultaneous update rule for \(j = 0, 1, \dots, n\):
+\begin{equation}
+    \theta_j := \theta_j - \alpha \frac{1}{m} \sum_{i=1}^{m} \left( h_\theta\left(x^{(i)}\right) - y^{(i)} \right) x_j^{(i)} \, .
+    \label{eq:logistic_gd_update}
+\end{equation}
+
+\begin{remark}[Cosmetic Identity vs. Algorithmic Difference]
+    \label{rem:lin_vs_log_gd}
+    Although the update rule \eqref{eq:logistic_gd_update} for logistic regression looks cosmetically identical to the batch gradient descent rule \eqref{eq:batch_gd_multivariate} derived for linear regression, the two algorithms are fundamentally distinct. What has changed is the definition of the hypothesis inside the residual: \(h_\theta(x) = \theta^T x\) in linear regression versus \(h_\theta(x) = \left(1 + e^{-\theta^T x}\right)^{-1}\) in logistic regression. Because \(h_\theta(x)\) is non-linear in \(\theta\), setting \eqref{eq:logistic_gradient} to zero does not yield a linear system, and no closed-form normal equation exists for logistic regression. Feature scaling remains applicable and accelerates convergence of \eqref{eq:logistic_gd_update} just as in linear regression. \hfill \(\diamond\)
+\end{remark}
+
+Table~\ref{tab:linear_vs_logistic} provides a concise side-by-side summary of linear and logistic regression for rapid exam comparison.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Side-by-side comparison of linear regression and logistic regression.}
+    \label{tab:linear_vs_logistic}
+    \begin{tabular}{p{3.0cm} p{5.5cm} p{5.5cm}}
+        \toprule
+        \textbf{Property}           & \textbf{Linear Regression}                                                                                            & \textbf{Logistic Regression}                                                    \\
+        \midrule
+        Supervised task             & Regression (continuous \(y \in \mathbb{R}\))                                                                          & Binary classification (discrete \(y \in \{0, 1\}\))                             \\
+        Hypothesis \(h_\theta(x)\)  & \(\theta^T x \in (-\infty, +\infty)\)                                                                                 & \(g\left(\theta^T x\right) = \left(1 + e^{-\theta^T x}\right)^{-1} \in (0, 1)\) \\
+        Output meaning              & Direct predicted target value \(\hat{y}\)                                                                             & Estimated conditional probability \(P(y = 1 \mid x; \theta)\)                   \\
+        Cost function \(J(\theta)\) & Squared error (MSE), eq.~\eqref{eq:mse_cost_general}                                                                  & Cross-entropy (log-loss), eq.~\eqref{eq:cross_entropy_cost}                     \\
+        Convexity of \(J(\theta)\)  & Strictly convex quadratic (global minimum)                                                                            & Convex (local-optima free; MSE would be non-convex)                             \\
+        GD update form              & \(\theta_j := \theta_j - \frac{\alpha}{m}\sum_{i=1}^m \left(h_\theta\left(x^{(i)}\right) - y^{(i)}\right) x_j^{(i)}\) & Identical formula with sigmoid \(h_\theta(x)\)                                  \\
+        Closed-form solution        & Normal equation \(\theta^* = \left(X^T X\right)^{-1} X^T y\)                                                          & None; requires iterative optimization (GD or advanced optimizers)               \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+% TODO: Verify whether QML2627_Lecture3.pdf (slides 51--58) includes multi-class classification (one-vs-all) or advanced optimization algorithms (BFGS/L-BFGS) between the logistic GD slides and the overfitting section.
+
+\section{Overfitting, Underfitting and \texorpdfstring{\(L_2\)}{L2} Regularization}
+\label{sec:overfitting_regularization}
+
+Both linear regression and logistic regression perform reliably when the complexity of the hypothesis matches the underlying structure of the data. However, whenever a model's capacity is mismatched to the available training set, performance degrades severely through two opposite failure modes: \textbf{underfitting} and \textbf{overfitting}.
+
+\subsection{Optimization vs. Generalization: Underfitting and Overfitting}
+\label{subsec:underfitting_overfitting}
+
+A fundamental principle of machine learning is the distinction between \textbf{optimization} (minimizing error on the finite training set) and \textbf{generalization} (achieving low prediction error on previously unseen examples drawn from the same data distribution). Fitting a polynomial hypothesis of increasing degree \(d\) to a finite dataset illustrates three distinct regimes:
+\begin{enumerate}
+    \item \textbf{Underfitting (high bias):} The hypothesis is overly rigid or simplistic (for example, fitting a straight line \(h_\theta(x) = \theta_0 + \theta_1 x\) to strongly curved data, or using a linear decision boundary when classes are separated by a curved manifold). Because the model carries strong, inaccurate prior assumptions about the functional form, it fails to capture the true trend and exhibits high error on both the training set and new data.
+    \item \textbf{Well-generalized fit (balanced complexity):} The hypothesis (for example, a quadratic model \(h_\theta(x) = \theta_0 + \theta_1 x + \theta_2 x^2\)) matches the underlying physical signal without chasing random measurement noise, achieving low error on unseen examples.
+    \item \textbf{Overfitting (high variance):} When the hypothesis contains too many features or parameters relative to the number of training examples (for example, a high-degree polynomial \(h_\theta(x) = \theta_0 + \theta_1 x + \theta_2 x^2 + \theta_3 x^3 + \theta_4 x^4\) passing through \(m = 5\) points), the optimization procedure can drive the training cost \(J(\theta)\) nearly to zero. Yet the learned curve oscillates wildly between training points in order to memorize noise, so it \textbf{fails to generalize} to new inputs outside the training set. The same phenomenon occurs in logistic regression when high-order polynomial features produce convoluted, overly jagged decision boundaries that trace individual training points.
+\end{enumerate}
+
+% TODO: Verify exact slide numbers (slides 59--67 of QML2627_Lecture3.pdf) for the three-panel regression/classification underfitting--just-right--overfitting comparison figures.
+
+\subsection{Remedies for Overfitting and the Principle of Regularization}
+\label{subsec:regularization_principle}
+
+When diagnostic analysis indicates that a model suffers from overfitting, two broad classes of remedies are available:
+\begin{enumerate}
+    \item \textbf{Reduce the number of features:} Either manually inspect and retain only the most informative features, or apply an automated model-selection algorithm. The drawback of discarding features is that useful physical information carried by the removed variables is permanently lost.
+    \item \textbf{Regularization:} Retain all available features \(x_1, \dots, x_n\), but constrain the magnitude of the corresponding parameters \(\theta_1, \dots, \theta_n\).
+\end{enumerate}
+
+The core intuition behind regularization is straightforward: keeping the parameter values \(\theta_j\) small produces a simpler hypothesis and a smoother fitted function (or decision boundary), which is far less prone to overfitting noise. At the same time, shrinking parameters indiscriminately would push the model into underfitting. Properly tuned regularization strikes a balance by suppressing spurious high-order terms while permitting the weights of genuinely informative features to remain appreciable.
+
+\subsection{\texorpdfstring{\(L_2\)}{L2} Regularization in Linear and Logistic Regression}
+\label{subsec:l2_regularization}
+
+In standard \textbf{\(L_2\) regularization} (also known as Tikhonov regularization or ridge penalty), one augments the original cost function \(J(\theta)\) with a quadratic penalty proportional to the squared Euclidean norm of the feature weights, weighted by a non-negative \textbf{regularization parameter} \(\lambda \ge 0\). By standard convention, the intercept parameter \(\theta_0\) is excluded from the penalty sum (starting at \(j = 1\)), although penalizing \(\theta_0\) makes negligible difference in practice.
+
+\paragraph{Regularized Linear Regression.}
+Adding the \(L_2\) penalty to the squared-error objective \eqref{eq:mse_cost_general} yields
+\begin{equation}
+    J_{\mathrm{reg}}(\theta) = \frac{1}{2m} \left[ \sum_{i=1}^{m} \left( h_\theta\left(x^{(i)}\right) - y^{(i)} \right)^2 + \lambda \sum_{j=1}^{n} \theta_j^2 \right] \, .
+    \label{eq:reg_linear_cost}
+\end{equation}
+The first term drives the model to fit the training data accurately, whereas the second term \(\frac{\lambda}{2m} \sum_{j=1}^n \theta_j^2\) penalizes large parameter magnitudes. Differentiating \eqref{eq:reg_linear_cost} separates the unpenalized intercept update (\(j = 0\)) from the regularized feature-weight updates (\(j = 1, \dots, n\)):
+\begin{equation}
+    \begin{aligned}
+        \theta_0 & := \theta_0 - \alpha \frac{1}{m} \sum_{i=1}^{m} \left( h_\theta\left(x^{(i)}\right) - y^{(i)} \right) x_0^{(i)} \, ,                                                                    \\
+        \theta_j & := \theta_j \left(1 - \alpha \frac{\lambda}{m}\right) - \alpha \frac{1}{m} \sum_{i=1}^{m} \left( h_\theta\left(x^{(i)}\right) - y^{(i)} \right) x_j^{(i)} \qquad (j = 1, \dots, n) \, .
+    \end{aligned}
+    \label{eq:reg_gd_update}
+\end{equation}
+Because \(\alpha > 0\), \(\lambda > 0\), and \(m > 0\), the multiplicative prefactor \(\left(1 - \alpha \frac{\lambda}{m}\right)\) is slightly smaller than \(1\); at every gradient descent iteration, each weight \(\theta_j\) (\(j \ge 1\)) is shrunk slightly toward zero before applying the standard residual gradient step (an effect termed \textbf{weight decay}).
+
+In closed form, setting \(\nabla_\theta J_{\mathrm{reg}}(\theta) = 0\) generalizes the normal equation \eqref{eq:normal_equation} to
+\begin{equation}
+    \theta^* = \left( X^T X + \lambda L \right)^{-1} X^T y \, ,
+    \qquad
+    L = \mathrm{diag}(0, 1, 1, \dots, 1) \in \mathbb{R}^{(n+1) \times (n+1)} \, .
+    \label{eq:reg_normal_equation}
+\end{equation}
+An important algebraic bonus of \eqref{eq:reg_normal_equation} is that for any \(\lambda > 0\), the matrix \(X^T X + \lambda L\) is strictly invertible even when \(m \le n\) or when features are linearly dependent, curing the singularity issues discussed in remark~\ref{rem:normal_eq_noninvertible}.
+
+\paragraph{Regularized Logistic Regression.}
+Applying the identical \(L_2\) penalty to the cross-entropy objective \eqref{eq:cross_entropy_cost} produces
+\begin{equation}
+    J_{\mathrm{reg}}(\theta) = -\frac{1}{m} \sum_{i=1}^{m} \left[ y^{(i)} \log\left(h_\theta\left(x^{(i)}\right)\right) + \left(1 - y^{(i)}\right) \log\left(1 - h_\theta\left(x^{(i)}\right)\right) \right] + \frac{\lambda}{2m} \sum_{j=1}^{n} \theta_j^2 \, .
+    \label{eq:reg_logistic_cost}
+\end{equation}
+The gradient descent update equations retain the exact form \eqref{eq:reg_gd_update}, with \(h_\theta(x) = \left(1 + e^{-\theta^T x}\right)^{-1}\).
+
+\begin{remark}[Effect of Extreme Values of \(\lambda\)]
+    \label{rem:lambda_extremes}
+    The hyperparameter \(\lambda\) directly mediates the trade-off between fitting the training set and maintaining smoothness:
+    \begin{itemize}
+        \item If \(\lambda = 0\) (or \(\lambda\) is too small), the penalty vanishes and the model remains vulnerable to \textbf{overfitting} (high variance).
+        \item If \(\lambda\) is chosen excessively large (for example, \(\lambda = 10^{10}\)), minimizing \(J_{\mathrm{reg}}(\theta)\) forces \(\theta_1 \approx \theta_2 \approx \dots \approx \theta_n \approx 0\), collapsing the hypothesis to a constant \(h_\theta(x) \approx \theta_0\) (a flat horizontal line) and causing severe \textbf{underfitting} (high bias).
+    \end{itemize}
+    Choosing an intermediate value of \(\lambda\) quantitatively requires the held-out evaluation framework established in section~\ref{sec:tvt_bias_variance}. \hfill \(\diamond\)
+\end{remark}
+
+% TODO: Verify the exact slide numbers in QML2627_Lecture4.pdf (preceding slide 45) where the explicit regularized cost functions and gradient equations are presented, in case additional notations or examples appear there.
+
+\section{Training--Validation--Test Splitting and Bias--Variance Trade-Off}
+\label{sec:tvt_bias_variance}
+
+Visual inspection of a fitted curve is feasible only in one or two dimensions. For realistic multivariate problems with many features, evaluating whether a learned hypothesis generalizes reliably, selecting among competing model architectures (such as polynomial degrees \(d\) or regularization strengths \(\lambda\)), and diagnosing bias versus variance require systematic quantitative error metrics evaluated on disjoint data splits.
+
+\subsection{Dataset Splitting and Classification vs. Regression Error Metrics}
+\label{subsec:dataset_splitting}
+
+Because a complex hypothesis can achieve near-zero training error solely by overfitting, training error alone is an unreliable indicator of generalization performance. The simplest evaluation protocol randomly partitions the full dataset into two disjoint subsets: a \textbf{training set} (typically \(70\%\) of the examples, size \(m_{\mathrm{train}}\)) used to fit \(\theta\), and a \textbf{test set} (typically \(30\%\), size \(m_{\mathrm{test}}\)) held out strictly to evaluate generalization error.
+
+Whenever the raw dataset exhibits any intrinsic ordering (for example, chronological or sorted by feature value), the examples must be randomly shuffled before performing the split so that training and test sets remain statistically representative.
+
+\paragraph{Error Metrics on Held-Out Sets.}
+On any evaluation split (such as the test set), generalization error is measured without any regularization penalty term:
+\begin{itemize}
+    \item \textbf{Regression test error:} using the unregularized squared-error objective,
+          \begin{equation}
+              J_{\mathrm{test}}(\theta) = \frac{1}{2 m_{\mathrm{test}}} \sum_{i=1}^{m_{\mathrm{test}}} \left( h_\theta\left(x_{\mathrm{test}}^{(i)}\right) - y_{\mathrm{test}}^{(i)} \right)^2 \, .
+              \label{eq:regression_test_error}
+          \end{equation}
+    \item \textbf{Classification test error (0/1 misclassification error):} besides evaluating the unregularized cross-entropy loss on the test set, classification performance is commonly quantified via the discrete \textbf{0/1 misclassification error} for each prediction,
+          \begin{equation}
+              \mathrm{err}\left(h_\theta(x), y\right) =
+              \begin{cases}
+                  1 & \text{if } \left(h_\theta(x) \ge 0.5 \text{ and } y = 0\right) \text{ or } \left(h_\theta(x) < 0.5 \text{ and } y = 1\right) \, , \\
+                  0 & \text{otherwise} \, ,
+              \end{cases}
+              \label{eq:misclassification_error}
+          \end{equation}
+          whose average over the test set gives the exact fraction of mislabeled test examples:
+          \begin{equation}
+              \text{test error} = \frac{1}{m_{\mathrm{test}}} \sum_{i=1}^{m_{\mathrm{test}}} \mathrm{err}\left(h_\theta\left(x_{\mathrm{test}}^{(i)}\right), y_{\mathrm{test}}^{(i)}\right) \, .
+              \label{eq:classification_test_error}
+          \end{equation}
+\end{itemize}
+
+\subsection{Model Selection and the Three-Way TVT Protocol}
+\label{subsec:tvt_protocol}
+
+Suppose we wish to choose among several competing hypothesis classes, such as polynomials of degree \(d = 1, 2, \dots, 10\):
+\[
+    \begin{aligned}
+        d = 1:  & \quad h_\theta(x) = \theta_0 + \theta_1 x \, ,                                             \\
+        d = 2:  & \quad h_\theta(x) = \theta_0 + \theta_1 x + \theta_2 x^2 \, ,                              \\
+                & \ \ \vdots                                                                                 \\
+        d = 10: & \quad h_\theta(x) = \theta_0 + \theta_1 x + \theta_2 x^2 + \dots + \theta_{10} x^{10} \, .
+    \end{aligned}
+\]
+If we fit each model's parameters \(\theta^{(d)}\) on the training set and then pick the degree \(d\) that minimizes \(J_{\mathrm{test}}\left(\theta^{(d)}\right)\), the degree \(d\) itself has effectively been fitted to the test set. Consequently, \(J_{\mathrm{test}}\left(\theta^{(d)}\right)\) becomes an optimistically biased underestimate of true generalization error on future unseen data.
+
+To eliminate this selection bias, the dataset must be partitioned into three \textbf{strictly non-overlapping} subsets, known as the \textbf{Training--Validation--Test (TVT)} split (for example, in typical proportions \(60\% / 20\% / 20\%\), with zero overlap among the \(m_{\mathrm{train}}\), \(m_{\mathrm{cv}}\), and \(m_{\mathrm{test}}\) examples):
+\begin{equation}
+    \begin{aligned}
+        J_{\mathrm{train}}(\theta) & = \frac{1}{2 m_{\mathrm{train}}} \sum_{i=1}^{m_{\mathrm{train}}} \left( h_\theta\left(x_{\mathrm{train}}^{(i)}\right) - y_{\mathrm{train}}^{(i)} \right)^2 \, , \\
+        J_{\mathrm{cv}}(\theta)    & = \frac{1}{2 m_{\mathrm{cv}}} \sum_{i=1}^{m_{\mathrm{cv}}} \left( h_\theta\left(x_{\mathrm{cv}}^{(i)}\right) - y_{\mathrm{cv}}^{(i)} \right)^2 \, ,             \\
+        J_{\mathrm{test}}(\theta)  & = \frac{1}{2 m_{\mathrm{test}}} \sum_{i=1}^{m_{\mathrm{test}}} \left( h_\theta\left(x_{\mathrm{test}}^{(i)}\right) - y_{\mathrm{test}}^{(i)} \right)^2 \, .
+    \end{aligned}
+    \label{eq:tvt_errors}
+\end{equation}
+
+The rigorous \textbf{model selection procedure} proceeds in three sequential steps:
+\begin{enumerate}
+    \item \textbf{Parameter training:} For each candidate model \(d \in \{1, \dots, 10\}\) (or each candidate regularization strength \(\lambda\)), minimize the training objective on the training set to obtain optimal parameters \(\theta^{(d)}\).
+    \item \textbf{Model selection on the cross-validation set:} Evaluate \(J_{\mathrm{cv}}\left(\theta^{(d)}\right)\) for every candidate on the cross-validation (CV) set, and select the hypothesis achieving the lowest validation error (for example, if \(J_{\mathrm{cv}}\left(\theta^{(4)}\right)\) is smallest, select the fourth-degree polynomial).
+    \item \textbf{Unbiased final evaluation:} Only after the final model architecture and hyperparameters are completely fixed, evaluate \(J_{\mathrm{test}}\left(\theta^{(4)}\right)\) once on the untouched test set to obtain an unbiased estimate of the generalization error.
+\end{enumerate}
+
+\begin{remark}[Strict Isolation of the Test Set]
+    \label{rem:test_set_isolation}
+    A cardinal operational rule of applied machine learning is to isolate the test set immediately after performing the TVT split and never inspect or query it during feature engineering, hyperparameter tuning, or model selection. Any leakage of test-set information into modeling decisions invalidates the generalization estimate. \hfill \(\diamond\)
+\end{remark}
+
+Table~\ref{tab:tvt_roles} summarizes the distinct roles and safeguards of the three subsets in the TVT workflow.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Roles, typical split ratios, and usage rules for the Training--Validation--Test (TVT) dataset partition.}
+    \label{tab:tvt_roles}
+    \begin{tabular}{p{2.9cm} p{2.0cm} p{4.6cm} p{4.5cm}}
+        \toprule
+        \textbf{Subset}                            & \textbf{Typical Ratio}                  & \textbf{Primary Purpose}                                                                                                        & \textbf{Operational Constraint}                                                                 \\
+        \midrule
+        Training set (\(m_{\mathrm{train}}\))      & \(\approx 60\%\) (or \(70\%\) in 2-way) & Fit model parameters \(\theta\) by minimizing \(J_{\mathrm{train}}(\theta)\) (or \(J_{\mathrm{reg}}\))                          & Disjoint from CV and test sets; low \(J_{\mathrm{train}}\) alone does not ensure generalization \\
+        Cross-validation set (\(m_{\mathrm{cv}}\)) & \(\approx 20\%\)                        & Select model complexity (e.g., polynomial degree \(d\)) and hyperparameters (e.g., \(\lambda\)) via \(J_{\mathrm{cv}}(\theta)\) & Never used to optimize \(\theta\) directly; evaluated without regularization term               \\
+        Test set (\(m_{\mathrm{test}}\))           & \(\approx 20\%\) (or \(30\%\) in 2-way) & Produce a final, unbiased estimate of generalization error \(J_{\mathrm{test}}(\theta)\)                                        & Strictly locked away during all modeling and selection phases; evaluated only at the end        \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Diagnosing Bias vs. Variance and Actionable Remedies}
+\label{subsec:bias_variance}
+
+Comparing the training error \(J_{\mathrm{train}}(\theta)\) against the cross-validation error \(J_{\mathrm{cv}}(\theta)\) across model complexity (polynomial degree \(d\)) or regularization strength (\(\lambda\)) provides a systematic diagnostic separating underfitting from overfitting:
+\begin{itemize}
+    \item \textbf{High bias (underfitting):} Both \(J_{\mathrm{train}}(\theta)\) and \(J_{\mathrm{cv}}(\theta)\) are large, with \(J_{\mathrm{cv}}(\theta) \approx J_{\mathrm{train}}(\theta)\). As \(d\) is too small (or \(\lambda\) is too large), the model lacks expressive capacity even on the training data.
+    \item \textbf{High variance (overfitting):} \(J_{\mathrm{train}}(\theta)\) is very small, whereas \(J_{\mathrm{cv}}(\theta) \gg J_{\mathrm{train}}(\theta)\). A wide generalization gap opens because the model memorizes training noise when \(d\) is too large (or \(\lambda\) is too small).
+\end{itemize}
+Plotting \(J_{\mathrm{train}}\) and \(J_{\mathrm{cv}}\) as functions of polynomial degree \(d\) shows \(J_{\mathrm{train}}\) decreasing monotonically with \(d\), whereas \(J_{\mathrm{cv}}\) forms a characteristic U-shaped curve whose minimum identifies the optimal trade-off between bias and variance. Plotting the same quantities against \(\lambda\) reverses the horizontal orientation: small \(\lambda\) corresponds to high variance (low \(J_{\mathrm{train}}\), high \(J_{\mathrm{cv}}\)) and large \(\lambda\) corresponds to high bias (both \(J_{\mathrm{train}}\) and \(J_{\mathrm{cv}}\) large).
+
+\begin{table}[htbp]
+    \centering
+    \caption{Diagnostic signature and corrective actions for high bias (underfitting) versus high variance (overfitting).}
+    \label{tab:bias_variance_diagnosis}
+    \begin{tabular}{p{3.0cm} p{5.4cm} p{5.6cm}}
+        \toprule
+        \textbf{Diagnostic Aspect} & \textbf{High Bias (Underfitting)}                                                                           & \textbf{High Variance (Overfitting)}                                                                          \\
+        \midrule
+        Error signature            & High \(J_{\mathrm{train}}(\theta)\) and high \(J_{\mathrm{cv}}(\theta) \approx J_{\mathrm{train}}(\theta)\) & Low \(J_{\mathrm{train}}(\theta)\) and much higher \(J_{\mathrm{cv}}(\theta) \gg J_{\mathrm{train}}(\theta)\) \\
+        Model complexity \(d\)     & Too small (hypothesis too simple)                                                                           & Too large (hypothesis overly flexible)                                                                        \\
+        Regularization \(\lambda\) & Too large (excessive shrinkage)                                                                             & Too small or zero (insufficient penalty)                                                                      \\
+        Effective remedies         & Add additional features; add polynomial features; decrease \(\lambda\)                                      & Collect more training examples; use a smaller set of features; increase \(\lambda\)                           \\
+        Ineffective action         & Collecting more training examples alone rarely fixes high bias                                              & Adding more polynomial features worsens overfitting                                                           \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+% TODO: Verify exact slide numbers in QML2627_Lecture4.pdf (after slide 58) for any bias--variance curves (J_train and J_cv vs. polynomial degree d or vs. lambda) and learning curves so they can be cited as an explicit figure if present.
+
+\section{Classification Metrics, ROC Curves and AUC}
+\label{sec:classification_metrics_roc_auc}
+
+While the \(0/1\) misclassification error \eqref{eq:classification_test_error} summarizes the overall error rate of a binary classifier at a fixed decision threshold, a single scalar accuracy score often obscures the distinction between different kinds of classification errors, especially when classes are heavily imbalanced or when false positives and false negatives carry asymmetric costs. Evaluating binary classifiers thoroughly requires examining the failure of raw accuracy on skewed datasets, decomposing predictions via the \textbf{confusion matrix} into \textbf{precision} and \textbf{recall}, balancing them through the \textbf{\(F_1\) score}, and tracking classifier performance across all decision thresholds via the \textbf{ROC curve} and its integral, the \textbf{AUC}.
+
+\subsection{Skewed Classes and the Limits of Accuracy}
+\label{subsec:skewed_classes}
+
+A dataset exhibits \textbf{skewed classes} (class imbalance) whenever the number of examples in one class is vastly smaller than in the other, for instance when the number of positive examples is much smaller than the number of negative examples. In this regime, high classification accuracy (or low \(0/1\) misclassification error) ceases to be a reliable indicator of genuine learning.
+
+\begin{example}[Accuracy Paradox on a Skewed Medical Dataset]
+    \label{ex:skewed_cancer_accuracy}
+    Suppose a logistic regression classifier \(h_\theta(x)\) is trained to distinguish benign (\(y = 0\)) from malignant (\(y = 1\)) tumors and achieves a \(1\%\) test error, corresponding to \(99\%\) overall accuracy. Although \(99\%\) accuracy appears impressive at first glance, suppose that only \(0.5\%\) of patients in the population actually have cancer. A trivial \textbf{non-learning algorithm} that completely ignores all input features \(x\) and predicts \(y = 0\) for every patient is wrong on only \(0.5\%\) of cases, achieving \(99.5\%\) accuracy and outperforming the trained model.
+
+    More broadly, under skewed classes, observing an accuracy increase from \(99.1\%\) (\(0.9\%\) error) to \(99.7\%\) (\(0.3\%\) error) does not establish whether the classifier genuinely improved or simply shifted toward predicting \(y = 0\) more frequently. Reliable evaluation therefore requires class-sensitive error metrics: \textbf{precision} and \textbf{recall}. \hfill \(\diamond\)
+\end{example}
+
+\subsection{Confusion Matrix, Precision, Recall and Rate Definitions}
+\label{subsec:confusion_matrix_rates}
+
+For a binary classification task with ground-truth labels \(y \in \{0, 1\}\) and thresholded predictions \(\hat{y} \in \{0, 1\}\), every test observation falls into one of four mutually exclusive categories organized in the \(2 \times 2\) \textbf{confusion matrix} of table~\ref{tab:confusion_matrix}:
+\begin{itemize}
+    \item \textbf{True Positive (\(\mathrm{TP}\)):} the actual label is positive (\(y = 1\)) and the model predicts positive (\(\hat{y} = 1\)).
+    \item \textbf{False Positive (\(\mathrm{FP}\)):} the actual label is negative (\(y = 0\)) but the model predicts positive (\(\hat{y} = 1\)).
+    \item \textbf{True Negative (\(\mathrm{TN}\)):} the actual label is negative (\(y = 0\)) and the model predicts negative (\(\hat{y} = 0\)).
+    \item \textbf{False Negative (\(\mathrm{FN}\)):} the actual label is positive (\(y = 1\)) but the model predicts negative (\(\hat{y} = 0\)).
+\end{itemize}
+A convenient structural mnemonic governs the terminology of table~\ref{tab:confusion_matrix}: \textbf{True vs. False} refers to correctness (whether the predicted class agrees with the actual class, hence depending on both predicted and actual labels), whereas \textbf{Positive vs. Negative} refers solely to the predicted row (\(\hat{y} = 1\) vs. \(\hat{y} = 0\)).
+
+\begin{table}[htbp]
+    \centering
+    \caption{Binary confusion matrix partitioning test-set predictions (rows) against actual ground-truth class labels (columns).}
+    \label{tab:confusion_matrix}
+    \begin{tabular}{p{3.6cm} cc}
+        \toprule
+                                                      & \textbf{Actual Positive (\(y = 1\))} & \textbf{Actual Negative (\(y = 0\))} \\
+        \midrule
+        \textbf{Predicted Positive (\(\hat{y} = 1\))} & True Positive (\(\mathrm{TP}\))      & False Positive (\(\mathrm{FP}\))     \\
+        \textbf{Predicted Negative (\(\hat{y} = 0\))} & False Negative (\(\mathrm{FN}\))     & True Negative (\(\mathrm{TN}\))      \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+From the four counts in table~\ref{tab:confusion_matrix}, we define precision, recall (true positive rate), and false positive rate.
+
+\begin{definition}[Precision, Recall (TPR) and False Positive Rate (FPR)]
+    \label{def:precision_recall_fpr}
+    Let \(\mathrm{TP}\), \(\mathrm{FP}\), \(\mathrm{TN}\), and \(\mathrm{FN}\) denote the counts of the confusion matrix.
+    \begin{enumerate}
+        \item \textbf{Precision} is the fraction of all examples \emph{predicted} as positive that are actually positive:
+              \begin{equation}
+                  \mathrm{Precision} = \frac{\mathrm{TP}}{\mathrm{TP} + \mathrm{FP}} = \frac{\mathrm{TP}}{\text{number of predicted positives}} \, .
+                  \label{eq:precision_definition}
+              \end{equation}
+              Intuitively, precision measures the ability of the classifier not to label as positive a sample that is actually negative.
+        \item \textbf{Recall}, also known as the \textbf{True Positive Rate (\(\mathrm{TPR}\))} or sensitivity, is the fraction of all \emph{actually} positive examples correctly found by the classifier:
+              \begin{equation}
+                  \mathrm{Recall} = \mathrm{TPR} = \frac{\mathrm{TP}}{\mathrm{TP} + \mathrm{FN}} = \frac{\mathrm{TP}}{\text{number of actual positives}} \, .
+                  \label{eq:tpr_definition}
+              \end{equation}
+              Intuitively, recall measures the ability of the classifier to find all positive samples.
+        \item The \textbf{False Positive Rate (\(\mathrm{FPR}\))} is the fraction of all actually negative examples erroneously classified as positive:
+              \begin{equation}
+                  \mathrm{FPR} = \frac{\mathrm{FP}}{\mathrm{FP} + \mathrm{TN}} \, .
+                  \label{eq:fpr_definition}
+              \end{equation}
+    \end{enumerate}
+    All three quantities lie in \([0, 1]\). An ideal classifier simultaneously achieves \(\mathrm{Precision} = 1\), \(\mathrm{Recall} = \mathrm{TPR} = 1\), and \(\mathrm{FPR} = 0\). \hfill \(\diamond\)
+\end{definition}
+
+Under definition~\ref{def:precision_recall_fpr}, the trivial non-learning classifier from example~\ref{ex:skewed_cancer_accuracy} that always predicts \(y = 0\) produces \(\mathrm{TP} = 0\) and \(\mathrm{FP} = 0\); consequently \(\mathrm{Recall} = 0\) and (by standard convention when no positive predictions are made) \(\mathrm{Precision} = 0\). Precision and recall thus immediately expose the failure of the degenerate classifier that accuracy hid.
+
+\subsection{Precision--Recall Trade-Off and the \texorpdfstring{\(F_1\)}{F1} Score}
+\label{subsec:pr_tradeoff_f1}
+
+In logistic regression, where \(0 \le h_\theta(x) \le 1\), discrete predictions are obtained by comparing \(h_\theta(x)\) against a tunable \textbf{classification threshold} \(\tau \in [0, 1]\):
+\[
+    \hat{y} =
+    \begin{cases}
+        1 & \text{if } h_\theta(x) \ge \tau \, , \\
+        0 & \text{if } h_\theta(x) < \tau \, .
+    \end{cases}
+\]
+Moving \(\tau\) away from the default midpoint \(\tau = 0.5\) controls a fundamental \textbf{trade-off between precision and recall}:
+\begin{itemize}
+    \item \textbf{Raising the threshold (e.g., \(\tau = 0.7\) or \(\tau = 0.9\)):} The classifier predicts \(y = 1\) only when it is highly confident. Fewer total patients are flagged as positive (\(\mathrm{TP} + \mathrm{FP}\) decreases), increasing sample purity and yielding \textbf{higher precision}. Simultaneously, more true cancer cases fall below \(\tau\) (\(\mathrm{TP}\) decreases and \(\mathrm{FN}\) increases), yielding \textbf{lower recall}.
+    \item \textbf{Lowering the threshold (e.g., \(\tau = 0.3\)):} When the domain priority is to avoid missing positive cases (fighting false negatives, as in medical screening where doubtful cases should trigger follow-up diagnostic exams), a lower threshold flags a larger fraction of true positives, yielding \textbf{higher recall}, at the cost of flagging more healthy patients as positive and thus \textbf{lower precision}.
+\end{itemize}
+
+\begin{example}[Threshold Sweep on a Ten-Patient Cohort]
+    \label{ex:threshold_sweep_patients}
+    Consider a test cohort of \(10\) patients (\(4\) actually malignant, \(6\) actually benign) scored by a logistic regression model \(h_\theta(x)\):
+    \begin{itemize}
+        \item At \(\tau = 0.5\), the confusion matrix counts are \(\mathrm{TP} = 3\), \(\mathrm{FP} = 3\), \(\mathrm{FN} = 1\), and \(\mathrm{TN} = 3\), giving
+              \[
+                  \mathrm{Precision} = \frac{3}{3 + 3} = 0.50 \, ,
+                  \qquad
+                  \mathrm{Recall} = \frac{3}{3 + 1} = 0.75 \, .
+              \]
+              Only \(50\%\) of the flagged patients truly have cancer, while \(75\%\) of actual cancer patients are detected.
+        \item Raising the threshold to \(\tau = 0.7\) yields \(\mathrm{TP} = 2\), \(\mathrm{FP} = 0\), \(\mathrm{FN} = 2\), and \(\mathrm{TN} = 6\), giving
+              \[
+                  \mathrm{Precision} = \frac{2}{2 + 0} = 1.00 \, ,
+                  \qquad
+                  \mathrm{Recall} = \frac{2}{2 + 2} = 0.50 \, .
+              \]
+              Precision rises from \(0.50\) to \(1.00\) (perfect purity among flagged patients), while recall drops from \(0.75\) to \(0.50\). Pushing \(\tau\) further to \(0.9\) accentuates this trend even further. \hfill \(\diamond\)
+    \end{itemize}
+\end{example}
+
+Sweeping \(\tau\) continuously from high values (such as \(\tau = 0.99\), high precision and low recall) down to low values (such as \(\tau = 0.01\), low precision and high recall) traces a \textbf{Precision--Recall curve} in the \((R, P)\) plane, whose exact shape depends on the details of the classifier (figure~\ref{fig:precision_recall_curve}).
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.76\textwidth]{img/3-4-precision_recall_curve.png}
+    \caption{Precision--Recall trade-off curve obtained by varying the classification threshold \(\tau\) from high values (top left: high precision, low recall) to low values (bottom right: low precision, high recall).}
+    \label{fig:precision_recall_curve}
+\end{figure}
+
+\paragraph{Combining Precision and Recall: The \(F_1\) Score.}
+Comparing multiple candidate classifiers (or multiple threshold settings of the same classifier) is inconvenient when performance is reported as two separate numbers \((P, R)\). One therefore seeks a single scalar summary metric that penalizes extreme imbalances between \(P\) and \(R\).
+
+A naive arithmetic average \(\frac{P + R}{2}\) fails badly: as demonstrated in table~\ref{tab:f1_comparison}, a degenerate classifier that predicts \(y = 1\) for almost every example achieves \(R = 1.0\) and \(P = 0.02\), yet attains the highest arithmetic mean (\(0.51\)) among all three candidates. To prevent extreme classifiers from dominating the ranking, one instead combines \(P\) and \(R\) via their \textbf{harmonic mean}.
+
+\begin{definition}[\(F_1\) Score]
+    \label{def:f1_score}
+    Given precision \(P\) and recall \(R\), the \textbf{\(F_1\) score} (or \(F\)-score) is defined as their harmonic mean:
+    \begin{equation}
+        F_1 = 2 \frac{P \cdot R}{P + R} \, .
+        \label{eq:f1_score}
+    \end{equation}
+    The \(F_1\) score ranges from \(0\) (worst) to \(1\) (best): if either \(P = 0\) or \(R = 0\) then \(F_1 = 0\), whereas \(F_1 = 1\) holds if and only if \(P = 1\) and \(R = 1\). Consequently, attaining a high \(F_1\) score requires both precision and recall to be simultaneously high. \hfill \(\diamond\)
+\end{definition}
+
+\begin{table}[htbp]
+    \centering
+    \caption{Comparison of three candidate classifiers (or three threshold choices) using the naive arithmetic mean versus the \(F_1\) score (from \texttt{QML2627\_Lecture4.pdf}, slides 94--97).}
+    \label{tab:f1_comparison}
+    \begin{tabular}{lcccc}
+        \toprule
+        \textbf{Classifier} & \textbf{Precision (\(P\))} & \textbf{Recall (\(R\))} & \textbf{Arithmetic Mean \(\frac{P+R}{2}\)} & \textbf{\(F_1\) Score \(2\frac{PR}{P+R}\)} \\
+        \midrule
+        Algorithm 1         & \(0.50\)                   & \(0.40\)                & \(0.45\)                                   & \(\mathbf{0.444}\) (best)                  \\
+        Algorithm 2         & \(0.70\)                   & \(0.10\)                & \(0.40\)                                   & \(0.175\)                                  \\
+        Algorithm 3         & \(0.02\)                   & \(1.00\)                & \(\mathbf{0.51}\) (misleading)             & \(0.0392\) (worst)                         \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Table~\ref{tab:f1_comparison} confirms that the \(F_1\) score decisively rejects Algorithm~3 (\(F_1 \approx 0.0392\)) and identifies Algorithm~1 (\(F_1 \approx 0.444\)) as the most balanced classifier. In practice, evaluating \(F_1\) across candidate thresholds \(\tau\) on the cross-validation set provides an automatic, principled criterion for choosing the operational classification threshold.
+
+\subsection{The ROC Curve and Threshold Trade-Offs}
+\label{subsec:roc_curve}
+
+In probabilistic classifiers such as logistic regression, predicting a discrete class requires choosing a \textbf{classification threshold} \(\tau \in [0, 1]\) such that \(\hat{y} = 1\) if \(h_\theta(x) \ge \tau\) and \(\hat{y} = 0\) otherwise (section~\ref{subsec:decision_boundaries} fixed the default choice \(\tau = 0.5\)). Varying \(\tau\) systematically alters the counts in table~\ref{tab:confusion_matrix} and therefore changes both \(\mathrm{TPR}\) and \(\mathrm{FPR}\).
+
+\begin{definition}[Receiver Operating Characteristic (ROC) Curve]
+    \label{def:roc_curve}
+    An \textbf{ROC curve} is the parametric graph in the two-dimensional \((\mathrm{FPR}, \mathrm{TPR})\) plane obtained by sweeping the classification threshold \(\tau\) across its entire range from \(1\) down to \(0\). Each point on the curve corresponds to a single value of the classification threshold. \hfill \(\diamond\)
+\end{definition}
+
+The qualitative behavior along the ROC curve follows directly from the monotonicity of thresholding:
+\begin{itemize}
+    \item At the strict threshold limit \(\tau \to 1\), no examples are predicted positive (\(\mathrm{TP} = \mathrm{FP} = 0\)), placing the classifier at the origin \((\mathrm{FPR}, \mathrm{TPR}) = (0, 0)\).
+    \item \textbf{Lowering the classification threshold \(\tau\)} causes more examples to be classified as positive, which simultaneously increases both \(\mathrm{TP}\) and \(\mathrm{FP}\) (and thus monotonically increases both \(\mathrm{TPR}\) and \(\mathrm{FPR}\)).
+    \item At the permissive limit \(\tau \to 0\), all examples are predicted positive (\(\mathrm{FN} = \mathrm{TN} = 0\)), placing the classifier at \((1, 1)\).
+    \item A random uninformative classifier lies along the main diagonal \(\mathrm{TPR} = \mathrm{FPR}\), whereas stronger classifiers bow upward and leftward toward the ideal corner \((0, 1)\).
+\end{itemize}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.78\textwidth]{img/3-4-roc_curve.png}
+    \caption{Receiver Operating Characteristic (ROC) curve plotting True Positive Rate (\(\mathrm{TPR}\)) against False Positive Rate (\(\mathrm{FPR}\)) across classification thresholds.}
+    \label{fig:roc_curve}
+\end{figure}
+
+Evaluating a logistic regression model repeatedly from scratch at many candidate thresholds to trace out the ROC curve is computationally inefficient. In practice, one uses an efficient sorting-based algorithm that ranks predictions once and directly computes the aggregate area beneath the curve.
+
+\subsection{AUC: Definition, Ranking Interpretation and Caveats}
+\label{subsec:auc_metric}
+
+\begin{definition}[Area Under the ROC Curve (AUC)]
+    \label{def:auc}
+    The \textbf{AUC} measures the entire two-dimensional area underneath the ROC curve over the unit square from \((0, 0)\) to \((1, 1)\):
+    \begin{equation}
+        \mathrm{AUC} = \int_{0}^{1} \mathrm{d}(\mathrm{FPR}) \, \mathrm{TPR}(\mathrm{FPR}) \in [0, 1] \, .
+        \label{eq:auc_integral}
+    \end{equation}
+    It provides a single aggregate performance score across all possible classification thresholds:
+    \begin{itemize}
+        \item \(\mathrm{AUC} = 1.0\) for a perfect classifier whose predictions are \(100\%\) correct;
+        \item \(\mathrm{AUC} = 0.5\) for a random classifier tracing the diagonal \(\mathrm{TPR} = \mathrm{FPR}\);
+        \item \(\mathrm{AUC} = 0.0\) for a classifier whose predictions are \(100\%\) wrong (systematically inverting every label).
+    \end{itemize} \hfill \(\diamond\)
+\end{definition}
+
+\paragraph{Probabilistic Ranking Interpretation.}
+An equivalent and highly intuitive interpretation of the AUC is probabilistic: \(\mathrm{AUC}\) equals the probability that the model assigns a higher predicted score to a randomly chosen positive example than to a randomly chosen negative example. Equivalently, if all test examples are sorted from left to right in ascending order of their logistic regression output \(h_\theta(x)\), \(\mathrm{AUC}\) is the probability that a randomly drawn positive example lies to the right of a randomly drawn negative example.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.84\textwidth]{img/3-4-auc_area_and_ranking.png}
+    \caption{Geometric definition of AUC as the shaded area beneath the ROC curve and its ranking interpretation on predictions sorted in ascending order of logistic regression score.}
+    \label{fig:auc_interpretation}
+\end{figure}
+
+\paragraph{Strengths and Operational Caveats.}
+The widespread adoption of AUC rests on two mathematical invariance properties, each of which carries specific practical limitations that must be respected in real-world deployments. Table~\ref{tab:auc_pros_cons} summarizes both sides for rapid exam reference.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Desirable invariance properties of the AUC metric and their corresponding practical caveats (from \texttt{QML2627\_Lecture4.pdf}, slide 104).}
+    \label{tab:auc_pros_cons}
+    \begin{tabular}{p{3.0cm} p{5.4cm} p{5.6cm}}
+        \toprule
+        \textbf{Property}                            & \textbf{Why It Is Desirable (Advantage)}                                                                                                               & \textbf{Caveat / When It Fails (Limitation)}                                                                                                                                                                                                                                                  \\
+        \midrule
+        \textbf{Classification-threshold invariance} & Evaluates overall predictive quality independently of any single threshold choice \(\tau\), providing an aggregate summary across all operating points & Undesirable whenever \(\mathrm{FP}\) and \(\mathrm{FN}\) have sharply asymmetric costs. Example: in email spam detection, minimizing \(\mathrm{FP}\) (blocking legitimate emails) is critical even at the expense of higher \(\mathrm{FN}\); AUC does not optimize a specific operating point \\
+        \textbf{Scale invariance}                    & Measures strictly how accurately predictions are ranked relative to one another, unaffected by monotonic rescalings of the raw scores                  & Undesirable whenever well-calibrated absolute probability outputs \(P(y = 1 \mid x; \theta)\) are required; a model can achieve high AUC while outputting poorly calibrated probabilities                                                                                                     \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\begin{remark}[Choosing Between Threshold-Specific Metrics and AUC]
+    \label{rem:auc_vs_threshold_metrics}
+    Use AUC when comparing the intrinsic ranking power of competing classifiers without committing to a single threshold. When deployment imposes strict asymmetric penalties on false positives versus false negatives (such as spam filtering or medical screening) or demands accurate probability calibration, evaluate threshold-specific confusion-matrix rates (such as \(\mathrm{TPR}\) and \(\mathrm{FPR}\) at the operational threshold) alongside calibration diagnostics rather than relying on AUC alone. \hfill \(\diamond\)
+\end{remark}

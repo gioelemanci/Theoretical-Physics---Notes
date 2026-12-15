@@ -1,0 +1,376 @@
+\chapter{Linear Regression, Cost Functions and Gradient Descent}
+\label{ch:linear_regression_gd}
+
+Having established the taxonomy of machine learning paradigms in chapter~\ref{ch:qml_intro}, we now analyze the first concrete supervised learning model in full mathematical detail: linear regression. Although simple in functional form, linear regression introduces the entire optimization pipeline shared by modern classical and quantum learning models, namely hypothesis parameterization, cost-function design, iterative gradient-based optimization, feature preprocessing, and analytical closed-form benchmarks.
+
+\section{Univariate and Multivariate Linear Regression}
+\label{sec:linear_regression}
+
+Linear regression models a continuous real-valued target variable \(y \in \mathbb{R}\) as an affine function of one or more input features. Starting from the single-feature (univariate) formulation provides geometric clarity before generalizing seamlessly to multiple features (multivariate regression) via linear algebra.
+
+\subsection{Training Set Representation and the Univariate Hypothesis}
+\label{subsec:univariate_lr}
+
+Consider again the supervised regression task of predicting residential housing prices from living area. The available historical records form the \textbf{training set}, a small excerpt of which is given in table~\ref{tab:housing_univariate}.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Excerpt of the univariate housing price training set used to introduce linear regression notation (from \texttt{QML2627\_Lecture2.pdf}, slide 3).}
+    \label{tab:housing_univariate}
+    \begin{tabular}{cc}
+        \toprule
+        \textbf{Size in \(\mathrm{ft}^2\) (\(x\))} & \textbf{Price in \(10^3\,\mathrm{USD}\) (\(y\))} \\
+        \midrule
+        2104                                       & 460                                              \\
+        1416                                       & 232                                              \\
+        1534                                       & 315                                              \\
+        852                                        & 178                                              \\
+        \(\vdots\)                                 & \(\vdots\)                                       \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Following the notation introduced in section~\ref{subsec:ml_notation}, \(m\) denotes the total number of training examples, \(x\) denotes the input variable (feature), \(y\) denotes the output variable (target), \((x, y)\) represents a generic training example, and \(\left(x^{(i)}, y^{(i)}\right)\) identifies the \(i\)-th row of the training table for \(i = 1, \dots, m\) (for instance, \(x^{(1)} = 2104\) and \(y^{(1)} = 460\) in table~\ref{tab:housing_univariate}).
+
+Conceptually, supervised learning operates as a two-stage pipeline: during training, the labeled training set is fed into a \textbf{learning algorithm}, which outputs a trained function \(h\) (historically called the \textbf{hypothesis}); during inference, \(h\) takes a newly observed input feature \(x\) (such as house size) and outputs an estimated target value \(\hat{y} = h(x)\) (the predicted price).
+
+In \textbf{univariate linear regression}, the learning algorithm maps the training set to a linear \textbf{hypothesis function} \(h_\theta: \mathbb{R} \to \mathbb{R}\) of a single input variable \(x\):
+\begin{equation}
+    h_\theta(x) = \theta_0 + \theta_1 x \, ,
+    \label{eq:univariate_hypothesis}
+\end{equation}
+where \(\theta_0, \theta_1 \in \mathbb{R}\) are the adjustable \textbf{parameters} (also called weights) of the model, representing respectively the vertical intercept and the slope of a straight line in the \((x, y)\) plane. Restricting the hypothesis to a linear function is not meant to suggest that real-world data are always linear; rather, the linear model serves as the simplest analytical building block from which more expressive, non-linear learning algorithms are constructed.
+
+\begin{remark}[Data Space vs. Parameter Space]
+    \label{rem:data_vs_param_space}
+    A central conceptual distinction underlies all parametric learning:
+    \begin{itemize}
+        \item For fixed parameters \((\theta_0, \theta_1)\), the hypothesis \(h_\theta(x)\) is a function of the input \(x\). Each pair \((\theta_0, \theta_1)\) corresponds to a distinct straight line (a candidate fit) in the two-dimensional \((x, y)\) data plane.
+        \item Conversely, the cost function \(J(\theta_0, \theta_1)\) introduced in section~\ref{sec:cost_gradient_descent} is a function of the parameters \((\theta_0, \theta_1)\) for a fixed training dataset. Each choice of \((\theta_0, \theta_1)\) therefore maps to a single point on the cost surface in parameter space.
+    \end{itemize}
+    Confusing the roles of \(x\) and \(\theta\) is a common source of error when computing gradients during training. \hfill \(\diamond\)
+\end{remark}
+
+\subsection{Extension to Multiple Features and Vectorized Notation}
+\label{subsec:multivariate_lr}
+
+Realistic prediction tasks rarely depend on a single attribute. In the housing problem, for example, sale price depends jointly on living area (\(x_1\)), number of bedrooms (\(x_2\)), number of floors (\(x_3\)), and age of the property (\(x_4\)). Passing from \(n = 1\) feature to \(n > 1\) features yields \textbf{multivariate linear regression}.
+
+For a dataset with \(m\) examples and \(n\) features, \(x^{(i)} \in \mathbb{R}^n\) denotes the feature vector of the \(i\)-th training example, and \(x_j^{(i)} \in \mathbb{R}\) denotes the value of the \(j\)-th feature in the \(i\)-th example (\(j = 1, \dots, n\)). The multivariate linear hypothesis takes the affine form
+\begin{equation}
+    h_\theta(x) = \theta_0 + \theta_1 x_1 + \theta_2 x_2 + \dots + \theta_n x_n \, ,
+    \label{eq:multivariate_hypothesis_expanded}
+\end{equation}
+which depends on \(n + 1\) real parameters \(\theta_0, \theta_1, \dots, \theta_n\).
+
+To express \eqref{eq:multivariate_hypothesis_expanded} compactly in matrix-vector notation, we introduce a dummy \textbf{zero feature} defined identically as
+\begin{equation}
+    x_0^{(i)} = 1 \qquad \text{for all } i = 1, \dots, m \, .
+    \label{eq:dummy_zero_feature}
+\end{equation}
+Suppressing the example index \((i)\) for clarity, both the augmented feature vector \(x\) and the parameter vector \(\theta\) become \((n + 1)\)-dimensional column vectors in \(\mathbb{R}^{n+1}\):
+\[
+    x = \begin{bmatrix} x_0 \\ x_1 \\ \vdots \\ x_n \end{bmatrix} \in \mathbb{R}^{n+1} \, ,
+    \qquad
+    \theta = \begin{bmatrix} \theta_0 \\ \theta_1 \\ \vdots \\ \theta_n \end{bmatrix} \in \mathbb{R}^{n+1} \, .
+\]
+With this convention, the multivariate hypothesis \eqref{eq:multivariate_hypothesis_expanded} reduces to a single inner product:
+\begin{equation}
+    h_\theta(x) = \sum_{j=0}^{n} \theta_j x_j = \theta^T x \, .
+    \label{eq:vectorized_hypothesis}
+\end{equation}
+Table~\ref{tab:uni_vs_multi_lr} summarizes the transition from the univariate to the multivariate formulation.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Structural comparison between univariate and multivariate linear regression.}
+    \label{tab:uni_vs_multi_lr}
+    \begin{tabular}{p{3.4cm} p{5.2cm} p{5.6cm}}
+        \toprule
+        \textbf{Quantity}              & \textbf{Univariate (\(n = 1\))}           & \textbf{Multivariate (\(n \ge 1\))}                                       \\
+        \midrule
+        Input representation           & Scalar \(x^{(i)} \in \mathbb{R}\)         & Augmented vector \(x^{(i)} \in \mathbb{R}^{n+1}\) with \(x_0^{(i)} = 1\)  \\
+        Parameter vector               & \((\theta_0, \theta_1) \in \mathbb{R}^2\) & \(\theta = (\theta_0, \theta_1, \dots, \theta_n)^T \in \mathbb{R}^{n+1}\) \\
+        Hypothesis \(h_\theta(x)\)     & \(\theta_0 + \theta_1 x\)                 & \(\theta_0 x_0 + \theta_1 x_1 + \dots + \theta_n x_n = \theta^T x\)       \\
+        Geometric object in data space & Straight line in \(\mathbb{R}^2\)         & Hyperplane in \(\mathbb{R}^{n+1}\)                                        \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\section{Squared-Error Cost Function and Gradient Descent}
+\label{sec:cost_gradient_descent}
+
+Choosing optimal parameters \(\theta\) requires a quantitative criterion measuring how well the predictions \(h_\theta\left(x^{(i)}\right)\) agree with the ground-truth targets \(y^{(i)}\) across the entire training set.
+
+\subsection{The Squared-Error Cost Function and Geometric Intuition}
+\label{subsec:cost_function}
+
+\begin{definition}[Squared-Error Cost Function]
+    \label{def:mse_cost}
+    Given a training set \(\left\{\left(x^{(i)}, y^{(i)}\right)\right\}_{i=1}^m\) and a linear hypothesis \(h_\theta(x) = \theta^T x\), the \textbf{squared-error cost function} \(J: \mathbb{R}^{n+1} \to [0, \infty)\) is defined as
+    \begin{equation}
+        J(\theta) = \frac{1}{2m} \sum_{i=1}^{m} \left( h_\theta\left(x^{(i)}\right) - y^{(i)} \right)^2 \, .
+        \label{eq:mse_cost_general}
+    \end{equation}
+    In the univariate case (\(n = 1\)), this reads explicitly
+    \begin{equation}
+        J(\theta_0, \theta_1) = \frac{1}{2m} \sum_{i=1}^{m} \left( \theta_0 + \theta_1 x^{(i)} - y^{(i)} \right)^2 \, .
+        \label{eq:mse_cost_univariate}
+    \end{equation}
+    Training the linear regression model consists of solving the unconstrained optimization problem
+    \begin{equation}
+        \operatorname*{minimize}_{\theta \in \mathbb{R}^{n+1}} \, J(\theta) \, .
+        \label{eq:lr_optimization_goal}
+    \end{equation} \hfill \(\diamond\)
+\end{definition}
+
+Two features of definition~\ref{def:mse_cost} merit attention. First, averaging over \(m\) normalizes the objective so that its magnitude does not grow artificially with the dataset size; the additional factor of \(\frac{1}{2}\) does not change the location of the minimizer \(\theta^*\), and is introduced purely for algebraic convenience because it cancels the factor of \(2\) produced when differentiating the squared residuals. Second, while alternative regression loss functions exist (such as absolute-error or Huber losses), the squared-error objective is the standard choice for regression because it is smooth everywhere, penalizes large deviations strongly, and produces a strictly convex quadratic landscape for linear models.
+
+To build geometric intuition for \eqref{eq:mse_cost_univariate}, it is instructive to first restrict to the \textbf{simplified hypothesis} obtained by fixing the intercept \(\theta_0 = 0\):
+\[
+    h_\theta(x) = \theta_1 x \, , \qquad J(\theta_1) = \frac{1}{2m} \sum_{i=1}^{m} \left( \theta_1 x^{(i)} - y^{(i)} \right)^2 \, .
+\]
+Because the hypothesis line is forced to pass through the origin, \(J(\theta_1)\) is a one-dimensional upward-opening parabola in \(\theta_1\).
+
+\begin{example}[One-Parameter Cost Parabola]
+    \label{ex:simplified_parabola}
+    Consider three collinear training points \(\{(1,1), (2,2), (3,3)\}\) (\(m = 3\)) under the simplified hypothesis \(h_\theta(x) = \theta_1 x\). Evaluating the cost function directly gives
+    \[
+        J(\theta_1) = \frac{1}{6} \left[ (\theta_1 - 1)^2 + (2\theta_1 - 2)^2 + (3\theta_1 - 3)^2 \right] = \frac{14}{6} (\theta_1 - 1)^2 = \frac{7}{3} (\theta_1 - 1)^2 \, .
+    \]
+    For \(\theta_1 = 1\), the hypothesis passes through all three data points and attains the exact minimum \(J(1) = 0\). For \(\theta_1 = 0.5\), the line underpredicts the targets with cost \(J(0.5) = \frac{7}{12} \approx 0.583\); for \(\theta_1 = 0\), the horizontal line yields \(J(0) = \frac{7}{3} \approx 2.333\). Plotting \(J(\theta_1)\) against \(\theta_1\) traces a symmetric convex parabola whose unique vertex identifies the optimal slope \(\theta_1^* = 1\). \hfill \(\diamond\)
+\end{example}
+
+% TODO: Verify whether the specific numerical example or additional intermediate intuition sketches in QML2627_Lecture2.pdf (slides 14--35) include extra details beyond the simplified parabola and 2D contour plots.
+
+Restoring the intercept parameter \(\theta_0\) lifts the cost function from a one-dimensional parabola to a two-dimensional quadratic surface \(J(\theta_0, \theta_1)\) with a characteristic \textbf{bowl shape}. Since three-dimensional surfaces can be awkward to inspect directly, it is standard practice to visualize \(J(\theta_0, \theta_1)\) through its two-dimensional \textbf{contour plots}: closed curves in the \((\theta_0, \theta_1)\) plane along which \(J(\theta_0, \theta_1)\) takes a constant value. For linear regression, these level sets are concentric ellipses whose common center marks the unique global minimum \(\left(\theta_0^*, \theta_1^*\right)\), as depicted in figures~\ref{fig:cost_surface_convexity} and~\ref{fig:gd_in_action_contours}.
+
+In particular, any point along the horizontal axis \(\theta_1 = 0\) of the contour plane corresponds to a flat, constant hypothesis \(h_\theta(x) = \theta_0\) in data space, whereas moving inward toward the center of the ellipses simultaneously adjusts intercept and slope until the line tracks the linear trend of the training data.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.88\textwidth]{img/3-2-convex_vs_nonconvex_surface.png}
+    \caption{Contrast between a generic non-convex cost surface exhibiting multiple local minima (left, where different initializations converge to different valleys) and the convex bowl-shaped quadratic cost surface \(J(\theta_0, \theta_1)\) guaranteed for linear regression (right), which admits a single global minimum.}
+    \label{fig:cost_surface_convexity}
+\end{figure}
+
+\subsection{The Gradient Descent Algorithm}
+\label{subsec:gradient_descent}
+
+\textbf{Gradient Descent (GD)} is a general first-order iterative optimization algorithm capable of minimizing any differentiable cost function \(J(\theta_0, \theta_1, \dots, \theta_n)\), well beyond linear regression. The protocol proceeds as follows:
+\begin{enumerate}
+    \item Initialize the parameter vector \(\theta = (\theta_0, \theta_1, \dots, \theta_n)^T\) with an initial guess (for example, \(\theta = 0\) or small random values).
+    \item Iteratively update all parameters simultaneously in the direction of steepest local decrease of \(J(\theta)\) until convergence:
+          \begin{equation}
+              \theta_j := \theta_j - \alpha \frac{\partial}{\partial \theta_j} J(\theta_0, \theta_1, \dots, \theta_n) \qquad \text{for } j = 0, 1, \dots, n \, .
+              \label{eq:gd_general_update}
+          \end{equation}
+\end{enumerate}
+Here \(:=\) denotes the algorithmic assignment operator (overwriting the old parameter value with the updated value), and \(\alpha > 0\) is a user-chosen positive hyperparameter called the \textbf{learning rate}, which controls the size of each descent step.
+
+\paragraph{Direction of the Update.}
+Intuitively, for two parameters \((\theta_0, \theta_1)\), one can picture standing at an initial point on a three-dimensional hilly landscape representing \(J(\theta_0, \theta_1)\), looking around \(360^\circ\) to identify the direction of steepest local descent, taking a small step downhill, and repeating until reaching the bottom of a valley (a local minimum). Although visualization is limited to two parameters, the exact same geometric logic generalizes directly to \(n + 1\) parameters. Geometrically, \(\frac{\partial J}{\partial \theta_j}\) measures the slope of the tangent to \(J\) along the \(j\)-th coordinate axis. Whenever the partial derivative is positive (\(\frac{\partial J}{\partial \theta_j} > 0\)), moving rightward would increase \(J\), and the minus sign in \eqref{eq:gd_general_update} decreases \(\theta_j\) toward the valley floor. Conversely, whenever the partial derivative is negative (\(\frac{\partial J}{\partial \theta_j} < 0\)), subtracting a negative quantity increases \(\theta_j\), again moving downhill toward the minimum. Across all coordinates jointly, the negative gradient \(-\nabla_\theta J(\theta)\) points along the direction of steepest descent.
+
+\paragraph{Mandatory Simultaneous Update.}
+A critical implementation rule of gradient descent is that all parameters \(\theta_0, \theta_1, \dots, \theta_n\) must be updated \textbf{simultaneously} at every iteration. In the two-parameter case, all partial derivatives are evaluated using the current values \((\theta_0, \theta_1)\) before any parameter is overwritten:
+\[
+    \begin{aligned}
+        \text{temp}_0 & := \theta_0 - \alpha \frac{\partial}{\partial \theta_0} J(\theta_0, \theta_1) \, , \\
+        \text{temp}_1 & := \theta_1 - \alpha \frac{\partial}{\partial \theta_1} J(\theta_0, \theta_1) \, , \\
+        \theta_0      & := \text{temp}_0 \, , \qquad \theta_1 := \text{temp}_1 \, .
+    \end{aligned}
+\]
+Updating \(\theta_0\) in place and subsequently using the newly modified \(\theta_0\) to compute \(\frac{\partial J}{\partial \theta_1}\) within the same iteration evaluates the gradient at a mixed point and yields an incorrect implementation of gradient descent.
+
+% TODO: Verify whether QML2627_Lecture2.pdf (slides 36--50) contains a specific handwritten diagram of simultaneous vs. non-simultaneous updates or 1D tangent-slope steps worth citing as an additional figure.
+
+\subsection{Convexity, Local Optima, and Automatic Step Decay}
+\label{subsec:convexity_convergence}
+
+Understanding when and how \eqref{eq:gd_general_update} converges hinges on two fundamental properties of gradient descent:
+
+\begin{enumerate}
+    \item \textbf{Convergence with a fixed learning rate \(\alpha\):} It is not necessary to manually decrease \(\alpha\) over time for gradient descent to settle at a minimum. As \(\theta\) approaches a local minimum, the cost surface flattens and the magnitude of the partial derivative \(\left|\frac{\partial J}{\partial \theta_j}\right|\) approaches zero. Because the update increment \(-\alpha \frac{\partial J}{\partial \theta_j}\) is proportional to the local slope, gradient descent automatically takes progressively smaller steps as it nears the optimum. Exactly at a stationary point where \(\nabla_\theta J(\theta^*) = 0\), the update vanishes and \(\theta\) remains fixed at \(\theta^*\).
+    \item \textbf{Local vs. global optima:} On a generic non-convex cost surface (such as the multi-valley landscape on the left of figure~\ref{fig:cost_surface_convexity}, which arises in non-linear models like neural networks), gradient descent is sensitive to initialization: starting from slightly different initial parameters can lead the trajectory into distinct local minima. By contrast, the squared-error cost function \eqref{eq:mse_cost_general} of linear regression is always a \textbf{convex quadratic function}. A convex function possesses no spurious local minima distinct from the global minimum; consequently, provided the learning rate \(\alpha\) is not chosen too large, gradient descent for linear regression is mathematically guaranteed to converge to the unique global optimum from any starting point.
+\end{enumerate}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.88\textwidth]{img/3-2-gd_in_action_contours.png}
+    \caption{Gradient descent in action on the univariate housing dataset: hypothesis line \(h_\theta(x)\) in data space (left) paired with the descent trajectory across elliptical contours of \(J(\theta_0, \theta_1)\) in parameter space (right) converging toward the center of the ellipses.}
+    \label{fig:gd_in_action_contours}
+\end{figure}
+
+\subsection{Batch Gradient Descent for Linear Regression}
+\label{subsec:batch_gd}
+
+We now compute the explicit partial derivatives of the squared-error cost function \eqref{eq:mse_cost_general}. Applying the chain rule to \(h_\theta\left(x^{(i)}\right) = \sum_{k=0}^{n} \theta_k x_k^{(i)}\), where \(\frac{\partial h_\theta\left(x^{(i)}\right)}{\partial \theta_j} = x_j^{(i)}\), gives
+\begin{equation}
+    \begin{aligned}
+        \frac{\partial}{\partial \theta_j} J(\theta)
+         & = \frac{\partial}{\partial \theta_j} \left[ \frac{1}{2m} \sum_{i=1}^{m} \left( h_\theta\left(x^{(i)}\right) - y^{(i)} \right)^2 \right]                                             \\
+         & = \frac{1}{2m} \sum_{i=1}^{m} 2 \left( h_\theta\left(x^{(i)}\right) - y^{(i)} \right) \frac{\partial}{\partial \theta_j} \left( \sum_{k=0}^{n} \theta_k x_k^{(i)} - y^{(i)} \right) \\
+         & = \frac{1}{m} \sum_{i=1}^{m} \left( h_\theta\left(x^{(i)}\right) - y^{(i)} \right) x_j^{(i)} \, .
+    \end{aligned}
+    \label{eq:mse_partial_derivative}
+\end{equation}
+
+Substituting \eqref{eq:mse_partial_derivative} into \eqref{eq:gd_general_update} yields the explicit gradient descent update equations for both the univariate and multivariate cases:
+\begin{itemize}
+    \item \textbf{Univariate case (\(n = 1\)):} recalling that \(x_0^{(i)} = 1\) and \(x_1^{(i)} = x^{(i)}\), we repeat simultaneously until convergence:
+          \begin{equation}
+              \begin{aligned}
+                  \theta_0 & := \theta_0 - \alpha \frac{1}{m} \sum_{i=1}^{m} \left( h_\theta\left(x^{(i)}\right) - y^{(i)} \right) \, ,         \\
+                  \theta_1 & := \theta_1 - \alpha \frac{1}{m} \sum_{i=1}^{m} \left( h_\theta\left(x^{(i)}\right) - y^{(i)} \right) x^{(i)} \, .
+              \end{aligned}
+              \label{eq:batch_gd_univariate}
+          \end{equation}
+    \item \textbf{Multivariate case (\(n \ge 1\)):} using the dummy feature \(x_0^{(i)} = 1\), all \(n + 1\) updates collapse into a single unified rule applied simultaneously for \(j = 0, 1, \dots, n\):
+          \begin{equation}
+              \theta_j := \theta_j - \alpha \frac{1}{m} \sum_{i=1}^{m} \left( h_\theta\left(x^{(i)}\right) - y^{(i)} \right) x_j^{(i)} \, .
+              \label{eq:batch_gd_multivariate}
+          \end{equation}
+\end{itemize}
+
+Because every single parameter update in \eqref{eq:batch_gd_univariate} and \eqref{eq:batch_gd_multivariate} evaluates the sum over all \(i = 1, \dots, m\) training examples, this procedure is specifically termed \textbf{Batch Gradient Descent}. Each iteration inspects the entire training batch before taking one step downhill. When \(m\) is very large, evaluating the full sum at every step becomes computationally expensive, motivating subset-based variants (such as mini-batch and stochastic gradient descent) that estimate the gradient from smaller subsets of the training set.
+
+\section{Feature Scaling, Learning Rate, and the Normal Equation}
+\label{sec:scaling_normal_equation}
+
+While batch gradient descent is guaranteed to converge to the global minimum of linear regression in principle, its practical speed and stability depend strongly on feature conditioning and learning-rate selection. Furthermore, for linear regression specifically, an exact analytical alternative exists: the normal equation.
+
+\subsection{Feature Scaling and Mean Normalization}
+\label{subsec:feature_scaling}
+
+In multivariate datasets, input features often span wildly different orders of magnitude. In the housing problem, living area \(x_1\) lies in the range \(300\text{--}2000\,\mathrm{ft}^2\), whereas the number of bedrooms \(x_2\) lies in the range \(1\text{--}5\). When features have disparate scales, the resulting level sets of \(J(\theta)\) form severely skewed, narrow ellipses in parameter space. Because the gradient is always perpendicular to the contour lines, gradient descent oscillates back and forth across the steep narrow walls of the ellipse rather than progressing directly along the valley toward the minimum, requiring a large number of iterations to converge.
+
+\textbf{Feature scaling} eliminates this geometric ill-conditioning by rescaling all input features so that they lie on comparable numerical ranges, typically within approximately \([-1, 1]\) (broadly acceptable ranges such as \([-3, 3]\) or \([-1/3, 1/3]\) work well in practice, whereas ranges like \([-100, 100]\) or \([-10^{-4}, 10^{-4}]\) remain poorly conditioned). In combination with \textbf{mean normalization}, which shifts each feature to have approximately zero mean, every non-constant feature \(x_j\) (\(j = 1, \dots, n\); never applied to the dummy feature \(x_0 = 1\)) is transformed via
+\begin{equation}
+    x_j \leftarrow \frac{x_j - \mu_j}{s_j} \, ,
+    \label{eq:feature_scaling_norm}
+\end{equation}
+where \(\mu_j = \frac{1}{m} \sum_{i=1}^m x_j^{(i)}\) is the sample mean of feature \(j\) across the training set, and \(s_j\) is a measure of its spread, taken either as the range \(\max_i x_j^{(i)} - \min_i x_j^{(i)}\) or as the sample standard deviation \(\sigma_j\). Under \eqref{eq:feature_scaling_norm}, the elliptical contours of \(J(\theta)\) become nearly circular, enabling gradient descent to take direct, nearly radial steps toward the global minimum.
+
+% TODO: Verify whether QML2627_Lecture2.pdf contains dedicated slides on feature scaling, mean normalization, or polynomial feature engineering (e.g., between slides 72--80 or 94) whose exact diagrams or numerical examples should be cited.
+
+\subsection{Selecting and Diagnosing the Learning Rate}
+\label{subsec:learning_rate}
+
+The learning rate \(\alpha\) governs the convergence regime of gradient descent:
+\begin{itemize}
+    \item \textbf{If \(\alpha\) is too small:} each step along the negative gradient is tiny, causing \(J(\theta)\) to decrease very slowly and requiring an excessive number of iterations to reach the minimum.
+    \item \textbf{If \(\alpha\) is too large:} the update overshoots the minimum across the valley floor; \(J(\theta)\) may fail to decrease on every iteration, oscillate back and forth with growing amplitude, or diverge altogether.
+\end{itemize}
+
+To verify that gradient descent is operating properly and to tune \(\alpha\), one monitors the cost function \(J(\theta)\) as a function of the iteration number. For a properly chosen \(\alpha\), \(J(\theta)\) must decrease monotonically after every iteration and eventually flatten out into a plateau, signaling convergence (alternatively, an automatic convergence test stops training once \(J(\theta)\) decreases by less than a small threshold such as \(10^{-3}\) in one iteration). In practice, because the optimal \(\alpha\) is not known a priori, one runs gradient descent over a small sequence of candidate values (commonly spaced by factors of roughly three, such as \(\alpha \in \{0.001, 0.003, 0.01, 0.03, 0.1, 0.3, 1\}\)) and selects the largest rate that produces clean, monotonic decay of \(J(\theta)\).
+
+\subsection{The Normal Equation: Analytical Closed-Form Solution}
+\label{subsec:normal_equation}
+
+Rather than approaching the minimum of \(J(\theta)\) iteratively through gradient descent, linear regression admits an exact \textbf{analytical solution} obtained in one step by setting all partial derivatives of \(J(\theta)\) simultaneously to zero: \(\frac{\partial J(\theta)}{\partial \theta_j} = 0\) for all \(j = 0, 1, \dots, n\). This closed-form method is known as the \textbf{normal equation}.
+
+\paragraph{Design Matrix Formulation.}
+To express the entire training set in compact matrix form, we stack the transposed augmented feature vectors \(\left(x^{(i)}\right)^T \in \mathbb{R}^{1 \times (n+1)}\) as the rows of the \textbf{design matrix} \(X \in \mathbb{R}^{m \times (n+1)}\) and collect all target values into the column vector \(y \in \mathbb{R}^m\):
+\begin{equation}
+    X = \begin{bmatrix}
+        \left(x^{(1)}\right)^T \\
+        \left(x^{(2)}\right)^T \\
+        \vdots                 \\
+        \left(x^{(m)}\right)^T
+    \end{bmatrix}
+    = \begin{bmatrix}
+        1      & x_1^{(1)} & \dots  & x_n^{(1)} \\
+        1      & x_1^{(2)} & \dots  & x_n^{(2)} \\
+        \vdots & \vdots    & \ddots & \vdots    \\
+        1      & x_1^{(m)} & \dots  & x_n^{(m)}
+    \end{bmatrix} \in \mathbb{R}^{m \times (n+1)} \, ,
+    \qquad
+    y = \begin{bmatrix}
+        y^{(1)} \\
+        y^{(2)} \\
+        \vdots  \\
+        y^{(m)}
+    \end{bmatrix} \in \mathbb{R}^m \, .
+    \label{eq:design_matrix_def}
+\end{equation}
+
+\begin{example}[Design Matrix for the Multivariate Housing Dataset]
+    \label{ex:design_matrix_housing}
+    For the \(m = 4\) training examples with \(n = 4\) features (living area \(x_1\), bedrooms \(x_2\), floors \(x_3\), and age \(x_4\)) presented in \texttt{QML2627\_Lecture2.pdf} (slide 88), prepending the dummy column \(x_0 = 1\) produces the \(4 \times 5\) design matrix \(X\) and the \(4\)-dimensional target vector \(y\):
+    \[
+        X = \begin{bmatrix}
+            1 & 2104 & 5 & 1 & 45 \\
+            1 & 1416 & 3 & 2 & 40 \\
+            1 & 1534 & 3 & 2 & 30 \\
+            1 & 852  & 2 & 1 & 36
+        \end{bmatrix} \, ,
+        \qquad
+        y = \begin{bmatrix}
+            460 \\ 232 \\ 315 \\ 178
+        \end{bmatrix} \, .
+    \]
+    The vector of predicted prices across all four houses is then computed in a single matrix-vector product \(X\theta \in \mathbb{R}^4\). \hfill \(\diamond\)
+\end{example}
+
+\paragraph{Matrix Derivation of the Normal Equation.}
+In terms of the design matrix \(X\) and target vector \(y\), the residual vector is \(X\theta - y \in \mathbb{R}^m\), and the squared-error cost function \eqref{eq:mse_cost_general} takes the quadratic matrix form
+\begin{equation}
+    \begin{aligned}
+        J(\theta) & = \frac{1}{2m} \| X\theta - y \|^2 = \frac{1}{2m} (X\theta - y)^T (X\theta - y)   \\
+                  & = \frac{1}{2m} \left( \theta^T X^T X \theta - 2 y^T X \theta + y^T y \right) \, ,
+    \end{aligned}
+    \label{eq:mse_matrix_form}
+\end{equation}
+where we used the symmetry of the scalar \(\theta^T X^T y = (y^T X \theta)^T = y^T X \theta\). Taking the gradient with respect to \(\theta\) (using the standard matrix-calculus identities \(\nabla_\theta (a^T \theta) = a\) and \(\nabla_\theta (\theta^T A \theta) = 2 A \theta\) for symmetric \(A = X^T X\)) gives
+\begin{equation}
+    \nabla_\theta J(\theta) = \frac{1}{m} \left( X^T X \theta - X^T y \right) = \frac{1}{m} X^T (X\theta - y) \, .
+    \label{eq:mse_matrix_gradient}
+\end{equation}
+Notice that substituting \eqref{eq:mse_matrix_gradient} into \eqref{eq:gd_general_update} immediately yields the fully vectorized batch gradient descent rule \(\theta := \theta - \frac{\alpha}{m} X^T (X\theta - y)\).
+
+Setting \(\nabla_\theta J(\theta) = 0\) yields the linear system \(X^T X \theta = X^T y\). Whenever the symmetric \((n + 1) \times (n + 1)\) matrix \(X^T X\) is invertible, left-multiplying by \(\left(X^T X\right)^{-1}\) produces the \textbf{normal equation}:
+\begin{equation}
+    \theta^* = \left( X^T X \right)^{-1} X^T y \, .
+    \label{eq:normal_equation}
+\end{equation}
+
+% TODO: Verify exact handwritten derivation steps and any non-invertibility / singular-matrix remarks on slides 89--93 of QML2627_Lecture2.pdf, which are stored as image-only pages in the PDF.
+
+\begin{remark}[Non-Invertibility of \(X^T X\)]
+    \label{rem:normal_eq_noninvertible}
+    The normal equation \eqref{eq:normal_equation} requires \(X^T X\) to be non-singular. In practice, \(X^T X\) fails to be invertible (or becomes numerically singular) in two canonical situations:
+    \begin{enumerate}
+        \item \textbf{Redundant (linearly dependent) features:} for example, including both living area in \(\mathrm{ft}^2\) (\(x_1\)) and living area in \(\mathrm{m}^2\) (\(x_2 = c\,x_1\)), which makes columns of \(X\) linearly dependent.
+        \item \textbf{Too many features relative to training examples (\(m \le n\)):} when the number of parameters exceeds the number of observations, the system is underdetermined and \(X^T X\) is rank-deficient.
+    \end{enumerate}
+    These issues are resolved by deleting redundant features, applying regularization (introduced in chapter~\ref{ch:classification_regularization}), or replacing the ordinary matrix inverse \(\left(X^T X\right)^{-1}\) with the Moore--Penrose pseudoinverse \(\left(X^T X\right)^+\). \hfill \(\diamond\)
+\end{remark}
+
+\subsection{Gradient Descent vs. Normal Equation: Exam Comparison}
+\label{subsec:gd_vs_normal_eq}
+
+Choosing between gradient descent and the normal equation in practical linear regression depends on dataset dimensionality, preprocessing requirements, and model extensibility. Table~\ref{tab:gd_vs_normal_eq} consolidates all operational and computational trade-offs from the lecture.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Comprehensive comparison between Batch Gradient Descent and the Normal Equation for linear regression (adapted from \texttt{QML2627\_Lecture2.pdf}, slide 95).}
+    \label{tab:gd_vs_normal_eq}
+    \begin{tabular}{p{3.0cm} p{5.5cm} p{5.5cm}}
+        \toprule
+        \textbf{Criterion}        & \textbf{Gradient Descent (GD)}                                                                                                                                            & \textbf{Normal Equation}                                                                                                        \\
+        \midrule
+        Solution nature           & Iterative numerical optimization                                                                                                                                          & Analytical closed-form one-step solution                                                                                        \\
+        Learning rate \(\alpha\)  & Must be chosen and tuned (often requires multiple trial runs)                                                                                                             & Not required                                                                                                                    \\
+        Iterations                & Requires many iterations to converge                                                                                                                                      & No iterations needed                                                                                                            \\
+        Feature scaling           & Essential for fast, well-conditioned convergence                                                                                                                          & Irrelevant (solution is invariant under invertible linear feature rescaling)                                                    \\
+        Computational scaling     & Scales well to very large feature counts \(n\) (even millions); lecture estimate \(\mathcal{O}(k n^2)\) (general batch cost \(\mathcal{O}(k m n)\) over \(k\) iterations) & Slow for large \(n\); computing \(\left(X^T X\right)^{-1}\) for an \((n+1) \times (n+1)\) matrix scales as \(\mathcal{O}(n^3)\) \\
+        Empirical regime of \(n\) & Preferred for large feature spaces (\(n \gtrsim 10^4\))                                                                                                                   & Convenient and fast for small to moderate feature counts (\(n \lesssim 10^4\))                                                  \\
+        Algorithmic generality    & Extends directly to non-linear models without closed-form solutions (e.g., logistic regression, neural networks, VQAs)                                                    & Specific to linear regression (and regularized quadratic losses); does not apply directly to logistic regression                \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\begin{remark}[Practical Rule of Thumb]
+    \label{rem:gd_vs_ne_threshold}
+    For linear regression problems with up to roughly \(n \sim 10^4\) features, the normal equation \eqref{eq:normal_equation} provides an exact, hyperparameter-free solution without feature scaling. Beyond \(n \sim 10^4\), the \(\mathcal{O}(n^3)\) cost of matrix inversion becomes prohibitive, making gradient descent the method of choice. Crucially, once we move to classification and non-linear architectures in chapters~\ref{ch:classification_regularization} and~\ref{ch:qml_models}, closed-form normal equations cease to exist and gradient-based optimization becomes indispensable. \hfill \(\diamond\)
+\end{remark}

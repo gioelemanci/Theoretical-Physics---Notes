@@ -1,0 +1,213 @@
+\part{Quantum Machine Learning}
+\label{part:qml}
+
+\chapter{Introduction to Machine Learning and QML Taxonomy}
+\label{ch:qml_intro}
+
+Quantum Machine Learning (QML) lies at the intersection of quantum information science and statistical machine learning. Before introducing quantum data encodings, parameterized quantum circuits, and quantum kernel methods, it is necessary to establish a rigorous classical baseline: what it means for a computational system to learn from data, how learning tasks are categorized, and what mathematical notation governs datasets, hypothesis spaces, and objective functions. This chapter synthesizes the foundational concepts introduced in the opening lectures of the module, setting the conceptual framework and vocabulary required throughout Part~\ref{part:qml}.
+
+\section{Intersection of Quantum Computing and Machine Learning}
+\label{sec:qml_intersection}
+
+At a structural level, QML combines two distinct paradigms: quantum information processing, which exploits superposition, entanglement, and unitary evolution in exponentially large Hilbert spaces, and machine learning (ML), which infers predictive or descriptive models directly from empirical data. Because physics curricula emphasize analytical modeling from first principles rather than statistical data science, building a common terminological foundation is essential before examining how quantum processors can accelerate or enrich learning pipelines.
+
+\subsection{Artificial Intelligence, Machine Learning, and Deep Learning}
+\label{subsec:ai_ml_dl}
+
+Within computer science and data analysis, three nested concepts are frequently encountered and must be carefully distinguished:
+\begin{itemize}
+    \item \textbf{Artificial Intelligence (AI):} the broad discipline concerned with designing automated systems capable of performing tasks that typically require human cognitive abilities, such as reasoning, planning, perception, and decision-making.
+    \item \textbf{Machine Learning (ML):} a core subfield of AI that equips software systems with the ability to learn patterns and improve their task performance automatically from empirical experience (data), without relying on hard-coded, task-specific rules.
+    \item \textbf{Deep Learning (DL):} a specialized family of ML methods based on multi-layered artificial neural networks capable of learning hierarchical representations directly from raw, high-dimensional inputs.
+\end{itemize}
+
+This nested hierarchy (\(\mathrm{DL} \subset \mathrm{ML} \subset \mathrm{AI}\), where Deep Learning specifically builds on multi-layered \textbf{Neural Networks (NN)}) also mirrors the historical progression of the field: early symbolic AI emerged in the 1950s--1970s, statistical ML flourished from the 1980s through the 2000s (for instance, in automated spam filtering), and DL breakthroughs drove the modern AI surge from the 2010s onward.
+
+\subsection{Operational Definitions of Machine Learning}
+\label{subsec:ml_definitions}
+
+Although practitioners formulate the scope of machine learning in slightly different ways depending on the application domain, two classical definitions provide the standard conceptual anchor for the field.
+
+\begin{definition}[Samuel and Mitchell Formulations of Machine Learning]
+    \label{def:ml_samuel_mitchell}
+    In the descriptive formulation of Arthur Samuel (1959), machine learning is the field of study that gives computers the ability to learn without being explicitly programmed. In the operational formulation of Tom Mitchell (1997), a computer program is said to learn from \textbf{experience} \(E\) with respect to some class of \textbf{tasks} \(T\) and \textbf{performance measure} \(P\), if its performance at tasks in \(T\), as measured by \(P\), improves with experience \(E\). \hfill \(\diamond\)
+\end{definition}
+
+Combining these perspectives with statistical modeling yields a working synthesis: ML relies on an underlying structural hypothesis about a mathematical model and iteratively refines that model by fitting increasing amounts of empirical data over time.
+
+\begin{example}[Checkers-Playing Program]
+    \label{ex:mitchell_checkers}
+    Following Mitchell's triple \((T, E, P)\) from definition~\ref{def:ml_samuel_mitchell}, consider a program designed to play checkers or chess:
+    \begin{itemize}
+        \item \textbf{Task \(T\):} playing legal games of checkers against an opponent.
+        \item \textbf{Experience \(E\):} playing a large number of simulated games against itself or historical opponents.
+        \item \textbf{Performance measure \(P\):} the probability of winning the next game against an external player, estimated by the win rate across test matches.
+    \end{itemize}
+    Learning occurs precisely when the win probability \(P\) increases monotonically as the accumulated game experience \(E\) grows, without a programmer manually encoding board-evaluation heuristics for every game configuration. \hfill \(\diamond\)
+\end{example}
+
+\subsection{Paradigm Shift and Catalysts of Modern Adoption}
+\label{subsec:paradigm_shift}
+
+The operational distinction between classical rule-based programming and machine learning lies in the direction of inference between inputs, rules, and outputs, summarized in table~\ref{tab:programming_vs_ml}.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Comparison between traditional rule-based programming and the data-driven machine learning paradigm.}
+    \label{tab:programming_vs_ml}
+    \begin{tabular}{p{3.4cm} p{5.4cm} p{5.4cm}}
+        \toprule
+        \textbf{Aspect}       & \textbf{Traditional Programming}                          & \textbf{Machine Learning}                                                    \\
+        \midrule
+        Primary inputs        & Explicit domain rules (algorithms) and input data \(x\)   & Empirical input data \(x\) (and target outputs \(y\) in supervised settings) \\
+        System output         & Computed predictions or answers \(y\)                     & Inferred model or decision rules \(h\) capable of generalizing to new inputs \\
+        Role of domain expert & Encodes exact analytical or logical relationships by hand & Selects model family, features, loss function, and regularization            \\
+        Failure mode          & Fails when rules are too complex or unknown a priori      & Fails when training data are biased, scarce, or poorly representative        \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Although core statistical learning algorithms were formulated decades ago, the rapid expansion of ML and DL in recent years has been driven by three converging technological factors:
+\begin{enumerate}
+    \item \textbf{Emergence of Big Data:} the availability of massive, high-dimensional datasets across experimental sciences, industry, and digital infrastructure, providing the statistical sample sizes required to constrain flexible models.
+    \item \textbf{Hardware acceleration:} advances in specialized parallel computing architectures, notably Graphics Processing Units (GPUs), which accelerate dense linear algebra and tensor operations by orders of magnitude.
+    \item \textbf{Cloud-based compute accessibility:} the widespread availability of on-demand, non-on-premise computing resources via cloud platforms. Although often described as a ``democratization'' of massive compute, this label is socially debatable because such infrastructure is neither free of charge nor neutral, being governed by commercial Big Data business models; operationally, it means that a pay-and-access option to large-scale compute now exists where none existed before.
+\end{enumerate}
+Because manually coding bespoke rules for complex or large-scale tasks is intractable (for example, writing distinct programs for millions of individual users in recommendation systems), ML algorithms have become pervasive across both industry and science. Standard domains include spam filtering, web search ranking, clickstream profiling, self-customizing recommendation engines, pattern recognition (handwriting, natural language processing, and computer vision), industrial predictive maintenance, and scientific applications such as medical diagnosis, computational biology, and DNA sequencing.
+
+Across scientific and industrial domains, the overarching objective of this computational stack is to extract actionable insight from large volumes of data, a goal that motivates exploring whether quantum processors can provide computational or representational advantages for specific learning tasks.
+
+\section{Supervised, Unsupervised, and Reinforcement Learning}
+\label{sec:ml_taxonomy}
+
+Learning algorithms are broadly organized into three primary paradigms according to the nature of the feedback available during training: \textbf{supervised learning}, \textbf{unsupervised learning}, and \textbf{reinforcement learning}. Table~\ref{tab:ml_paradigms} provides a concise reference summary of their defining characteristics.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Taxonomy of the three main machine learning paradigms.}
+    \label{tab:ml_paradigms}
+    \begin{tabular}{p{2.9cm} p{3.6cm} p{4.2cm} p{3.5cm}}
+        \toprule
+        \textbf{Paradigm}      & \textbf{Training Data}                                                 & \textbf{Learning Objective}                                                     & \textbf{Typical Tasks}                                  \\
+        \midrule
+        Supervised learning    & Labeled pairs \(\left\{\left(x^{(i)}, y^{(i)}\right)\right\}_{i=1}^m\) & Learn a mapping \(h: \mathcal{X} \to \mathcal{Y}\) from inputs to known targets & Regression, binary and multi-class classification       \\
+        Unsupervised learning  & Unlabeled inputs \(\left\{x^{(i)}\right\}_{i=1}^m\)                    & Discover latent structure, density, or groupings directly from data             & Clustering, dimensionality reduction, source separation \\
+        Reinforcement learning & Sequential states \(s_t\), actions \(a_t\), and scalar rewards \(r_t\) & Learn an optimal policy \(\pi(a \mid s)\) maximizing cumulative reward          & Game playing, autonomous control, adaptive calibration  \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Supervised Learning}
+\label{subsec:supervised_learning}
+
+In \textbf{supervised learning}, the algorithm is supplied with a training set in which every input observation \(x^{(i)}\) is paired with a known ground-truth output (or label) \(y^{(i)}\). The underlying assumption is that a systematic relationship links the input features to the target variable, and the algorithm adjusts its internal parameters so that its predicted outputs \(h\left(x^{(i)}\right)\) closely match the true answers \(y^{(i)}\). Depending on whether the target space \(\mathcal{Y}\) is continuous or discrete, supervised learning splits into \textbf{regression} and \textbf{classification}, analyzed in detail in section~\ref{sec:regression_classification}.
+
+\subsection{Unsupervised Learning}
+\label{subsec:unsupervised_learning}
+
+In \textbf{unsupervised learning}, the dataset consists exclusively of unlabeled observations \(\mathcal{D} = \left\{x^{(1)}, \dots, x^{(m)}\right\}\), with no ground-truth target values and no error feedback from known answers. Rather than predicting a pre-defined label, the algorithm infers intrinsic structure directly from statistical relationships among the input variables.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.82\textwidth]{img/3-1-supervised_vs_unsupervised.png}
+    \caption{Geometric contrast in a two-dimensional feature space \((x_1, x_2)\) between supervised learning (left), where observations carry explicit class labels, and unsupervised learning (right), where all observations are unlabeled and must be partitioned solely via intrinsic data geometry.}
+    \label{fig:supervised_vs_unsupervised}
+\end{figure}
+
+As illustrated in figure~\ref{fig:supervised_vs_unsupervised}, unsupervised learning encompasses two main families of methods:
+\begin{itemize}
+    \item \textbf{Clustering algorithms:} methods that partition an unlabeled dataset into cohesive subsets (clusters) such that samples within the same cluster are more similar to one another than to samples in different clusters. Importantly, a clustering algorithm assigns observations to abstract groups (such as category~1 or category~2) without knowing a priori what physical or semantic meaning each cluster represents; domain interpretation takes place post hoc. Representative applications include:
+          \begin{enumerate}
+              \item \emph{Automated news aggregation:} grouping thousands of daily news articles into cohesive event containers (as in online news aggregators).
+              \item \emph{Cohort stratification in Big Data:} partitioning unannotated patient or user records into latent subpopulations without prior demographic labels.
+              \item \emph{Computing infrastructure optimization:} analyzing communication logs across large computer clusters to identify nodes that frequently collaborate, enabling more efficient network topology design.
+              \item \emph{Social network and market segmentation:} identifying tightly connected communities in interaction graphs or distinct customer segments in commercial databases.
+              \item \emph{Physics and astronomy data analysis:} uncovering unexpected groupings or regimes in large, previously uncategorized observational catalogs.
+          \end{enumerate}
+    \item \textbf{Non-clustering algorithms:} methods that extract latent structure, low-dimensional manifolds, or independent signal components from complex, noisy environments without partitioning samples into discrete groups. A canonical example is blind source separation (the \emph{cocktail party problem}), in which overlapping audio signals recorded simultaneously by multiple microphones are separated into individual speaker tracks by exploiting statistical independence or matrix factorization techniques.
+\end{itemize}
+
+\subsection{Reinforcement Learning}
+\label{subsec:reinforcement_learning}
+
+In \textbf{reinforcement learning} (RL), an autonomous agent interacts sequentially with an environment without being given a static dataset of input--output pairs. At each discrete step \(t\), the agent observes the environment state \(s_t\), selects an action \(a_t\) according to a policy \(\pi\), and receives a scalar feedback signal (a positive reward or negative penalty) \(r_t\) as the environment transitions to a new state \(s_{t+1}\). Through trial-and-error exploration, the agent updates its policy to maximize the expected cumulative reward over time. While RL is foundational for sequential decision-making and control, the classical algorithms developed in the remainder of this module focus primarily on supervised learning models.
+
+\section{Regression, Classification, and Core Terminology}
+\label{sec:regression_classification}
+
+To translate physical and data-driven problems into mathematical optimization tasks, it is essential to formalize the standard notation used across supervised learning and to distinguish clearly between regression and classification.
+
+\subsection{Standard Supervised Learning Notation}
+\label{subsec:ml_notation}
+
+Throughout Part~\ref{part:qml}, a supervised dataset is formalized using the conventions collected in table~\ref{tab:ml_notation_glossary}.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Standard mathematical notation for supervised machine learning datasets and models.}
+    \label{tab:ml_notation_glossary}
+    \begin{tabular}{p{3.0cm} p{3.6cm} p{7.6cm}}
+        \toprule
+        \textbf{Symbol}                  & \textbf{Domain / Shape}                                  & \textbf{Meaning and Convention}                                                                                               \\
+        \midrule
+        \(m\)                            & \(\mathbb{N}\)                                           & Total number of training examples (observations) in the dataset                                                               \\
+        \(n\)                            & \(\mathbb{N}\)                                           & Number of input features (attributes) describing each observation                                                             \\
+        \(x^{(i)}\)                      & \(\mathcal{X} \subseteq \mathbb{R}^n\)                   & Input feature vector of the \(i\)-th training example (\(i = 1, \dots, m\)); superscript \((i)\) is an index, not an exponent \\
+        \(x_j^{(i)}\)                    & \(\mathbb{R}\)                                           & Value of the \(j\)-th feature (\(j = 1, \dots, n\)) for the \(i\)-th training example                                         \\
+        \(y^{(i)}\)                      & \(\mathcal{Y}\)                                          & Ground-truth target value or class label associated with \(x^{(i)}\)                                                          \\
+        \(\mathcal{D}_{\mathrm{train}}\) & \(\left\{\left(x^{(i)}, y^{(i)}\right)\right\}_{i=1}^m\) & Labeled training set used to fit model parameters                                                                             \\
+        \(h\) or \(h_\theta\)            & \(\mathcal{X} \to \mathcal{Y}\)                          & Hypothesis function (parameterized by \(\theta\)) mapping input features \(x\) to predicted outputs \(\hat{y} = h_\theta(x)\) \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Given a training set \(\mathcal{D}_{\mathrm{train}}\), a supervised learning algorithm takes the labeled examples, searches over a chosen family of hypothesis functions \(\mathcal{H}\) by minimizing a cost function (formally introduced in chapter~\ref{ch:linear_regression_gd}), and outputs a trained hypothesis \(h: \mathcal{X} \to \mathcal{Y}\) that maps any newly observed input \(x\) to an estimated prediction \(\hat{y} = h(x)\).
+
+\subsection{Regression Problems}
+\label{subsec:regression_problems}
+
+In a \textbf{regression} problem, the target variable takes values in a continuous set, typically \(\mathcal{Y} = \mathbb{R}\), and the goal is to approximate an underlying continuous functional relationship between inputs and outputs.
+
+\begin{example}[Housing Price Prediction]
+    \label{ex:housing_regression}
+    Consider a dataset of residential properties in Portland, Oregon, where each example \(i\) is characterized by the living area \(x^{(i)}\) (measured in square feet) and the known sale price \(y^{(i)}\) (measured in thousands of dollars). Because the dataset includes the true sale prices, the task is supervised; because price varies continuously, it is a regression problem. Given a new house of area \(x = 1250\,\mathrm{ft}^2\), different hypothesis classes yield different continuous interpolations:
+    \begin{itemize}
+        \item a first-order polynomial (straight-line) hypothesis \(h_\theta(x) = \theta_0 + \theta_1 x\) captures the global linear trend across sizes;
+        \item a second-order polynomial hypothesis \(h_\theta(x) = \theta_0 + \theta_1 x + \theta_2 x^2\) captures curvature in the price--size relation, predicting approximately \(220 \times 10^3\,\mathrm{USD}\) at \(x = 1250\,\mathrm{ft}^2\).
+    \end{itemize}
+    Selecting the appropriate model complexity without underfitting or overfitting the training points is a central theme developed in chapters~\ref{ch:linear_regression_gd} and~\ref{ch:classification_regularization}. \hfill \(\diamond\)
+\end{example}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.80\textwidth]{img/3-1-housing_regression.png}
+    \caption{Supervised regression example predicting housing prices from living area: comparison between a linear hypothesis and a quadratic polynomial fit on training data.}
+    \label{fig:housing_regression}
+\end{figure}
+
+\subsection{Classification Problems}
+\label{subsec:classification_problems}
+
+In a \textbf{classification} problem, the target variable takes values in a finite, discrete set of categories. In \textbf{binary classification}, \(\mathcal{Y} = \{0, 1\}\), where \(0\) conventionally denotes the negative class and \(1\) denotes the positive class; in \textbf{multi-class classification}, \(\mathcal{Y} = \{0, 1, \dots, K-1\}\) with \(K > 2\).
+
+\begin{example}[Medical Diagnosis of Breast Tumors]
+    \label{ex:breast_cancer_classification}
+    Consider clinical records used to predict whether a breast tumor is benign (\(y = 0\)) or malignant (\(y = 1\)).
+    \begin{itemize}
+        \item \textbf{Single-feature setting (\(n = 1\)):} using only tumor size \(x_1\), historical patients are distributed along a one-dimensional axis at discrete ordinates \(y \in \{0, 1\}\). For a new patient with a measured tumor size, the classifier estimates the conditional probability \(P(y = 1 \mid x_1)\) that the lesion is malignant rather than benign.
+        \item \textbf{Multi-feature setting (\(n \ge 2\)):} incorporating additional diagnostic attributes, such as patient age \(x_2\), clump thickness \(x_3\), uniformity of cell size \(x_4\), and uniformity of cell shape \(x_5\), embeds each patient as a point in \(\mathbb{R}^n\). In the two-dimensional \((x_1, x_2)\) plane, a classification algorithm learns a \textbf{decision boundary} (for example, a separating line or curve) that partitions the feature space into regions assigned to class \(0\) and class \(1\).
+    \end{itemize}
+    Extending the feature representation from \(n = 1\) to \(n > 1\) increases the discriminative power of the classifier, at the cost of requiring higher-dimensional parameter spaces and careful control of generalization error. \hfill \(\diamond\)
+\end{example}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.82\textwidth]{img/3-1-breast_cancer_classification.png}
+    \caption{Supervised binary classification of breast tumors into benign (\(y = 0\)) and malignant (\(y = 1\)) classes using two features (tumor size and patient age) separated by a linear decision boundary.}
+    \label{fig:breast_cancer_classification}
+\end{figure}
+
+\begin{remark}[Core Exam Distinction: Regression vs. Classification]
+    \label{rem:regression_vs_classification}
+    Both regression and classification belong to supervised learning because training relies on labeled pairs \(\left(x^{(i)}, y^{(i)}\right)\). They are distinguished solely by the mathematical structure of the output space \(\mathcal{Y}\): regression predicts a continuous quantity (\(y \in \mathbb{R}\)), whereas classification predicts a discrete category (\(y \in \{0, 1, \dots, K-1\}\)). Note that algorithms whose names include the word ``regression'' (such as logistic regression, studied in chapter~\ref{ch:classification_regularization}) can still be classification algorithms whenever their output decision rule maps inputs onto discrete class labels. \hfill \(\diamond\)
+\end{remark}
