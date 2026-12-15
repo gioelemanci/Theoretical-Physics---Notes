@@ -1,8 +1,988 @@
-\chapter{Introduction to Quantum Error Correction}
-\label{ch:quantum_error_correction}
+\section{Grover's Search Algorithm}
+\label{sec:grover_algorithm}
 
-\section{Classical vs. Quantum Error Correction Challenges}
-\label{sec:qec_challenges}
+\subsection{Unstructured Search and the Phase Oracle}
+\label{subsec:grover_oracle}
 
-\section{Three-Qubit Bit-Flip and Phase-Flip Codes}
-\label{sec:three_qubit_codes}
+Consider an unstructured search space containing \(N = 2^n\) elements indexed by integers \(x \in \{0, 1, \dots, N - 1\}\) (encoded in binary on \(n\) qubits, e.g., \(\ket{000}, \dots, \ket{111}\) for \(n = 3\)), of which \(1 \le M \le N\) elements are solutions. We possess no structural prior about the list, only an \textbf{oracle function} \(f: \{0, \dots, N - 1\} \to \{0, 1\}\) that recognizes a solution when queried:
+\begin{equation}
+    f(x) =
+    \begin{cases}
+        0 & \text{if } x \text{ is not a solution} \, , \\
+        1 & \text{if } x \text{ is a solution} \, .
+    \end{cases}
+    \label{eq:grover_oracle_func}
+\end{equation}
+Notice that the oracle does not find the solution directly; it only verifies whether a candidate index \(x\) satisfies the problem.
+
+To implement \eqref{eq:grover_oracle_func} reversibly as a unitary operator \(O\), we introduce an auxiliary \textbf{oracle workspace} qubit \(\ket{q}\) (together with any reversible Toffoli-gate circuitry implementing the classical logic of \(f(x)\)) such that
+\begin{equation}
+    O \ket{x}\ket{q} = \ket{x}\ket{q \oplus f(x)} \, ,
+    \label{eq:grover_oracle_unitary}
+\end{equation}
+as shown in figure~\ref{fig:grover_oracle}.
+
+\begin{figure}[htbp]
+    \centering
+    \begin{tikzpicture}[every node/.style={font=\small}]
+        % Top wire |x>
+        \node[left] at (0, 1.8) {\(\ket{x}\)};
+        \draw[thick] (0, 1.8) -- (1.8, 1.8);
+        \draw[thick] (3.6, 1.8) -- (5.4, 1.8);
+        \node[right] at (5.4, 1.8) {\(\ket{x}\)};
+
+        % Bottom wire |q>
+        \node[left] at (0, 0.6) {\(\ket{q}\)};
+        \draw[thick] (0, 0.6) -- (1.8, 0.6);
+        \draw[thick] (3.6, 0.6) -- (5.4, 0.6);
+        \node[right] at (5.4, 0.6) {\(\ket{q \oplus f(x)}\)};
+
+        % Oracle box
+        \draw[thick, fill=gray!10] (1.8, 0.2) rectangle (3.6, 2.2);
+        \node at (2.7, 1.2) {\(f(x)\)};
+
+        % Annotation on |q>
+        \draw[thick, ->] (-0.3, 0.35) -- (-0.3, -1.0) -- (0.2, -1.0);
+        \node[right, align=left] at (0.2, -1.0) {workspace: auxiliary qubit\\encoding the response reversibly};
+
+        % Annotation on Oracle box
+        \draw[thick, ->] (2.7, 2.2) -- (2.7, 3.2) -- (4.0, 3.2);
+        \node[right, align=left] at (4.0, 3.2) {compiled reversibly using\\Toffoli gates from classical \(f(x)\)};
+    \end{tikzpicture}
+    \caption{Reversible quantum oracle circuit implementing \(\ket{x}\ket{q} \mapsto \ket{x}\ket{q \oplus f(x)}\).}
+    \label{fig:grover_oracle}
+\end{figure}
+
+Initializing the workspace qubit in \(\ket{q} = \ket{-} = \frac{\ket{0} - \ket{1}}{\sqrt{2}}\) induces phase kickback exactly as in Deutsch's algorithm \eqref{eq:deutsch_phase_kickback}:
+\begin{equation}
+    O \left( \ket{x} \frac{\ket{0} - \ket{1}}{\sqrt{2}} \right)
+    =
+    \begin{cases}
+        +\ket{x} \frac{\ket{0} - \ket{1}}{\sqrt{2}} & \text{if } f(x) = 0 \, , \\[6pt]
+        -\ket{x} \frac{\ket{0} - \ket{1}}{\sqrt{2}} & \text{if } f(x) = 1 \, ,
+    \end{cases}
+    = (-1)^{f(x)} \ket{x} \frac{\ket{0} - \ket{1}}{\sqrt{2}} \, .
+    \label{eq:grover_phase_oracle}
+\end{equation}
+Because the workspace qubit remains unentangled in \(\ket{-}\) throughout the computation, it can be omitted from the notation, writing the effective phase oracle on the \(n\)-qubit index register as \(O\ket{x} = (-1)^{f(x)}\ket{x}\).
+
+Applying \(O\) to a single basis state \(\ket{x}\) only attaches an unobservable global sign \((-1)^{f(x)}\). Starting instead from a superposition over all \(N\) computational basis states,
+\[
+    \ket{\psi} = \sum_{x=0}^{N-1} a_x \ket{x} \, ,
+\]
+the oracle marks every solution branch with a relative minus sign. However, a computational-basis measurement detects only the squared moduli \(|a_x|^2\) and is blind to relative phases. Measuring directly in an eigenbasis containing the output state is impossible because the solution is unknown; performing full quantum state tomography (even merely to detect whether the state changed) consumes exponentially many copies and destroys any quantum speedup; and parity measurements of the kind used in error correction fail because the phase flip occurs on a specific superposition branch rather than on a physical qubit wire. Extracting the marked solution therefore requires a unitary transformation that converts the oracle's relative phase into an increased \textbf{amplitude} on the solution states.
+
+\subsection{The Grover Iteration and Gate Complexity}
+\label{subsec:grover_iteration}
+
+Grover's algorithm prepares the uniform superposition over all \(N = 2^n\) basis states by applying \(H^{\otimes n}\) to \(\ket{0}^{\otimes n}\):
+\begin{equation}
+    \ket{\psi} = H^{\otimes n}\ket{0}^{\otimes n} = \frac{1}{\sqrt{2^n}}\left(\ket{0} + \ket{1}\right)^{\otimes n} = \frac{1}{\sqrt{N}}\sum_{x=0}^{N-1} \ket{x} \, .
+    \label{eq:grover_uniform_superposition}
+\end{equation}
+It then applies a fixed unitary subroutine \(G\), called the \textbf{Grover iteration} (or Grover operator), \(R = O(\sqrt{N})\) times before measuring the \(n\)-qubit register in the computational basis (figure~\ref{fig:grover_full_circuit}).
+
+\begin{figure}[htbp]
+    \centering
+    \begin{tikzpicture}[>=stealth, scale=0.92, transform shape]
+        % Left register label: n qubits
+        \node[align=center, font=\small] at (0.55, 2.60) {\(n\)\\qubits};
+
+        % Upper register wires (n qubits): input to H^{\otimes n}
+        \foreach \y in {3.20, 2.95, 2.00} {
+                \draw[line width=0.65pt] (1.20, \y) -- (2.15, \y);
+            }
+
+        % Gate block: H^{\otimes n}
+        \draw[fill=white, line width=0.7pt] (2.15, 1.65) rectangle (3.55, 3.55);
+        \node at (2.85, 2.60) {\(H^{\otimes n}\)};
+
+        % Upper register wires: H^{\otimes n} to first G
+        \foreach \y in {3.20, 2.95, 2.00} {
+                \draw[line width=0.65pt] (3.55, \y) -- (4.85, \y);
+            }
+
+        % Oracle workspace label and initial wire stubs
+        \node[anchor=east, font=\small] at (4.05, 1.02) {\((*)\,\text{Oracle workspace}\)};
+        \node[font=\footnotesize] at (4.525, 1.45) {\((*)\)};
+        \foreach \y in {1.20, 1.11, 1.02, 0.93, 0.84} {
+                \draw[line width=0.6pt] (4.20, \y) -- (4.85, \y);
+            }
+
+        % First Grover iterate block: G
+        \draw[fill=white, line width=0.7pt] (4.85, 0.50) rectangle (5.95, 3.55);
+        \node at (5.40, 2.025) {\(G\)};
+
+        % Wires between first G and second G
+        \foreach \y in {3.20, 2.95, 2.00} {
+                \draw[line width=0.65pt] (5.95, \y) -- (6.95, \y);
+            }
+        \foreach \y in {1.20, 1.11, 1.02, 0.93, 0.84} {
+                \draw[line width=0.6pt] (5.95, \y) -- (6.95, \y);
+            }
+
+        % Second Grover iterate block: G
+        \draw[fill=white, line width=0.7pt] (6.95, 0.50) rectangle (8.05, 3.55);
+        \node at (7.50, 2.025) {\(G\)};
+
+        % Wire stubs and ellipsis between second G and final G
+        \foreach \y in {3.20, 2.95, 2.00} {
+                \draw[line width=0.65pt] (8.05, \y) -- (8.50, \y);
+                \draw[line width=0.65pt] (9.30, \y) -- (9.75, \y);
+            }
+        \foreach \y in {1.20, 1.11, 1.02, 0.93, 0.84} {
+                \draw[line width=0.6pt] (8.05, \y) -- (8.50, \y);
+                \draw[line width=0.6pt] (9.30, \y) -- (9.75, \y);
+            }
+        \node at (8.90, 2.48) {\(\cdots\)};
+
+        % Final Grover iterate block: G
+        \draw[fill=white, line width=0.7pt] (9.75, 0.50) rectangle (10.85, 3.55);
+        \node at (10.30, 2.025) {\(G\)};
+
+        % Unmeasured oracle workspace output stubs
+        \foreach \y in {1.20, 1.11, 1.02, 0.93, 0.84} {
+                \draw[line width=0.6pt] (10.85, \y) -- (11.40, \y);
+            }
+
+        % Measurement gates and double classical output wires
+        \foreach \y in {3.20, 2.95, 2.00} {
+                \draw[line width=0.65pt] (10.85, \y) -- (11.25, \y);
+                \draw[fill=white, line width=0.65pt] (11.25, \y - 0.10) rectangle (11.61, \y + 0.10);
+                \draw[line width=0.55pt] (11.32, \y - 0.03) arc[start angle=155, end angle=25, radius=0.12];
+                \draw[line width=0.55pt] (11.42, \y - 0.05) -- (11.51, \y + 0.06);
+                \draw[line width=0.65pt] (11.61, \y + 0.025) -- (11.85, \y + 0.025);
+                \draw[line width=0.65pt] (11.61, \y - 0.025) -- (11.85, \y - 0.025);
+            }
+
+        % Right curly brace and solution output label
+        \draw[decorate, decoration={brace, amplitude=5pt}, line width=0.7pt]
+        (12.00, 3.35) -- (12.00, 1.85);
+        \node[anchor=west, font=\small] at (12.26, 2.60) {\(\to \text{solution}\)};
+
+        % Top overbrace and O(\sqrt{N}) annotation
+        \draw[black, line width=0.85pt, decorate, decoration={brace, amplitude=6pt}]
+        (4.85, 3.72) -- (11.61, 3.72);
+        \node[black, anchor=west] at (11.72, 3.85) {\(O(\sqrt{N})\)};
+    \end{tikzpicture}
+    \caption{Schematic quantum circuit for Grover's search algorithm over \(n\) qubits (\(N = 2^n\)), applying \(H^{\otimes n}\), \(O(\sqrt{N})\) Grover iterations \(G\), and final computational-basis readout.}
+    \label{fig:grover_full_circuit}
+\end{figure}
+
+Each Grover iteration \(G\) decomposes into four elementary steps (figure~\ref{fig:grover_iterate}):
+\begin{enumerate}
+    \item Apply the phase oracle \(O\).
+    \item Apply the \(n\)-qubit Hadamard transform \(H^{\otimes n}\).
+    \item Apply a conditional phase shift leaving \(\ket{0} \equiv \ket{0\cdots 0}\) unchanged and multiplying every computational basis state \(\ket{x}\) with \(x > 0\) by \(-1\):
+          \[
+              \ket{x} \longmapsto -(-1)^{\delta_{x,0}}\ket{x} \, .
+          \]
+          In matrix form, this operator is
+          \begin{equation}
+              2\ket{0}\bra{0} - \mathbb{I} =
+              \begin{pmatrix}
+                  1      & 0      & \cdots & 0      \\
+                  0      & -1     & \cdots & 0      \\
+                  \vdots & \vdots & \ddots & \vdots \\
+                  0      & 0      & \cdots & -1
+              \end{pmatrix} \, ,
+              \label{eq:grover_conditional_phase}
+          \end{equation}
+          which is implemented up to a global phase \(-1\) by conjugating a multi-controlled-\(Z\) gate (\(\mathrm{C}^{n-1}Z\)) with \(X^{\otimes n}\).
+    \item Apply the \(n\)-qubit Hadamard transform \(H^{\otimes n}\) a second time.
+\end{enumerate}
+
+\begin{figure}[htbp]
+    \centering
+    \begin{tikzpicture}[x=1cm, y=1cm, scale=0.86, transform shape]
+        % Top register: 4 parallel quantum wires
+        \foreach \y in {2.655, 2.545, 2.435, 2.325} {
+                \draw[line width=0.65pt, black] (0.00, \y) -- (16.35, \y);
+            }
+
+        % Bottom register: 2 parallel quantum wires
+        \foreach \y in {0.605, 0.495} {
+                \draw[line width=0.65pt, black] (0.00, \y) -- (16.35, \y);
+            }
+
+        % Oracle gate (spanning both registers)
+        \draw[fill=white, draw=black, line width=0.85pt] (0.85, 0.00) rectangle (5.15, 3.38);
+        \node at (3.00, 2.55) {oracle:};
+        \node at (3.00, 1.32) {\(\ket{x} \longrightarrow (-1)^{f(x)}\ket{x}\)};
+
+        % First H^{\otimes n} gate (top register)
+        \draw[fill=white, draw=black, line width=0.85pt] (6.10, 1.60) rectangle (7.75, 3.38);
+        \node at (6.925, 2.49) {\Large \(H^{\otimes n}\)};
+
+        % Conditional phase gate (top register)
+        \draw[fill=white, draw=black, line width=0.85pt] (8.70, 1.60) rectangle (12.80, 3.38);
+        \node[align=left, font=\normalsize] at (10.75, 2.49) {%
+            conditional phase\\[3pt]
+            \(\ket{0} \longrightarrow \ket{0}\)\\[3pt]
+            \(\ket{x} \longrightarrow -\ket{x},\; x > 0\)%
+        };
+
+        % Second H^{\otimes n} gate (top register)
+        \draw[fill=white, draw=black, line width=0.85pt] (13.75, 1.60) rectangle (15.40, 3.38);
+        \node at (14.575, 2.49) {\Large \(H^{\otimes n}\)};
+    \end{tikzpicture}
+    \caption{Circuit decomposition of a single Grover iteration \(G = H^{\otimes n}\left(2\ket{0}\bra{0} - \mathbb{I}\right)H^{\otimes n} O\).}
+    \label{fig:grover_iterate}
+\end{figure}
+
+\paragraph{Gate Complexity.}
+Inside each Grover iteration \(G\), one oracle call has fixed query cost, the two \(H^{\otimes n}\) layers require \(2n = 2\log_2 N\) single-qubit gates, and the conditional phase shift \eqref{eq:grover_conditional_phase} requires \(O(n) = O(\log_2 N)\) elementary gates. Hence each iteration costs \(O(\log_2 N)\) gates (beyond one oracle query), and repeating \(G\) for \(R = O(\sqrt{N})\) iterations yields a total gate complexity of \(O(\sqrt{N}\log_2 N)\). Note that the oracle workspace size does not scale with \(N\) (constant overhead), and amplifying the solution amplitudes necessarily depletes the non-solution amplitudes, departing from the initial uniform superposition.
+
+\subsection{Geometric Interpretation and Optimal Iterations}
+\label{subsec:grover_geometry}
+
+Using \(H^{\otimes n}\ket{0} = \ket{\psi}\) and \((H^{\otimes n})^2 = \mathbb{I}\), the Grover operator simplifies algebraically to
+\begin{equation}
+    G = H^{\otimes n}\left(2\ket{0}\bra{0} - \mathbb{I}\right)H^{\otimes n} O = \left(2\ket{\psi}\bra{\psi} - \mathbb{I}\right) O \, .
+    \label{eq:grover_operator_compact}
+\end{equation}
+To understand the action of \(G\) geometrically, partition the computational basis into the \(N - M\) non-solutions and the \(M\) solutions, defining two normalized, mutually orthogonal states:
+\begin{equation}
+    \ket{\alpha} = \frac{1}{\sqrt{N - M}} \sum_{x \text{ non-sol.}} \ket{x} \, ,
+    \qquad
+    \ket{\beta} = \frac{1}{\sqrt{M}} \sum_{x \text{ sol.}} \ket{x} \, .
+    \label{eq:grover_alpha_beta}
+\end{equation}
+In the two-dimensional real plane \(\mathrm{span}\{\ket{\alpha}, \ket{\beta}\}\), the initial uniform superposition \eqref{eq:grover_uniform_superposition} reads
+\begin{equation}
+    \ket{\psi} = \sqrt{\frac{N - M}{N}}\ket{\alpha} + \sqrt{\frac{M}{N}}\ket{\beta} = \cos\frac{\theta}{2}\ket{\alpha} + \sin\frac{\theta}{2}\ket{\beta} \, ,
+    \label{eq:grover_psi_angle}
+\end{equation}
+where the angle \(\theta \in (0, \pi]\) is defined by \(\cos\frac{\theta}{2} = \sqrt{\frac{N - M}{N}}\) and \(\sin\frac{\theta}{2} = \sqrt{\frac{M}{N}}\), i.e., \(\theta = 2\arccos\left(\sqrt{\frac{N - M}{N}}\right)\).
+
+\begin{figure}[htbp]
+    \centering
+    \begin{tikzpicture}[
+        scale=0.80,
+        line cap=round,
+        line join=round,
+        axis/.style={-{Straight Barb[length=7pt, width=7pt]}, thick, black},
+        vec/.style={-{Straight Barb[length=7pt, width=7pt]}, very thick},
+        proj/.style={dashed, thick}
+        ]
+        % Axes
+        \draw[axis] (0, -3.2) -- (0, 4.4) node[anchor=south west] {\(\ket{\beta}\)};
+        \draw[axis] (0, 0) -- (7.8, 0) node[right=3pt] {\(\ket{\alpha}\)};
+
+        % Dashed projection lines
+        \draw[proj, blue!70!cyan] (0, 2) -- (5, 2);
+        \draw[proj, blue!70!cyan] (5, 2) -- (5, -2);
+        \draw[proj, orange!85!black] (0, -2) -- (5, -2);
+
+        % State vectors
+        \draw[vec, blue!70!cyan] (0, 0) -- (5, 2)
+        node[above right=3pt, blue!70!cyan] {\(\ket{\psi}\)};
+        \draw[vec, orange!85!black] (0, 0) -- (5, -2)
+        node[below right=3pt, orange!85!black] {\(O\ket{\psi}\)};
+
+        % Amplitude labels
+        \node[left=5pt, black] at (0, 2) {\(\sqrt{\dfrac{M}{N}}\)};
+        \node[below right=3pt, black] at (5.1, -0.1) {\(\sqrt{\dfrac{N - M}{N}}\)};
+    \end{tikzpicture}
+    \caption{Action of the phase oracle \(O\) in the \(\mathrm{span}\{\ket{\alpha}, \ket{\beta}\}\) plane: a reflection across the non-solution axis \(\ket{\alpha}\).}
+    \label{fig:grover_oracle_reflection}
+\end{figure}
+
+The two factors in \eqref{eq:grover_operator_compact} act strictly within \(\mathrm{span}\{\ket{\alpha}, \ket{\beta}\}\) as two reflections:
+\begin{enumerate}
+    \item \textbf{Oracle reflection across \(\ket{\alpha}\):} flipping the sign of every solution branch maps
+          \[
+              O\ket{\psi} = \sqrt{\frac{N - M}{N}}\ket{\alpha} - \sqrt{\frac{M}{N}}\ket{\beta} \, ,
+          \]
+          reflecting \(\ket{\psi}\) across \(\ket{\alpha}\) to angle \(-\theta/2\) (figure~\ref{fig:grover_oracle_reflection}).
+    \item \textbf{Diffusion reflection across \(\ket{\psi}\):} writing \(\mathbb{I} = \ket{\psi}\bra{\psi} + \ket{\psi_\perp}\bra{\psi_\perp}\) inside the two-dimensional subspace gives
+          \[
+              2\ket{\psi}\bra{\psi} - \mathbb{I} = \ket{\psi}\bra{\psi} - \ket{\psi_\perp}\bra{\psi_\perp} \, ,
+          \]
+          which preserves the component parallel to \(\ket{\psi}\) and inverts the component perpendicular to \(\ket{\psi}\), reflecting \(O\ket{\psi}\) across \(\ket{\psi}\) to angle \(3\theta/2\) above \(\ket{\alpha}\) (figure~\ref{fig:grover_full_rotation}).
+\end{enumerate}
+
+\begin{figure}[htbp]
+    \centering
+    \begin{tikzpicture}[
+            scale=0.82,
+            >=Straight Barb,
+            axis/.style={->, thick, black},
+            vec/.style={->, very thick},
+            ang/.style={thick}
+        ]
+        % Axes
+        \draw[axis] (0, -3.2) -- (0, 4.8) node[anchor=south west] {\(\ket{\beta}\)};
+        \draw[axis] (0, 0) -- (7.8, 0) node[right=3pt] {\(\ket{\alpha}\)};
+
+        % Line perpendicular to |\psi>
+        \draw[dashed, thick, black] (110:4.6) -- (-70:3.3);
+        \node[left=4pt] at (110:2.3) {\(\perp \ket{\psi}\)};
+
+        % State vectors (theta/2 = 20 deg, theta = 40 deg)
+        \draw[vec, blue!70!cyan] (0, 0) -- (20:5)
+        node[anchor=south west, blue!70!cyan] {\(\ket{\psi}\)};
+        \draw[vec, orange!85!black] (0, 0) -- (-20:5)
+        node[anchor=west, orange!85!black, xshift=2pt] {\(O\ket{\psi}\)};
+        \draw[vec, red!80!black] (0, 0) -- (60:5)
+        node[anchor=south west, red!80!black] {\(G\ket{\psi}\)};
+
+        % Angle arcs and labels
+        \draw[ang, blue!70!cyan] (0:2.1) arc (0:20:2.1);
+        \node[blue!70!cyan, right=2pt] at (10:2.1) {\(\theta/2\)};
+
+        \draw[ang, orange!85!black] (0:2.1) arc (0:-20:2.1);
+        \node[orange!85!black, right=2pt] at (-10:2.1) {\(\theta/2\)};
+
+        \draw[ang, red!80!black] (20:1.45) arc (20:60:1.45);
+        \node[red!80!black, anchor=south west, inner sep=2pt] at (40:1.45) {\(\theta\)};
+    \end{tikzpicture}
+    \caption{Geometric representation of a full Grover iteration \(G = \left(2\ket{\psi}\bra{\psi} - \mathbb{I}\right)O\): the composition of two reflections rotates \(\ket{\psi}\) toward \(\ket{\beta}\) by an angle \(\theta\).}
+    \label{fig:grover_full_rotation}
+\end{figure}
+
+Because the composition of two reflections is a planar rotation by twice the angle between their axes, each application of \(G\) rotates the state toward \(\ket{\beta}\) by \(\theta\). After \(m\) iterations,
+\begin{equation}
+    G^m \ket{\psi} = \cos\left(\frac{2m + 1}{2}\theta\right)\ket{\alpha} + \sin\left(\frac{2m + 1}{2}\theta\right)\ket{\beta} \, .
+    \label{eq:grover_m_iterations}
+\end{equation}
+Choosing \(m\) so that \(\frac{2m + 1}{2}\theta \approx \frac{\pi}{2}\) suppresses the \(\ket{\alpha}\) amplitude toward \(0\) and drives the \(\ket{\beta}\) amplitude toward \(1\).
+
+An exact continuous rotation from \(\ket{\psi}\) onto \(\ket{\beta}\) would span an angle \(\frac{\pi}{2} - \frac{\theta}{2} = \arccos\left(\sqrt{M/N}\right)\). Because \(G\) rotates in discrete steps of \(\theta\), we choose the integer number of iterations
+\begin{equation}
+    R = \mathrm{CI}\left[\frac{\arccos\left(\sqrt{M/N}\right)}{\theta}\right]
+    = \mathrm{CI}\left[\frac{\arccos\left(\sqrt{M/N}\right)}{2\arccos\left(\sqrt{(N - M)/N}\right)}\right] \, ,
+    \label{eq:grover_optimal_R}
+\end{equation}
+where \(\mathrm{CI}(x)\) denotes the closest integer to \(x\) (rounding half-integers downward). Applying \(G\) exactly \(R\) times places \(G^R\ket{\psi}\) within an angle \(\theta/2 \le \pi/4\) of \(\ket{\beta}\), guaranteeing that a computational-basis measurement returns a solution with probability at least \(\cos^2(\pi/4) = \frac{1}{2}\) (and approaching \(1\) for \(M \ll N\), where the failure probability is at most \(M/N\)). Notice that \(R\) depends on \(\theta\), and hence requires knowing the number of solutions \(M\) in advance.
+
+For \(M \le N/2\), we have \(R \le \left\lceil \frac{\pi}{2\theta} \right\rceil\) (where \(\lceil \cdot \rceil\) is the ceiling function). Combining this with the elementary inequality \(\frac{\theta}{2} \ge \sin\frac{\theta}{2} = \sqrt{\frac{M}{N}}\) yields the upper bound
+\begin{equation}
+    R \le \left\lceil \frac{\pi}{4}\sqrt{\frac{N}{M}} \right\rceil
+    \implies
+    R = O\left(\sqrt{\frac{N}{M}}\right) \, ,
+    \label{eq:grover_quadratic_speedup}
+\end{equation}
+representing a quadratic query speedup over classical unstructured search, which requires \(O(N/M)\) queries.
+
+\subsection{Two-Qubit Example (\texorpdfstring{\(N = 4, M = 1\)}{N = 4, M = 1})}
+\label{subsec:grover_n4_example}
+
+Consider searching \(N = 4\) items (\(n = 2\) qubits) with a single marked solution \(x_0 \in \{0, 1, 2, 3\}\) (\(M = 1\)). Here
+\[
+    \frac{\theta}{2} = \arccos\left(\frac{\sqrt{3}}{2}\right) = \frac{\pi}{6} \implies \theta = \frac{\pi}{3} \, ,
+    \qquad
+    R = \mathrm{CI}\left(\frac{\arccos(1/2)}{\pi/3}\right) = \mathrm{CI}(1) = 1 \, .
+\]
+Because the initial uniform state \(\ket{\psi} = \frac{1}{2}(\ket{00} + \ket{01} + \ket{10} + \ket{11})\) starts at \(\theta/2 = 30^\circ\) from \(\ket{\alpha}\), a single rotation by \(\theta = 60^\circ\) in figure~\ref{fig:grover_full_rotation} lands \emph{exactly} on \(\ket{\beta} = \ket{x_0}\), yielding the solution with \(100\%\) probability after only one oracle call (compared with an average of \(2.25\) queries classically).
+
+\begin{figure}[htbp]
+    \centering
+    \begin{tikzpicture}[
+            scale=0.98,
+            transform shape,
+            gate/.style={draw=black, fill=white, thick, minimum size=0.56cm, inner sep=0pt}
+        ]
+        % Initial qubit state labels
+        \node[anchor=east] at (-0.3, 2.6) {\(\ket{0}\)};
+        \node[anchor=east] at (-0.3, 1.5) {\(\ket{0}\)};
+        \node[anchor=east] at (-0.3, 0.0) {\(\ket{0}\)};
+
+        % Horizontal quantum wires
+        \draw[thick] (0.0, 2.6) -- (3.15, 2.6);
+        \draw[thick] (3.95, 2.6) -- (11.35, 2.6);
+
+        \draw[thick] (0.0, 1.5) -- (3.15, 1.5);
+        \draw[thick] (3.95, 1.5) -- (11.35, 1.5);
+
+        \draw[thick] (0.0, 0.0) -- (3.15, 0.0);
+        \draw[thick] (3.95, 0.0) -- (11.35, 0.0);
+
+        % State preparation gates
+        \node[gate] at (0.70, 0.0) {\(X\)};
+        \node[gate] at (1.55, 0.0) {\(H\)};
+        \node[gate] at (2.40, 2.6) {\(H\)};
+        \node[gate] at (2.40, 1.5) {\(H\)};
+
+        % Oracle block spanning all three qubits
+        \draw[thick, fill=white] (3.15, -0.35) rectangle (3.95, 2.95);
+        \node at (3.55, 2.40) {o};
+        \node at (3.55, 2.10) {r};
+        \node at (3.55, 1.80) {a};
+        \node at (3.55, 1.50) {c};
+        \node at (3.55, 1.20) {l};
+        \node at (3.55, 0.90) {e};
+
+        % Hadamard layer before reflection operator
+        \node[gate] at (4.65, 2.6) {\(H\)};
+        \node[gate] at (4.65, 1.5) {\(H\)};
+
+        % Dashed box enclosing zero-state reflection
+        \draw[thick, dashed] (5.25, 1.02) rectangle (9.75, 3.08);
+        \node at (7.50, 0.65) {\(2\ket{00}\bra{00} - \mathbb{I}\) (up to global sign)};
+
+        % Gates inside dashed reflection block
+        \node[gate] at (5.75, 2.6) {\(X\)};
+        \node[gate] at (5.75, 1.5) {\(X\)};
+        \node[gate] at (6.60, 1.5) {\(H\)};
+
+        % CNOT inside H...H forming CZ
+        \draw[thick] (7.50, 2.6) -- (7.50, 1.36);
+        \filldraw[fill=black, draw=black] (7.50, 2.6) circle (0.08);
+        \draw[thick] (7.50, 1.5) circle (0.14);
+
+        \node[gate] at (8.40, 1.5) {\(H\)};
+        \node[gate] at (9.25, 2.6) {\(X\)};
+        \node[gate] at (9.25, 1.5) {\(X\)};
+
+        % Final Hadamard layer
+        \node[gate] at (10.45, 2.6) {\(H\)};
+        \node[gate] at (10.45, 1.5) {\(H\)};
+    \end{tikzpicture}
+    \caption{Complete quantum circuit for Grover's algorithm with \(N = 4\) (\(n = 2\)) and \(M = 1\), requiring a single iteration \(G\).}
+    \label{fig:grover_n4_circuit}
+\end{figure}
+
+The full circuit is shown in figure~\ref{fig:grover_n4_circuit}. The top two qubits start in \(\ket{00}\) and are mapped to \(\ket{\psi}\) by \(H \otimes H\), while the bottom workspace qubit starts in \(\ket{0}\) and is prepared in \(\ket{-}\) by \(X\) followed by \(H\). Inside the dashed box, \((\mathbb{I} \otimes H)\,\mathrm{CNOT}\,(\mathbb{I} \otimes H) = \mathrm{CZ}\) (by \eqref{eq:cz_to_cnot}), and conjugating \(\mathrm{CZ}\) by \(X \otimes X\) implements \(\mathbb{I} - 2\ket{00}\bra{00} = -\left(2\ket{00}\bra{00} - \mathbb{I}\right)\), which equals the conditional phase shift \eqref{eq:grover_conditional_phase} up to an unobservable global sign \(-1\).
+
+The four possible oracles corresponding to \(x_0 = 0, 1, 2, 3\) are realized by doubly controlled NOT (Toffoli) gates acting on the workspace qubit \(\ket{q}\), with open circles denoting conditioning on \(\ket{0}\) and filled circles denoting conditioning on \(\ket{1}\) (figure~\ref{fig:grover_n4_oracles}). Whenever the query state \(\ket{x}\) matches \(x_0\), the Toffoli gate triggers \(f(x_0) = 1\), flipping \(\ket{q} = \ket{-} \mapsto -\ket{-}\) and imprinting the relative minus sign solely on the \(\ket{x_0}\) branch.
+
+\begin{figure}[htbp]
+    \centering
+    \begin{tikzpicture}[scale=1.10, transform shape]
+        % Register labels on the left
+        \node[anchor=east] at (-0.35, 1.5) {\(\ket{x}\)};
+        \node[anchor=east] at (-0.35, 0) {\(\ket{q}\)};
+
+        % Curly brace grouping the two qubits of |x>
+        \draw[thick, decorate, decoration={brace, amplitude=5pt}] (-0.15, 0.85) -- (-0.15, 2.15);
+
+        % Initial empty wire segments
+        \draw[thick] (0.15, 2) -- (1.25, 2);
+        \draw[thick] (0.15, 1) -- (1.25, 1);
+        \draw[thick] (0.15, 0) -- (1.25, 0);
+
+        % Label row below the wires
+        \node[anchor=base] at (0.7, -0.75) {\(x_0 =\)};
+
+        % Oracle for x_0 = 0 (00: open, open)
+        \draw[thick] (1.85, 2) -- (2.95, 2);
+        \draw[thick] (1.85, 1) -- (2.95, 1);
+        \draw[thick] (1.85, 0) -- (2.95, 0);
+        \draw[thick] (2.4, 2) -- (2.4, -0.14);
+        \draw[thick] (2.4, 0) circle (0.14);
+        \filldraw[fill=white, draw=black, thick] (2.4, 2) circle (0.085);
+        \filldraw[fill=white, draw=black, thick] (2.4, 1) circle (0.085);
+        \node[anchor=base] at (2.4, -0.75) {\(0\)};
+
+        % Oracle for x_0 = 1 (01: open, closed)
+        \draw[thick] (3.35, 2) -- (4.45, 2);
+        \draw[thick] (3.35, 1) -- (4.45, 1);
+        \draw[thick] (3.35, 0) -- (4.45, 0);
+        \draw[thick] (3.9, 2) -- (3.9, -0.14);
+        \draw[thick] (3.9, 0) circle (0.14);
+        \filldraw[fill=white, draw=black, thick] (3.9, 2) circle (0.085);
+        \filldraw[fill=black, draw=black, thick] (3.9, 1) circle (0.085);
+        \node[anchor=base] at (3.9, -0.75) {\(1\)};
+
+        % Oracle for x_0 = 2 (10: closed, open)
+        \draw[thick] (4.85, 2) -- (5.95, 2);
+        \draw[thick] (4.85, 1) -- (5.95, 1);
+        \draw[thick] (4.85, 0) -- (5.95, 0);
+        \draw[thick] (5.4, 2) -- (5.4, -0.14);
+        \draw[thick] (5.4, 0) circle (0.14);
+        \filldraw[fill=black, draw=black, thick] (5.4, 2) circle (0.085);
+        \filldraw[fill=white, draw=black, thick] (5.4, 1) circle (0.085);
+        \node[anchor=base] at (5.4, -0.75) {\(2\)};
+
+        % Oracle for x_0 = 3 (11: closed, closed)
+        \draw[thick] (6.35, 2) -- (7.45, 2);
+        \draw[thick] (6.35, 1) -- (7.45, 1);
+        \draw[thick] (6.35, 0) -- (7.45, 0);
+        \draw[thick] (6.9, 2) -- (6.9, -0.14);
+        \draw[thick] (6.9, 0) circle (0.14);
+        \filldraw[fill=black, draw=black, thick] (6.9, 2) circle (0.085);
+        \filldraw[fill=black, draw=black, thick] (6.9, 1) circle (0.085);
+        \node[anchor=base] at (6.9, -0.75) {\(3\)};
+    \end{tikzpicture}
+    \caption{Explicit Toffoli-gate oracle implementations for \(N = 4\) marking each of the four possible solutions \(x_0 \in \{0, 1, 2, 3\}\); open (filled) circles activate on \(\ket{0}\) (\(\ket{1}\)).}
+    \label{fig:grover_n4_oracles}
+\end{figure}
+
+\section{Shor's Factoring Algorithm}
+\label{sec:shor_algorithm}
+
+\textbf{Shor's algorithm} finds the prime factors of a composite integer \(N\) by nesting three quantum subroutines inside a classical number-theoretic reduction:
+\[
+    \boxed{\text{QFT}} \;\longrightarrow\; \boxed{\text{QPE}} \;\longrightarrow\; \boxed{\text{Order Finding}} \;\longrightarrow\; \boxed{\text{Classical Number Theory}} \, .
+\]
+Here QFT denotes the \textbf{Quantum Fourier Transform} and QPE denotes \textbf{Quantum Phase Estimation}. The final number-theoretic step (reducing integer factorization to order finding via continued fractions and greatest common divisors) is entirely classical; we focus on the three quantum stages.
+
+\subsection{Quantum Fourier Transform (QFT)}
+\label{subsec:qft}
+
+Classically, the discrete Fourier transform (DFT) maps a complex vector \(\vec{x} = (x_0, x_1, \dots, x_{N-1}) \in \mathbb{C}^N\) to \(\vec{y} = (y_0, y_1, \dots, y_{N-1}) \in \mathbb{C}^N\) according to
+\[
+    y_k = \frac{1}{\sqrt{N}} \sum_{j=0}^{N-1} x_j e^{2\pi i j k / N} \, .
+\]
+On an \(n\)-qubit register with \(N = 2^n\), the \textbf{Quantum Fourier Transform (QFT)} is the linear operator defined on computational basis states \(\ket{j}\) (\(j \in \{0, \dots, 2^n - 1\}\)) by
+\begin{equation}
+    \ket{j} \xrightarrow{\mathrm{QFT}} \frac{1}{\sqrt{N}} \sum_{k=0}^{N-1} e^{2\pi i j k / N} \ket{k} \, .
+    \label{eq:qft_def}
+\end{equation}
+By linearity, applying the QFT to an arbitrary quantum state \(\sum_{j=0}^{N-1} x_j \ket{j}\) transforms its amplitudes into their discrete Fourier transform:
+\[
+    \sum_{j=0}^{N-1} x_j \ket{j}
+    \xrightarrow{\mathrm{QFT}}
+    \sum_{k=0}^{N-1} \left( \frac{1}{\sqrt{N}} \sum_{j=0}^{N-1} e^{2\pi i j k / N} x_j \right) \ket{k}
+    = \sum_{k=0}^{N-1} y_k \ket{k} \, .
+\]
+
+\paragraph{Binary-Fraction Product Representation.}
+Express an integer \(j \in \{0, \dots, 2^m - 1\}\) in \(m\)-bit binary notation \(j = j_1 j_2 \dots j_m\) (\(j_l \in \{0, 1\}\)), meaning \(j = \sum_{l=1}^{m} j_l 2^{m-l}\), and define the \textbf{binary fraction} notation
+\[
+    0.j_l j_{l+1} \dots j_m \equiv \frac{j_l}{2} + \frac{j_{l+1}}{2^2} + \dots + \frac{j_m}{2^{m - l + 1}} \, .
+\]
+In this notation, the QFT \eqref{eq:qft_def} on \(m\) qubits factorizes into an unentangled tensor product of single-qubit states:
+\begin{equation}
+    \ket{j_1 j_2 \dots j_m} \xrightarrow{\mathrm{QFT}}
+    \frac{1}{\sqrt{2^m}}
+    \left(\ket{0} + e^{2\pi i \, 0.j_m}\ket{1}\right)
+    \otimes \left(\ket{0} + e^{2\pi i \, 0.j_{m-1} j_m}\ket{1}\right)
+    \otimes \dots
+    \otimes \left(\ket{0} + e^{2\pi i \, 0.j_1 j_2 \dots j_m}\ket{1}\right) \, .
+    \label{eq:qft_product}
+\end{equation}
+Equation~\eqref{eq:qft_product} embodies the key mechanism of the QFT: it maps computational basis bit strings directly into single-qubit relative phases (and its inverse maps relative phases back into measurable computational basis states), preserving the entanglement structure of basis states.
+
+\begin{proof}
+    Expanding \(k = \sum_{l=1}^{m} k_l 2^{m-l}\) in binary form inside \eqref{eq:qft_def} with \(N = 2^m\) gives
+    \[
+        \begin{aligned}
+            \frac{1}{\sqrt{2^m}} \sum_{k=0}^{2^m - 1} e^{2\pi i j k / 2^m}\ket{k}
+             & = \frac{1}{\sqrt{2^m}} \sum_{k_1=0}^{1} \cdots \sum_{k_m=0}^{1} \exp\left( 2\pi i j \sum_{l=1}^{m} k_l 2^{-l} \right) \ket{k_1 \dots k_m} \\
+             & = \frac{1}{\sqrt{2^m}} \sum_{k_1=0}^{1} \cdots \sum_{k_m=0}^{1} \bigotimes_{l=1}^{m} e^{2\pi i j k_l 2^{-l}} \ket{k_l}                    \\
+             & = \frac{1}{\sqrt{2^m}} \bigotimes_{l=1}^{m} \left( \ket{0} + e^{2\pi i j 2^{-l}}\ket{1} \right) \, .
+        \end{aligned}
+    \]
+    Substituting \(j = \sum_{r=1}^{m} j_r 2^{m-r}\) into the exponent yields \(j 2^{-l} = \sum_{r=1}^{m} j_r 2^{m - r - l}\). Every term with \(m - r - l \ge 0\) is an integer and contributes a trivial factor \(e^{2\pi i \mathbb{Z}} = 1\), leaving only the fractional tail:
+    \[
+        \begin{aligned}
+            l = 1 & : \quad j 2^{-1} \equiv j_m 2^{-1} = 0.j_m \pmod 1 \, ,                                    \\
+            l = 2 & : \quad j 2^{-2} \equiv j_{m-1} 2^{-1} + j_m 2^{-2} = 0.j_{m-1} j_m \pmod 1 \, ,           \\
+                  & \ \ \vdots                                                                                 \\
+            l = m & : \quad j 2^{-m} = j_1 2^{-1} + j_2 2^{-2} + \dots + j_m 2^{-m} = 0.j_1 j_2 \dots j_m \, .
+        \end{aligned}
+    \]
+    Substituting these fractions back into the tensor product directly establishes \eqref{eq:qft_product}.
+\end{proof}
+
+\paragraph{Circuit Construction, Unitarity and Complexity.}
+Introducing the single-qubit phase rotation gate
+\begin{equation}
+    R_k = \begin{pmatrix} 1 & 0 \\ 0 & e^{2\pi i / 2^k} \end{pmatrix} \, ,
+    \label{eq:qft_rk_gate}
+\end{equation}
+the product state \eqref{eq:qft_product} is synthesized explicitly by the circuit in figure~\ref{fig:qft_circuit}.
+
+\begin{figure}[htbp]
+    \centering
+    \begin{tikzpicture}[
+            scale=0.84,
+            transform shape,
+            gate/.style={
+                    draw=black,
+                    fill=white,
+                    line width=0.5pt,
+                    minimum height=0.56cm,
+                    inner sep=2pt,
+                    font=\small
+                },
+            ketL/.style={anchor=east, inner sep=0pt, font=\small},
+            ketR/.style={anchor=west, inner sep=0pt, font=\small},
+            dots/.style={inner sep=0pt, font=\small}
+        ]
+        % Horizontal wires
+        \draw[line width=0.5pt] (0.08, 0.00) -- (2.18, 0.00);
+        \draw[line width=0.5pt] (2.78, 0.00) -- (12.52, 0.00);
+
+        \draw[line width=0.5pt] (0.08, -1.05) -- (2.18, -1.05);
+        \draw[line width=0.5pt] (2.78, -1.05) -- (6.02, -1.05);
+        \draw[line width=0.5pt] (6.62, -1.05) -- (9.08, -1.05);
+        \draw[line width=0.5pt] (9.68, -1.05) -- (12.52, -1.05);
+
+        \draw[line width=0.5pt] (0.08, -2.75) -- (9.08, -2.75);
+        \draw[line width=0.5pt] (9.68, -2.75) -- (12.52, -2.75);
+
+        \draw[line width=0.5pt] (0.08, -3.80) -- (9.08, -3.80);
+        \draw[line width=0.5pt] (9.68, -3.80) -- (12.52, -3.80);
+
+        % Vertical control lines
+        \draw[line width=0.5pt] (1.60, 0.00) -- (1.60, -1.05);
+        \draw[line width=0.5pt] (3.45, 0.00) -- (3.45, -2.75);
+        \draw[line width=0.5pt] (4.52, 0.00) -- (4.52, -3.80);
+        \draw[line width=0.5pt] (7.30, -1.05) -- (7.30, -2.75);
+        \draw[line width=0.5pt] (8.40, -1.05) -- (8.40, -3.80);
+        \draw[line width=0.5pt] (11.10, -2.75) -- (11.10, -3.80);
+
+        % Control dots
+        \fill (1.60, -1.05) circle (1.6pt);
+        \fill (3.45, -2.75) circle (1.6pt);
+        \fill (4.52, -3.80) circle (1.6pt);
+        \fill (7.30, -2.75) circle (1.6pt);
+        \fill (8.40, -3.80) circle (1.6pt);
+        \fill (11.10, -3.80) circle (1.6pt);
+
+        % Gates on Wire 1
+        \node[gate, minimum width=0.56cm] at (0.72, 0.00) {\(H\)};
+        \node[gate, minimum width=0.64cm] at (1.60, 0.00) {\(R_2\)};
+        \node[gate, minimum width=0.82cm] at (3.45, 0.00) {\(R_{n-1}\)};
+        \node[gate, minimum width=0.66cm] at (4.52, 0.00) {\(R_n\)};
+
+        % Gates on Wire 2
+        \node[gate, minimum width=0.56cm] at (5.45, -1.05) {\(H\)};
+        \node[gate, minimum width=0.82cm] at (7.30, -1.05) {\(R_{n-2}\)};
+        \node[gate, minimum width=0.82cm] at (8.40, -1.05) {\(R_{n-1}\)};
+
+        % Gates on Wire 4
+        \node[gate, minimum width=0.56cm] at (10.22, -2.75) {\(H\)};
+        \node[gate, minimum width=0.64cm] at (11.10, -2.75) {\(R_2\)};
+
+        % Gates on Wire 5
+        \node[gate, minimum width=0.56cm] at (11.98, -3.80) {\(H\)};
+
+        % Horizontal ellipses
+        \node[dots] at (2.48, 0.00) {\(\cdots\)};
+        \node[dots] at (2.48, -1.05) {\(\cdots\)};
+        \node[dots] at (6.32, -1.05) {\(\cdots\)};
+        \node[dots] at (9.38, -1.05) {\(\cdots\)};
+        \node[dots] at (9.38, -2.75) {\(\cdots\)};
+        \node[dots] at (9.38, -3.80) {\(\cdots\)};
+
+        % Vertical ellipses
+        \node[dots] at (-0.32, -1.85) {\(\vdots\)};
+        \node[dots] at (1.60, -1.85) {\(\vdots\)};
+
+        % Left input labels
+        \node[ketL] at (0.00, 0.00) {\(\ket{j_1}\)};
+        \node[ketL] at (0.00, -1.05) {\(\ket{j_2}\)};
+        \node[ketL] at (0.00, -2.75) {\(\ket{j_{n-1}}\)};
+        \node[ketL] at (0.00, -3.80) {\(\ket{j_n}\)};
+
+        % Right output labels
+        \node[ketR] at (12.60, 0.00) {\(\ket{0} + e^{2\pi i \, 0.j_1 \dots j_n}\ket{1}\)};
+        \node[ketR] at (12.60, -1.05) {\(\ket{0} + e^{2\pi i \, 0.j_2 \dots j_n}\ket{1}\)};
+        \node[ketR] at (12.60, -2.75) {\(\ket{0} + e^{2\pi i \, 0.j_{n-1} j_n}\ket{1}\)};
+        \node[ketR] at (12.60, -3.80) {\(\ket{0} + e^{2\pi i \, 0.j_n}\ket{1}\)};
+    \end{tikzpicture}
+    \caption{Efficient quantum circuit for the \(n\)-qubit QFT derived from \eqref{eq:qft_product}. Normalization factors \(1/\sqrt{2}\) and the final SWAP gates reversing the qubit order are omitted.}
+    \label{fig:qft_circuit}
+\end{figure}
+
+Tracking the circuit on an \(m\)-qubit input \(\ket{j_1 j_2 \dots j_m}\):
+\begin{enumerate}
+    \item Applying \(H\) to qubit~1 gives \(H\ket{j_1} = \frac{1}{\sqrt{2}}\left(\ket{0} + e^{2\pi i \, 0.j_1}\ket{1}\right)\) (since \(e^{2\pi i (j_1/2)}\) equals \(+1\) for \(j_1 = 0\) and \(-1\) for \(j_1 = 1\)). Next, applying controlled-\(R_2\) with control qubit~2 and target qubit~1 multiplies the \(\ket{1}\) component of qubit~1 by \(e^{2\pi i j_2 / 2^2}\), producing
+          \[
+              \frac{1}{\sqrt{2}}\left(\ket{0} + e^{2\pi i \, 0.j_1 j_2}\ket{1}\right)\ket{j_2 \dots j_m} \, .
+          \]
+    \item Sequentially applying controlled-\(R_k\) from control qubit \(k\) onto target qubit~1 for \(k = 3, \dots, m\) builds the complete phase \(0.j_1 j_2 \dots j_m\) on qubit~1:
+          \[
+              \frac{1}{\sqrt{2}}\left(\ket{0} + e^{2\pi i \, 0.j_1 j_2 \dots j_m}\ket{1}\right)\ket{j_2 \dots j_m} \, .
+          \]
+    \item Repeating the identical pattern (\(H\) followed by controlled-\(R_2, \dots, R_{m-l+1}\)) on each subsequent qubit \(l = 2, \dots, m\) produces the full tensor product
+          \[
+              \frac{1}{\sqrt{2^m}}\left(\ket{0} + e^{2\pi i \, 0.j_1 \dots j_m}\ket{1}\right)
+              \otimes \left(\ket{0} + e^{2\pi i \, 0.j_2 \dots j_m}\ket{1}\right)
+              \otimes \dots
+              \otimes \left(\ket{0} + e^{2\pi i \, 0.j_m}\ket{1}\right) \, .
+          \]
+    \item Because the output qubits appear in reverse order relative to \eqref{eq:qft_product}, applying \(\lfloor m/2 \rfloor\) SWAP gates at the end restores the exact QFT state.
+\end{enumerate}
+
+Since the QFT is explicitly realized as a composition of unitary gates, the QFT operator is guaranteed to be \textbf{unitary} (and therefore invertible via \(\mathrm{QFT}^{-1} = \mathrm{QFT}^\dagger\)). Counting gates across the \(m\) qubits gives \(m\) gates on wire~1, \(m - 1\) on wire~2, down to \(1\) on wire \(m\), totaling \(\sum_{l=1}^{m} l = \frac{m(m+1)}{2}\), plus at most \(m/2\) SWAPs (\(3\) CNOTs each):
+\begin{equation}
+    \text{QFT gate count} = \frac{m(m + 1)}{2} + \frac{3m}{2} = O(m^2) \, .
+    \label{eq:qft_complexity}
+\end{equation}
+Compared with the classical Fast Fourier Transform (FFT), which requires \(O(m 2^m)\) operations on \(N = 2^m\) entries, the QFT achieves an exponential reduction in gate count.
+
+\begin{remark}[Why the QFT Cannot Directly Speed Up Classical FFTs]
+    \label{rem:qft_no_classical_speedup}
+    Although \eqref{eq:qft_complexity} is exponentially faster than classical FFT, the QFT cannot be used to accelerate the computation of Fourier transforms of classical data: the transformed coefficients \(y_k\) are encoded in quantum amplitudes, and reading them out would require full quantum state tomography (exponentially many repetitions), erasing the quantum speedup. Instead, the QFT is powerful precisely as an internal subroutine inside algorithms such as quantum phase estimation. \hfill \(\diamond\)
+\end{remark}
+
+\subsection{Quantum Phase Estimation (QPE)}
+\label{subsec:qpe}
+
+Suppose a unitary operator \(U\) has an eigenstate \(\ket{u}\) with eigenvalue \(e^{2\pi i \varphi}\) (\(\varphi \in [0, 1)\)), and we are given black-box circuits able to (i) prepare \(\ket{u}\) and (ii) implement controlled-\(U^{2^j}\) gates for non-negative integers \(j\). The goal of \textbf{Quantum Phase Estimation (QPE)} is to estimate the eigenphase \(\varphi\).
+
+The algorithm operates on two registers (figures~\ref{fig:qpe_stage1} and~\ref{fig:qpe_compact}):
+\begin{enumerate}
+    \item \textbf{First (estimation) register:} Initialize \(t\) qubits in \(\ket{0}^{\otimes t}\) and apply \(H^{\otimes t}\) to form the uniform superposition \(\frac{1}{\sqrt{2^t}}\sum_{x=0}^{2^t-1}\ket{x}\). The integer \(t\) sets the binary precision (accuracy) of the estimated phase \(\varphi\).
+    \item \textbf{Second (target) register:} Prepare the eigenstate \(\ket{u}\) in a register of the dimension of the Hilbert space on which \(U\) acts.
+    \item \textbf{Controlled powers of \(U\):} Apply controlled-\(U^{2^j}\) (\(j = 0, 1, \dots, t - 1\)) on the target register controlled by the corresponding qubit of the first register. Because \(U^{2^j}\ket{u} = e^{2\pi i (2^j \varphi)}\ket{u}\), phase kickback leaves the target register unaltered in \(\ket{u}\) and encodes the multiples \(2^j \varphi\) into the phases of the first register:
+          \begin{equation}
+              \frac{1}{\sqrt{2^t}}
+              \left(\ket{0} + e^{2\pi i (2^{t-1}\varphi)}\ket{1}\right)
+              \otimes \dots
+              \otimes \left(\ket{0} + e^{2\pi i (2^1\varphi)}\ket{1}\right)
+              \otimes \left(\ket{0} + e^{2\pi i (2^0\varphi)}\ket{1}\right)
+              \otimes \ket{u} \, .
+              \label{eq:qpe_stage1_state}
+          \end{equation}
+          Suppose \(\varphi\) has an exact \(t\)-bit binary expansion \(\varphi = 0.\varphi_1 \varphi_2 \dots \varphi_t = \sum_{l=1}^{t} \varphi_l 2^{-l}\). Multiplying by \(2^j\) shifts the binary point right by \(j\) places, and terms with \(l \le j\) contribute integers (trivial multiples of \(2\pi\)), leaving
+          \[
+              2^j \varphi \equiv \sum_{l=j+1}^{t} \varphi_l 2^{-(l - j)} = 0.\varphi_{j+1}\varphi_{j+2}\dots\varphi_t \pmod 1 \, .
+          \]
+          State~\eqref{eq:qpe_stage1_state} on the first register is therefore identically
+          \[
+              \frac{1}{\sqrt{2^t}}
+              \left(\ket{0} + e^{2\pi i \, 0.\varphi_t}\ket{1}\right)
+              \otimes \left(\ket{0} + e^{2\pi i \, 0.\varphi_{t-1}\varphi_t}\ket{1}\right)
+              \otimes \dots
+              \otimes \left(\ket{0} + e^{2\pi i \, 0.\varphi_1 \dots \varphi_t}\ket{1}\right)
+              = \mathrm{QFT}\ket{\varphi_1 \varphi_2 \dots \varphi_t} \, .
+          \]
+    \item \textbf{Inverse QFT:} Apply \(\mathrm{QFT}^\dagger\) (which exists because QFT is unitary) to the first register, converting the encoded phases back into the computational basis state \(\ket{\varphi_1 \varphi_2 \dots \varphi_t}\).
+    \item \textbf{Readout:} Measure the first register in the computational basis to read out the first \(t\) binary digits of \(\varphi\) (if \(\varphi\) does not terminate in \(t\) bits, measuring yields a high-probability \(t\)-bit approximation).
+\end{enumerate}
+
+\begin{figure}[htbp]
+    \centering
+    \setlength{\unitlength}{1pt}
+    \begin{picture}(435,188)
+        % Register Labels & Curly Braces
+        \put(68,119){\makebox(0,0)[r]{\shortstack{First register\\\(t\) qubits}}}
+        \put(76,119){\makebox(0,0){\(\left\{\rule{0pt}{62pt}\right.\)}}
+
+        \put(68,22){\makebox(0,0)[r]{Second register}}
+        \put(76,22){\makebox(0,0){\(\left\{\rule{0pt}{14pt}\right.\)}}
+
+        % First Register: Input Kets, Wires & Hadamard Gates
+        \put(98,171){\makebox(0,0)[r]{\(\ket{0}\)}}
+        \put(102,171){\line(1,0){12}}
+        \put(114,161){\framebox(20,20){\(H\)}}
+        \put(134,171){\line(1,0){130}}
+        \put(276,171){\makebox(0,0){\(\cdots\)}}
+        \put(288,171){\line(1,0){56}}
+
+        \put(98,119){\makebox(0,0)[r]{\(\ket{0}\)}}
+        \put(102,119){\line(1,0){12}}
+        \put(114,109){\framebox(20,20){\(H\)}}
+        \put(134,119){\line(1,0){130}}
+        \put(276,119){\makebox(0,0){\(\cdots\)}}
+        \put(288,119){\line(1,0){56}}
+
+        \put(98,93){\makebox(0,0)[r]{\(\ket{0}\)}}
+        \put(102,93){\line(1,0){12}}
+        \put(114,83){\framebox(20,20){\(H\)}}
+        \put(134,93){\line(1,0){130}}
+        \put(276,93){\makebox(0,0){\(\cdots\)}}
+        \put(288,93){\line(1,0){56}}
+
+        \put(98,67){\makebox(0,0)[r]{\(\ket{0}\)}}
+        \put(102,67){\line(1,0){12}}
+        \put(114,57){\framebox(20,20){\(H\)}}
+        \put(134,67){\line(1,0){130}}
+        \put(276,67){\makebox(0,0){\(\cdots\)}}
+        \put(288,67){\line(1,0){56}}
+
+        % Second Register
+        \put(98,22){\makebox(0,0)[r]{\(\ket{u}\)}}
+        \multiput(102,12)(0,5){5}{\line(1,0){44}}
+        \multiput(174,12)(0,5){5}{\line(1,0){10}}
+        \multiput(212,12)(0,5){5}{\line(1,0){10}}
+        \multiput(250,12)(0,5){5}{\line(1,0){16}}
+        \put(276,22){\makebox(0,0){\(\cdots\)}}
+        \multiput(286,12)(0,5){5}{\line(1,0){16}}
+        \multiput(332,12)(0,5){5}{\line(1,0){12}}
+
+        % Controlled-U^{2^k} Gates & Control Dots
+        \put(146,9){\framebox(28,26){\(U^{2^0}\)}}
+        \put(160,35){\line(0,1){32}}
+        \put(160,67){\circle*{3.5}}
+
+        \put(184,9){\framebox(28,26){\(U^{2^1}\)}}
+        \put(198,35){\line(0,1){58}}
+        \put(198,93){\circle*{3.5}}
+
+        \put(222,9){\framebox(28,26){\(U^{2^2}\)}}
+        \put(236,35){\line(0,1){84}}
+        \put(236,119){\circle*{3.5}}
+
+        \put(302,9){\framebox(30,26){\(U^{2^{t-1}}\)}}
+        \put(317,35){\line(0,1){136}}
+        \put(317,171){\circle*{3.5}}
+
+        % Output States
+        \put(348,171){\makebox(0,0)[l]{\(\ket{0} + e^{2\pi i(2^{t-1}\varphi)}\ket{1}\)}}
+        \put(348,119){\makebox(0,0)[l]{\(\ket{0} + e^{2\pi i(2^2\varphi)}\ket{1}\)}}
+        \put(348,93){\makebox(0,0)[l]{\(\ket{0} + e^{2\pi i(2^1\varphi)}\ket{1}\)}}
+        \put(348,67){\makebox(0,0)[l]{\(\ket{0} + e^{2\pi i(2^0\varphi)}\ket{1}\)}}
+        \put(348,22){\makebox(0,0)[l]{\(\ket{u}\)}}
+    \end{picture}
+    \caption{First stage of quantum phase estimation, encoding the binary multiples \(2^j\varphi\) into the relative phases of the \(t\)-qubit estimation register (normalization factors \(1/\sqrt{2}\) omitted).}
+    \label{fig:qpe_stage1}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \begin{tikzpicture}[semithick]
+        \def\xstart{0}
+        \def\xend{8.0}
+        \def\yupper{1}
+        \def\ylower{-0.5}
+
+        % Upper quantum wire
+        \draw (\xstart,\yupper) -- (1.2,\yupper);
+        \draw (1.9,\yupper) -- (4.6,\yupper);
+        \draw (5.8,\yupper) -- (6.5,\yupper);
+
+        % Lower quantum wire
+        \draw (\xstart,\ylower) -- (3.05,\ylower);
+        \draw (3.95,\ylower) -- (\xend,\ylower);
+
+        % Input and output state labels
+        \node[left] at (-0.1,\yupper) {\(\ket{0}\)};
+        \node[left] at (-0.1,\ylower) {\(\ket{u}\)};
+        \node[right] at (\xend+0.1,\ylower) {\(\ket{u}\)};
+
+        % Multi-qubit register slashes
+        \draw (0.45,\yupper-0.2) -- (0.65,\yupper+0.2);
+        \draw (0.45,\ylower-0.2) -- (0.65,\ylower+0.2);
+
+        % Hadamard gate
+        \draw (1.2,0.65) rectangle (1.9,1.35);
+        \node at (1.55,1) {\(H^{\otimes t}\)};
+
+        % Intermediate state label |j>
+        \node[above] at (2.25,\yupper) {\(\scriptstyle \ket{j}\)};
+
+        % Control dot and vertical line
+        \fill (3.5,\yupper) circle (2.2pt);
+        \draw (3.5,\yupper) -- (3.5,-0.15);
+
+        % Controlled-U^j gate
+        \draw (3.05,-0.85) rectangle (3.95,-0.15);
+        \node at (3.5,-0.5) {\(U^j\)};
+
+        % Inverse Fourier transform gate
+        \draw (4.6,0.65) rectangle (5.8,1.35);
+        \node at (5.2,1) {\(\mathrm{FT}^\dagger\)};
+
+        % Measurement box
+        \draw (6.5,0.65) rectangle (7.3,1.35);
+        \draw (6.65,0.82) arc (180:0:0.25);
+        \draw[-{Stealth[length=4pt,width=3pt]}] (6.9,0.78) -- (7.08,1.25);
+    \end{tikzpicture}
+    \caption{Compact circuit overview of the full quantum phase estimation algorithm.}
+    \label{fig:qpe_compact}
+\end{figure}
+
+As this construction illustrates, there is no single universal design rule that generates efficient quantum algorithms; rather, quantum algorithm design relies on composing modular primitives such as interference, phase kickback, and the QFT.
+
+\subsection{Order Finding and Integer Factorization}
+\label{subsec:order_finding}
+
+Given two coprime positive integers \(x, N \in \mathbb{N}\) with \(x < N\) (sharing no common factors), the \textbf{order} of \(x\) modulo \(N\) is defined as the smallest positive integer \(r\) such that
+\begin{equation}
+    x^r \equiv 1 \pmod N \, ,
+    \label{eq:order_def}
+\end{equation}
+meaning that \(x^r - 1\) is divisible by \(N\). Letting \(L = \lceil \log_2 N \rceil\) denote the minimum number of bits required to represent \(N\), no known classical algorithm solves order finding in polynomial time in \(L\) (naive classical search scales exponentially as \(O(2^L)\)).
+
+To solve order finding via QPE, define the modular-multiplication unitary operator \(U\) on an \(L\)-qubit computational basis by
+\begin{equation}
+    U\ket{y} = \ket{xy \bmod N}
+    \label{eq:modular_mult_unitary}
+\end{equation}
+for \(0 \le y < N\) (and \(U\ket{y} = \ket{y}\) for \(N \le y < 2^L\)). For each integer \(s \in \{0, 1, \dots, r - 1\}\), define the normalized state
+\begin{equation}
+    \ket{u_s} = \frac{1}{\sqrt{r}} \sum_{k=0}^{r-1} \exp\left(-\frac{2\pi i s k}{r}\right) \ket{x^k \bmod N} \, .
+    \label{eq:order_finding_eigenstates}
+\end{equation}
+Each \(\ket{u_s}\) is an eigenstate of \(U\) with eigenvalue \(\exp\left(\frac{2\pi i s}{r}\right)\).
+
+\begin{proof}
+    Applying \eqref{eq:modular_mult_unitary} to \eqref{eq:order_finding_eigenstates} and shifting the summation index to \(k' = k + 1\) gives
+    \[
+        \begin{aligned}
+            U\ket{u_s}
+             & = \frac{1}{\sqrt{r}} \sum_{k=0}^{r-1} \exp\left(-\frac{2\pi i s k}{r}\right) \ket{x^{k+1} \bmod N}                                      \\
+             & = \frac{1}{\sqrt{r}} \sum_{k'=1}^{r} \exp\left(-\frac{2\pi i s (k' - 1)}{r}\right) \ket{x^{k'} \bmod N}                                 \\
+             & = \exp\left(\frac{2\pi i s}{r}\right) \frac{1}{\sqrt{r}} \sum_{k'=0}^{r-1} \exp\left(-\frac{2\pi i s k'}{r}\right) \ket{x^{k'} \bmod N}
+            = \exp\left(\frac{2\pi i s}{r}\right) \ket{u_s} \, ,
+        \end{aligned}
+    \]
+    where the \(k' = r\) term matches the \(k' = 0\) term because \(x^r \equiv 1 \equiv x^0 \pmod N\) and \(\exp(-2\pi i s) = 1\).
+\end{proof}
+
+Applying QPE to \(U\) with eigenstate \(\ket{u_s}\) estimates the eigenphase \(\varphi = s/r\), from which \(r\) can be extracted classically using the continued fractions algorithm. However, preparing a single eigenstate \(\ket{u_s}\) directly is impossible because \(r\) is unknown. This obstacle is bypassed by noting that the uniform superposition of all \(r\) eigenstates collapses identically onto the trivial \(L\)-qubit computational basis state \(\ket{1} = \ket{0\cdots 01}\):
+\begin{equation}
+    \frac{1}{\sqrt{r}} \sum_{s=0}^{r-1} \ket{u_s}
+    = \frac{1}{r} \sum_{k=0}^{r-1} \left( \sum_{s=0}^{r-1} \exp\left(-\frac{2\pi i k s}{r}\right) \right) \ket{x^k \bmod N}
+    = \sum_{k=0}^{r-1} \delta_{k, 0} \ket{x^k \bmod N}
+    = \ket{1} \, ,
+    \label{eq:order_finding_init_trick}
+\end{equation}
+where we used the discrete orthogonality identity \(\sum_{s=0}^{r-1} \exp(-2\pi i k s / r) = r\,\delta_{k, 0}\).
+
+\begin{figure}[htbp]
+    \centering
+    \begin{tikzpicture}[semithick]
+        \def\yupper{1.2}
+        \def\ylower{-0.5}
+
+        % Register labels
+        \node[align=center, left] at (-1.1, \yupper) {Register 1\\\(t\) qubits};
+        \node[align=center, left] at (-1.1, \ylower) {Register 2\\\(L\) qubits};
+
+        % Initial state kets
+        \node[left] at (-0.1, \yupper) {\(\ket{0}\)};
+        \node[left] at (-0.1, \ylower) {\(\ket{1}\)};
+
+        % Upper quantum wire segments
+        \draw (0, \yupper) -- (1.1, \yupper);
+        \draw (2.1, \yupper) -- (5.9, \yupper);
+        \draw (7.0, \yupper) -- (7.35, \yupper);
+
+        % Lower quantum wire segments
+        \draw (0, \ylower) -- (2.95, \ylower);
+        \draw (5.05, \ylower) -- (7.0, \ylower);
+
+        % Multi-qubit register slashes
+        \draw (0.45, \yupper-0.18) -- (0.65, \yupper+0.18);
+        \draw (0.45, \ylower-0.18) -- (0.65, \ylower+0.18);
+
+        % Hadamard tensor gate H^{\otimes t}
+        \draw (1.1, 0.8) rectangle (2.1, 1.6);
+        \node at (1.6, 1.2) {\(H^{\otimes t}\)};
+
+        % Intermediate state label |j>
+        \node[above] at (2.45, \yupper) {\(\scriptstyle \ket{j}\)};
+
+        % Control dot and vertical line
+        \fill (4.0, \yupper) circle (2.2pt);
+        \draw (4.0, \yupper) -- (4.0, -0.1);
+
+        % Controlled modular exponentiation gate
+        \draw (2.95, -0.9) rectangle (5.05, -0.1);
+        \node at (4.0, -0.5) {\(x^j \bmod N\)};
+
+        % Inverse Fourier transform gate
+        \draw (5.9, 0.8) rectangle (7.0, 1.6);
+        \node at (6.45, 1.2) {\(\mathrm{FT}^\dagger\)};
+
+        % Measurement box
+        \draw (7.35, 0.85) rectangle (8.15, 1.55);
+        \draw (7.47, 0.98) arc (180:0:0.28);
+        \draw[-{Stealth[length=4pt,width=2.8pt]}] (7.73, 0.94) -- (7.86, 1.46);
+    \end{tikzpicture}
+    \caption{Quantum circuit for the order-finding algorithm, initializing the second (\(L\)-qubit) register in \(\ket{1} = \frac{1}{\sqrt{r}}\sum_{s=0}^{r-1}\ket{u_s}\).}
+    \label{fig:order_finding_circuit}
+\end{figure}
+
+Initializing the second register directly in \(\ket{1}\) (figure~\ref{fig:order_finding_circuit}) runs QPE in parallel over all \(r\) eigenstates: measuring the first register returns a high-precision estimate of \(s/r\) for a uniformly random \(s \in \{0, \dots, r - 1\}\). Classical number theory then recovers \(r\) and yields non-trivial prime factors of \(N\) with constant success probability.
+
+\paragraph{Overall Efficiency.}
+While the QFT subroutine requires \(O(L^2)\) gates and controlled modular exponentiation (together with classical continued fractions) requires \(O(L^3)\) operations, the entire factoring algorithm runs in \textbf{polynomial} time in the bit length \(L = \lceil \log_2 N \rceil\) using only \(O(L)\) qubits, achieving an exponential speedup over classical algorithms.

@@ -1,15 +1,349 @@
 \part{Foundations of Quantum Information and Computation}
 \label{part:foundations}
 
+\chapter{Quantum Information and States}
+\label{ch:physical_info_states_gates}
 
-\chapter{Quantum States, Measurements and Density Operators}
-\label{ch:states_density}
+\section{Information as a Physical Quantity}
+\label{sec:info_physical}
 
-\section{Qubits, Bloch Sphere and Composite Systems}
-\label{sec:qubits_bloch}
+Information does not exist as a purely abstract mathematical entity: encoding, storing, transmitting, or processing information always requires a physical system whose state conveys a message. As summarized by Rolf Landauer's dictum, \textbf{information is physical}. Consequently, the laws of physics constrain what information-processing tasks are possible, and conversely, information-theoretic considerations enforce physical consistency (for example, preventing superluminal signaling and thus preserving special relativity).
 
-\section{Postulates of Quantum Mechanics and Projective Measurements}
-\label{sec:postulates_pvm}
+\subsection{Maxwell's Demon Paradox}
+\label{subsec:maxwell_demon}
 
-\section{Density Operator Formalism, Reduced States and Schmidt Decomposition}
-\label{sec:density_schmidt}
+The physical nature of information is sharply illustrated by \textbf{Maxwell's demon paradox}. Consider an isolated box partitioned into two chambers containing a gas initially at the same uniform temperature \(T\), with a small, frictionless door separating the two sides (figure~\ref{fig:maxwell_demon}). Because the box is isolated, no external agent can exchange energy or matter with it.
+
+\begin{figure}[htbp]
+    \centering
+    % TODO [TIKZ]: Draw Maxwell's demon setup: a rectangular box enclosed by a wavy closed contour labeled "isolated system (no external way to influence it)". A vertical partition divides the box into left and right chambers, with a small sliding door controlled by a small figure (the demon) on top. Inside both chambers draw short and long horizontal arrows representing slow and fast atoms. Beneath the left and right chambers write initial temperatures "T" and "T" (labeled "same temperature"), and below them an arrow labeled "t" leading to "T_1' > T_2'" (or distinct final temperatures T_1' != T_2').
+    \caption{Schematic representation of Maxwell's demon sorting fast and slow atoms between two chambers of an isolated vessel initially at uniform temperature \(T\).}
+    \label{fig:maxwell_demon}
+\end{figure}
+
+An intelligent agent (the demon) monitors individual atoms approaching the partition and operates the door according to their speeds: fast atoms moving toward one chosen chamber are allowed to pass while slow atoms are blocked, and the opposite rule is applied in the reverse direction. Assuming the door is sufficiently light and frictionless, the mechanical work required to open and close it is negligible. Over time \(t\), fast atoms accumulate in one chamber and slow atoms in the other, creating a temperature gradient \(T_1' > T_2'\) between the two halves.
+
+Once a temperature difference is established, one can couple a heat engine between the two chambers to extract mechanical work and restore both halves to their initial uniform temperature \(T\). Taken at face value, this cycle appears to violate the \textbf{second law of thermodynamics} (Kelvin--Planck statement): it is impossible to construct a device operating in a cycle whose sole effect is to extract heat from a single thermal reservoir and convert it entirely into work.
+
+\subsection{Cyclic Closure and Landauer's Erasure Principle}
+\label{subsec:landauer_erasure}
+
+The resolution of the paradox lies in recognizing that the process described above is \emph{not} genuinely cyclic. Although the gas returns to its initial configuration \((T, T)\), the internal memory state of the demon has changed: the demon has recorded information about the velocities and trajectories of the sorted atoms. To restore the entire composite system (gas plus demon) to its initial state and complete a true thermodynamic cycle, the information stored in the demon's memory must be \textbf{erased}.
+
+\begin{figure}[htbp]
+    \centering
+    % TODO [TIKZ]: Draw Landauer erasure with a one-particle piston memory. Top panel: horizontal cylinder divided conceptually into left ("0") and right ("1") halves, with a movable piston at the right end and a single particle dot that can occupy either half ("two states"), annotated with S = k_B \ln 2. Bottom panel: the piston is pushed inward to the center, confining the particle strictly to the left half ("0"), annotated with "moving the piston we erased '1'" and S = k_B \ln 1 = 0.
+    \caption{Thermodynamic model of erasing one bit of information by isothermally compressing a two-state memory into the single logical state \(0\).}
+    \label{fig:landauer_erasure}
+\end{figure}
+
+To quantify the thermodynamic cost of erasure, model a single classical bit of memory as a particle confined to a cylinder that can occupy either the left half (logical state \(0\)) or the right half (logical state \(1\)), in thermal contact with a reservoir at temperature \(T\) (figure~\ref{fig:landauer_erasure}). Initially, the bit can be in either of two equally likely states, so its thermodynamic entropy is \(S_{\mathrm{init}} = k_B \ln 2\). Resetting the memory to the definite state \(0\) regardless of its prior value (erasing state \(1\)) corresponds to isothermally pushing a piston from the right end to the center of the cylinder, confining the particle to a single state with final entropy \(S_{\mathrm{fin}} = k_B \ln 1 = 0\). The resulting entropy change is
+\begin{equation}
+    \Delta S = S_{\mathrm{fin}} - S_{\mathrm{init}} = -k_B \ln 2 \, .
+    \label{eq:landauer_entropy}
+\end{equation}
+By the thermodynamic relation \(\Delta Q = T \Delta S\) for a reversible isothermal process, erasing one bit of information necessarily dissipates heat into the environment of magnitude
+\begin{equation}
+    \Delta Q = T \Delta S = -k_B T \ln 2 \, ,
+    \label{eq:landauer_heat}
+\end{equation}
+requiring at least \(W \ge k_B T \ln 2\) of external work per erased bit. This minimum work cost paid to reset the demon's memory compensates the work extracted from the temperature gradient, restoring full consistency with the second law of thermodynamics.
+
+\section{Pure and Mixed States}
+\label{sec:pure_mixed_states}
+
+Quantum mechanics departs from classical mechanics along two structural axes:
+\begin{itemize}
+    \item \textbf{Linearity:} the state evolution of quantum systems is strictly linear (governed by the superposition principle), whereas classical mechanics is in general non-linear.
+    \item \textbf{Determinism:} classical mechanics is deterministic; in quantum mechanics, continuous time evolution governed by the Schr\"odinger equation is deterministic, whereas the quantum measurement process is intrinsically probabilistic.
+\end{itemize}
+
+\subsection{Classical Mixtures vs. Coherent Superpositions}
+\label{subsec:mixed_vs_superposition}
+
+To distinguish classical uncertainty from quantum superposition, consider two preparation containers, one holding \(N/2\) particles prepared in \(\ket{0}\) and the other holding \(N/2\) particles prepared in \(\ket{1}\) (figure~\ref{fig:mixed_state_boxes}). Combining the contents into a single container of \(N\) particles and mixing them thoroughly produces a situation in which a randomly drawn particle is in state \(\ket{0}\) with probability \(1/2\) \emph{or} in state \(\ket{1}\) with probability \(1/2\).
+
+\begin{figure}[htbp]
+    \centering
+    % TODO [TIKZ]: Draw the mixed-state ensemble illustration. Top: two side-by-side boxes, left containing labels |0>, |0> with "N/2" underneath, right containing labels |1>, |1> with "N/2" underneath. Bottom: a single combined box after shaking containing mixed |0> and |1> labels with "N" underneath.
+    \caption{Operational preparation of a classical statistical mixture of \(N/2\) particles in \(\ket{0}\) and \(N/2\) particles in \(\ket{1}\).}
+    \label{fig:mixed_state_boxes}
+\end{figure}
+
+Such classical statistical uncertainty is described by a \textbf{density operator} (mixed state)
+\begin{equation}
+    \varrho = \sum_i p_i \ket{\psi_i}\bra{\psi_i} \, ,
+    \label{eq:density_operator_def}
+\end{equation}
+where \(p_i \ge 0\) and \(\sum_i p_i = 1\) represent classical probabilities. For the equal mixture of \(\ket{0}\) and \(\ket{1}\), with \(p_0 = p_1 = (N/2)/N = 1/2\), \eqref{eq:density_operator_def} reads
+\begin{equation}
+    \varrho = \frac{1}{2} \ket{0}\bra{0} + \frac{1}{2} \ket{1}\bra{1} = \frac{1}{2}\mathbb{I} \, ,
+    \label{eq:maximally_mixed_qubit}
+\end{equation}
+where the plus sign denotes a classical logical \textbf{OR} (an incoherent statistical combination).
+
+Contrast \eqref{eq:maximally_mixed_qubit} with a single particle prepared in the pure \textbf{coherent superposition} state
+\begin{equation}
+    \ket{+} = \frac{1}{\sqrt{2}} \left( \ket{0} + \ket{1} \right) \, ,
+    \label{eq:plus_state}
+\end{equation}
+where the plus sign represents a coherent quantum \textbf{AND} (both basis components coexist with a definite relative phase).
+
+To observe the physical difference between \eqref{eq:maximally_mixed_qubit} and \eqref{eq:plus_state}, compare measurements along two incompatible bases:
+\begin{itemize}
+    \item \textbf{Measurement of \(Z\):} measuring in the computational basis \(\{\ket{0}, \ket{1}\}\) yields \(\ket{0}\) or \(\ket{1}\) (eigenvalues \(+1\) and \(-1\)) each with probability \(1/2\) for both \(\ket{+}\) and \(\varrho\). A \(Z\) measurement alone cannot distinguish the two states.
+    \item \textbf{Measurement of \(X\):} since \(\ket{+}\) is the eigenstate of \(X\) with eigenvalue \(+1\), measuring \(X\) on \(\ket{+}\) deterministically returns \(+1\) (leaving the system in \(\ket{+}\)) every time. By contrast, rewriting the maximally mixed state in the \(X\) eigenbasis \(\{\ket{+}, \ket{-}\}\) gives \(\varrho = \frac{1}{2}\ket{+}\bra{+} + \frac{1}{2}\ket{-}\bra{-}\), so measuring \(X\) on \(\varrho\) still yields either \(\ket{+}\) (eigenvalue \(+1\)) or \(\ket{-}\) (eigenvalue \(-1\)) with equal probability \(1/2\).
+\end{itemize}
+
+\subsection{Epistemic Interpretation of Quantum States}
+\label{subsec:epistemic_state}
+
+A quantum state is not an intrinsic physical property carried by a system independently of an observer; rather, it encodes the observer's \textbf{knowledge} of how the system was prepared. Consequently, the state description depends on the observer.
+
+\begin{example}[Observer Dependence of Purity]
+    \label{ex:daughter_ignorance}
+    Suppose an observer measures a qubit, obtains the definite pure state \(\ket{0}\), and writes the outcome on a piece of paper. If the observer forgets the outcome and someone (for example, their daughter) removes the note overnight, the physical qubit itself has not changed, yet for that observer the system is now described by a mixed state reflecting the loss of classical information. \hfill \(\diamond\)
+\end{example}
+
+In this sense, a mixed state quantifies the observer's ignorance regarding the preparation of the system; when no such ignorance is present, the state is pure. Throughout this course, mixed states are used to describe single quantum systems (such as individual atoms) under incomplete knowledge, rather than exclusively large statistical ensembles.
+
+\section{Qubits and Composite Systems}
+\label{sec:qubits_bloch_composite}
+
+\subsection{Qubit and Accessible Information}
+\label{subsec:qubit_primitives}
+
+A \textbf{qubit} is not merely an abstract unit of information, but a physical two-level quantum system (analogous to how classical bits are physically realized, for instance, by magnetic domains in a ferromagnet). Denoting an orthonormal basis of its two-dimensional Hilbert space by \(\{\ket{0}, \ket{1}\}\), the most general pure state of a single qubit is
+\begin{equation}
+    \ket{\psi} = \alpha \ket{0} + \beta \ket{1} \, ,
+    \qquad
+    \alpha, \beta \in \mathbb{C} \, ,
+    \qquad
+    |\alpha|^2 + |\beta|^2 = 1 \, .
+    \label{eq:general_qubit}
+\end{equation}
+The plus sign in \eqref{eq:general_qubit} is the coherent quantum sum (logical AND): experimentally creating and preserving this relative coherence against environmental decoherence is the central technological challenge of quantum hardware.
+
+A fundamental subtlety arises when asking how much information can be stored in a single qubit. Since \(\alpha\) and \(\beta\) are continuous complex amplitudes, one could in principle convert an arbitrarily long classical text (such as the entire Bible) into a binary string and map that string onto the continuous polarization angle of a single photon. However, upon performing a projective measurement in the computational basis to read out the state, the qubit collapses irreversibly to either \(\ket{0}\) or \(\ket{1}\), yielding at most a single classical bit of information. Thus, \textbf{encoding} information into a quantum state and \textbf{extracting} information from it are fundamentally distinct processes in quantum mechanics.
+
+This contrasts sharply with classical computation, exemplified by the \textbf{Turing machine} (figure~\ref{fig:turing_machine}), where a read/write head scans cells containing \(0\), \(1\), or a blank symbol and updates them according to a table of instructions. In a classical machine, reading a cell is passive and leaves the stored state unchanged; in quantum mechanics, reading (measuring) a system actively alters its state.
+
+\begin{figure}[htbp]
+    \centering
+    % TODO [TIKZ]: Draw a schematic Turing machine: a horizontal tape divided into square cells (annotated "each cell can be either 0, 1, empty"), a pointer/arrow above one cell labeled "head that reads the cell", and a box to the right connected to the head labeled "list of instructions based on what the head read".
+    \caption{Schematic of a classical Turing machine, where reading a tape cell leaves the underlying physical bit unaltered.}
+    \label{fig:turing_machine}
+\end{figure}
+
+\subsection{The Bloch Sphere Representation}
+\label{subsec:bloch_sphere}
+
+Because \(\alpha, \beta \in \mathbb{C}\) contain four real degrees of freedom constrained by the normalization condition \(|\alpha|^2 + |\beta|^2 = 1\), any pure single-qubit state \eqref{eq:general_qubit} can be parameterized using three real angles \(\gamma, \theta, \varphi\) as
+\begin{equation}
+    \ket{\psi} = e^{i\gamma} \left( \cos\frac{\theta}{2} \ket{0} + e^{i\varphi} \sin\frac{\theta}{2} \ket{1} \right) \, ,
+    \label{eq:bloch_parameterization}
+\end{equation}
+where \(\theta \in [0, \pi]\) and \(\varphi \in [0, 2\pi)\). Here \(e^{i\gamma}\) is a \textbf{global phase}, while \(e^{i\varphi}\) is the \textbf{relative phase} between \(\ket{0}\) and \(\ket{1}\).
+
+The global phase \(e^{i\gamma}\) has no observable physical consequence: for any observable \(\hat{O}\), its expectation value \(\bra{\psi}\hat{O}\ket{\psi}\) pairs the factor \(e^{i\gamma}\) from \(\ket{\psi}\) with \(e^{-i\gamma}\) from \(\bra{\psi}\), so the two factors cancel identically (\(e^{-i\gamma} e^{i\gamma} = 1\)). Dropping the unobservable global phase leaves two real parameters \((\theta, \varphi)\), which specify a unique point on the surface of a unit sphere in \(\mathbb{R}^3\) called the \textbf{Bloch sphere} (figure~\ref{fig:bloch_sphere}). In this geometric picture, pure single-qubit states are unit vectors on the sphere, with \(\ket{0}\) at the north pole (\(\theta = 0\)) and \(\ket{1}\) at the south pole (\(\theta = \pi\)), and unitary single-qubit operations act geometrically as \textbf{rotations} of the Bloch vector.
+
+\begin{figure}[htbp]
+    \centering
+    % TODO [TIKZ]: Draw the Bloch sphere: a unit sphere centered at the origin with Cartesian axes x (coming forward-left), y (pointing right), and z (pointing vertically up). Label the north pole |0> and south pole |1>. Draw a state vector from the origin to a point on the sphere surface labeled |\psi>, with polar angle \theta between +z and |\psi>, dashed vertical projection onto the x--y plane, and azimuthal angle \varphi between +x and the projection. Add side note: "single-qubit operations are rotations".
+    \caption{Geometric representation of a pure single-qubit state \(\ket{\psi}\) on the Bloch sphere with polar angle \(\theta\) and azimuthal angle \(\varphi\).}
+    \label{fig:bloch_sphere}
+\end{figure}
+
+\subsection{Two-Qubit Systems and Entanglement}
+\label{subsec:two_qubits}
+
+Two classical bits span four possible binary configurations \(00, 01, 10, 11\), corresponding to the decimal integers \(0, 1, 2, 3\). By analogy, the four computational basis states of a two-qubit quantum register are denoted interchangeably in binary or decimal notation as
+\[
+    \ket{00} \equiv \ket{0} \, , \qquad
+    \ket{01} \equiv \ket{1} \, , \qquad
+    \ket{10} \equiv \ket{2} \, , \qquad
+    \ket{11} \equiv \ket{3} \, ,
+\]
+where concatenation represents the tensor product of individual single-qubit states, for example \(\ket{01} = \ket{0}\ket{1} = \ket{0}_1 \otimes \ket{1}_2\).
+
+\begin{remark}[Identical Particles in Spatially Separated Qubits]
+    \label{rem:bosonic_qubits}
+    Physical qubits may be realized by identical bosons or fermions. Consider two unentangled bosonic qubits prepared separately in two distinct spatial locations (boxes) in the configuration \(\ket{01}\). One might ask why the state is not explicitly written in symmetrized form. Because the particles occupy distinct, non-overlapping spatial boxes, their positional degrees of freedom already distinguish qubit~1 from qubit~2 (the full wave function is symmetrized with respect to particle exchange across both internal and spatial labels). In the localized mode basis, the computational state is therefore simply written as \(\ket{0}_1 \otimes \ket{1}_2\); particle-exchange symmetrization does not generate physical entanglement. \hfill \(\diamond\)
+\end{remark}
+
+The most general pure state of a two-qubit system is a normalized linear combination of the four computational basis states:
+\begin{equation}
+    \ket{\psi} = \alpha_{00}\ket{00} + \alpha_{01}\ket{01} + \alpha_{10}\ket{10} + \alpha_{11}\ket{11} \, ,
+    \qquad
+    \sum_{i,j \in \{0,1\}} |\alpha_{ij}|^2 = 1 \, .
+    \label{eq:general_two_qubit}
+\end{equation}
+As established in section~\ref{subsec:epistemic_state}, there is no way to determine the unknown amplitudes \(\alpha_{ij}\) from a single copy of the system. Measuring the coefficients experimentally requires preparing many identically prepared copies of \(\ket{\psi}\), measuring each copy, and accumulating outcome statistics.
+
+Suppose we perform a projective measurement on \textbf{qubit~1 alone} in the computational basis and obtain the outcome \(0\) (which occurs with probability \(p(0) = |\alpha_{00}|^2 + |\alpha_{01}|^2\)). Retaining only the compatible basis terms and renormalizing, the joint two-qubit state collapses to
+\begin{equation}
+    \ket{\psi'} = \frac{\alpha_{00}\ket{00} + \alpha_{01}\ket{01}}{\sqrt{|\alpha_{00}|^2 + |\alpha_{01}|^2}} \, .
+    \label{eq:two_qubit_partial_collapse}
+\end{equation}
+
+Finally, pure composite states divide into two qualitatively different classes. A two-qubit state \(\ket{\psi}\) is called a \textbf{product state} (or \textbf{separable state}) if it can be written as a single tensor product of single-qubit states,
+\begin{equation}
+    \ket{\psi} = \ket{\varphi} \otimes \ket{\chi} \, ,
+    \label{eq:separable_state}
+\end{equation}
+as in \(\ket{01} = \ket{0}_1 \otimes \ket{1}_2\). If no single-qubit states \(\ket{\varphi}\) and \(\ket{\chi}\) satisfy \eqref{eq:separable_state}, the state \(\ket{\psi}\) is called \textbf{entangled}.
+
+\section{The No-Cloning Theorem}
+\label{sec:no_cloning}
+
+Because determining an unknown state \(\ket{\psi}\) requires multiple copies, it is natural to ask whether a quantum device can take a single particle in an unknown state \(\ket{\psi}\) and produce exact copies of it. The linearity (unitarity) of quantum mechanics forbids this.
+
+\begin{theorem}[No-Cloning Theorem]
+    \label{thm:no_cloning}
+    There exists no unitary operator \(U\) capable of copying an arbitrary unknown pure quantum state \(\ket{\psi}\) onto a fixed blank target state \(\ket{w}\), that is, satisfying
+    \begin{equation}
+        U \left( \ket{\psi} \otimes \ket{w} \right) = \ket{\psi} \otimes \ket{\psi}
+        \label{eq:cloning_requirement}
+    \end{equation}
+    for all normalized states \(\ket{\psi}\).
+\end{theorem}
+
+\begin{proof}
+    Suppose by contradiction that a unitary operator \(U\) satisfies \eqref{eq:cloning_requirement} for all pure states, and in particular for two arbitrary normalized states \(\ket{\psi}\) and \(\ket{\varphi}\):
+    \[
+        \begin{aligned}
+            \ket{\psi} \otimes \ket{w}    & \xrightarrow{U} \ket{\psi} \otimes \ket{\psi} \, ,       \\
+            \ket{\varphi} \otimes \ket{w} & \xrightarrow{U} \ket{\varphi} \otimes \ket{\varphi} \, .
+        \end{aligned}
+    \]
+    Because \(U\) is unitary (\(U^\dagger U = \mathbb{I}\)), it must preserve inner products. Taking the inner product of the two input states and equating it to the inner product of the two output states gives
+    \begin{equation}
+        \begin{aligned}
+            \left(\bra{\psi} \otimes \bra{w}\right) \left(\ket{\varphi} \otimes \ket{w}\right)
+             & = \left(\bra{\psi} \otimes \bra{w}\right) U^\dagger U \left(\ket{\varphi} \otimes \ket{w}\right)   \\
+             & = \left(\bra{\psi} \otimes \bra{\psi}\right) \left(\ket{\varphi} \otimes \ket{\varphi}\right) \, .
+        \end{aligned}
+        \label{eq:no_cloning_inner_product}
+    \end{equation}
+    Since \(\langle w | w \rangle = 1\), \eqref{eq:no_cloning_inner_product} reduces to
+    \begin{equation}
+        \langle \psi | \varphi \rangle = \left( \langle \psi | \varphi \rangle \right)^2 \, .
+        \label{eq:no_cloning_algebra}
+    \end{equation}
+    The complex equation \(z = z^2\) admits only two solutions, \(z = 1\) and \(z = 0\). Since \(\ket{\psi}\) and \(\ket{\varphi}\) are unit vectors, \eqref{eq:no_cloning_algebra} holds if and only if
+    \[
+        \ket{\varphi} = \ket{\psi}
+        \qquad \text{or} \qquad
+        \ket{\varphi} \perp \ket{\psi} \, .
+    \]
+    Therefore, a single unitary \(U\) can only copy mutually orthogonal states (such as the classical computational basis states \(\ket{0}\) and \(\ket{1}\), recovering classical bit copying), and it is impossible to clone an unknown arbitrary quantum state.
+\end{proof}
+
+\chapter{Quantum Gates, Circuits and Teleportation}
+
+\section{Single-Qubit Gates}
+\label{sec:single_qubit_gates}
+
+\subsection{Classical Single-Bit Gates}
+\label{subsec:classical_single_bit_gates}
+
+In classical digital logic, information flows along a wire into a logic gate that transforms an input bit into an output bit (figure~\ref{fig:classical_single_bit_gates}). Restricting to reversible operations (thereby excluding irreversible erasure maps such as sending both \(0 \to 0\) and \(1 \to 0\)), there are only two possible single-bit gates: the \textbf{Identity} gate and the \textbf{NOT} gate, defined by their truth tables in table~\ref{tab:classical_single_bit_gates}.
+
+\begin{figure}[htbp]
+    \centering
+    % TODO [TIKZ]: Draw two simple classical circuit diagrams: (1) a generic horizontal wire labeled "wire" entering a rectangular box labeled "gate"; (2) the standard classical NOT gate symbol (triangle pointing right with a small inversion circle at its apex).
+    \caption{Circuit notation for a generic classical single-bit gate and the classical NOT gate.}
+    \label{fig:classical_single_bit_gates}
+\end{figure}
+
+\begin{table}[htbp]
+    \centering
+    \caption{Truth tables of the two reversible classical single-bit logic gates.}
+    \label{tab:classical_single_bit_gates}
+    \begin{tabular}{cc c cc}
+        \toprule
+        \multicolumn{2}{c}{\textbf{Identity}} &              & \multicolumn{2}{c}{\textbf{NOT}}                              \\
+        \cmidrule{1-2} \cmidrule{4-5}
+        \textbf{IN}                           & \textbf{OUT} &                                  & \textbf{IN} & \textbf{OUT} \\
+        \midrule
+        \(0\)                                 & \(0\)        &                                  & \(0\)       & \(1\)        \\
+        \(1\)                                 & \(1\)        &                                  & \(1\)       & \(0\)        \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Unitary Single-Qubit Gates}
+\label{subsec:quantum_single_qubit_gates}
+
+Representing the computational basis states as column vectors in \(\mathbb{C}^2\),
+\[
+    \ket{0} = \begin{pmatrix} 1 \\ 0 \end{pmatrix} \, ,
+    \qquad
+    \ket{1} = \begin{pmatrix} 0 \\ 1 \end{pmatrix} \, ,
+\]
+a general single-qubit gate \(U\) acts linearly on an arbitrary pure state according to
+\[
+    \alpha \ket{0} + \beta \ket{1} \xrightarrow{U} \alpha' \ket{0} + \beta' \ket{1} \, .
+\]
+To map valid quantum states to valid quantum states, \(U\) must preserve normalization, ensuring that \(|\alpha|^2 + |\beta|^2 = 1\) implies \(|\alpha'|^2 + |\beta'|^2 = 1\) for all input states. This requirement is equivalent to the \textbf{unitarity condition}
+\begin{equation}
+    U U^\dagger = U^\dagger U = \mathbb{I} \, .
+    \label{eq:single_qubit_unitary}
+\end{equation}
+In contrast to the two reversible classical single-bit gates, \emph{every} \(2 \times 2\) unitary matrix defines a valid single-qubit quantum gate.
+
+The fundamental single-qubit gates introduced in the course are the identity \(\mathbb{I}\), the three \textbf{Pauli gates} (\(X \equiv \sigma_x\), \(Y \equiv \sigma_y\), \(Z \equiv \sigma_z\)), and the \textbf{Hadamard gate} \(H\):
+\begin{equation}
+    \begin{aligned}
+        \mathbb{I}   & = \begin{pmatrix} 1 & 0 \\ 0 & 1 \end{pmatrix} \, ,                     &
+        X = \sigma_x & = \begin{pmatrix} 0 & 1 \\ 1 & 0 \end{pmatrix} \, ,                     &
+        Y = \sigma_y & = \begin{pmatrix} 0 & -i \\ i & 0 \end{pmatrix} \, ,                      \\
+        Z = \sigma_z & = \begin{pmatrix} 1 & 0 \\ 0 & -1 \end{pmatrix} \, ,                    &
+        H            & = \frac{1}{\sqrt{2}} \begin{pmatrix} 1 & 1 \\ 1 & -1 \end{pmatrix} \, .
+    \end{aligned}
+    \label{eq:elementary_single_qubit_gates}
+\end{equation}
+Their action on the computational basis states is summarized in table~\ref{tab:quantum_single_qubit_gates}: \(X\) acts as the quantum bit-flip (NOT) gate, \(Z\) applies a relative phase flip to \(\ket{1}\) while leaving \(\ket{0}\) invariant, and the Hadamard gate \(H\) creates equal coherent superpositions by mapping \(\ket{0} \to \ket{+} = \frac{1}{\sqrt{2}}(\ket{0} + \ket{1})\) and \(\ket{1} \to \ket{-} = \frac{1}{\sqrt{2}}(\ket{0} - \ket{1})\).
+
+\begin{table}[htbp]
+    \centering
+    \caption{Action of the elementary single-qubit quantum gates \(X\), \(Z\), and \(H\) on the computational basis states.}
+    \label{tab:quantum_single_qubit_gates}
+    \begin{tabular}{cccc}
+        \toprule
+        \textbf{Input} & \textbf{\(X\) (Quantum NOT)} & \textbf{\(Z\) (Phase Flip)} & \textbf{\(H\) (Hadamard)}                                      \\
+        \midrule
+        \(\ket{0}\)    & \(\ket{1}\)                  & \(\ket{0}\)                 & \(\ket{+} = \frac{1}{\sqrt{2}}\left(\ket{0} + \ket{1}\right)\) \\
+        \(\ket{1}\)    & \(\ket{0}\)                  & \(-\ket{1}\)                & \(\ket{-} = \frac{1}{\sqrt{2}}\left(\ket{0} - \ket{1}\right)\) \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+In circuit notation, classical and quantum single-qubit gates act on wires from left to right (figure~\ref{fig:single_qubit_circuits}). By linearity, the elementary quantum gates \(X\), \(Z\), and \(H\) transform an arbitrary superposition \(\alpha\ket{0} + \beta\ket{1}\) into \(\alpha\ket{1} + \beta\ket{0}\), \(\alpha\ket{0} - \beta\ket{1}\), and \(\alpha\frac{\ket{0} + \ket{1}}{\sqrt{2}} + \beta\frac{\ket{0} - \ket{1}}{\sqrt{2}}\), respectively.
+
+\begin{figure}[htbp]
+    \centering
+    % TODO [TIKZ]: Draw a two-column comparison of circuit symbols. Left column ("Classical"): classical NOT gate symbol (triangle with inversion circle) with input x and output \bar{x}, annotated x \in \{0, 1\}. Right column ("Quantum"): three horizontal quantum wires each starting from \alpha|0> + \beta|1>, passing respectively through square boxes [X], [Z], and [H], and outputting \alpha|1> + \beta|0>, \alpha|0> - \beta|1>, and \alpha(|0>+|1>)/\sqrt{2} + \beta(|0>-|1>)/\sqrt{2}.
+    \caption{Circuit representation of the classical NOT gate compared with the quantum single-qubit gates \(X\), \(Z\), and \(H\) acting on a general superposition.}
+    \label{fig:single_qubit_circuits}
+\end{figure}
+
+More generally, any \(2 \times 2\) unitary operator \(U\) admits an exact Euler-angle decomposition into three elementary rotations up to a global phase \(e^{i\alpha}\):
+\begin{equation}
+    U = e^{i\alpha}
+    \begin{pmatrix}
+        e^{-i\beta/2} & 0            \\
+        0             & e^{i\beta/2}
+    \end{pmatrix}
+    \begin{pmatrix}
+        \cos\frac{\gamma}{2} & -\sin\frac{\gamma}{2} \\
+        \sin\frac{\gamma}{2} & \cos\frac{\gamma}{2}
+    \end{pmatrix}
+    \begin{pmatrix}
+        e^{-i\delta/2} & 0             \\
+        0              & e^{i\delta/2}
+    \end{pmatrix} \, ,
+    \label{eq:general_single_qubit_unitary}
+\end{equation}
+where \(\alpha, \beta, \gamma, \delta \in \mathbb{R}\). Geometrically, \eqref{eq:general_single_qubit_unitary} represents the most general single-qubit rotation on the Bloch sphere, decomposed into successive rotations around the \(z\), \(y\), and \(z\) axes.
+
