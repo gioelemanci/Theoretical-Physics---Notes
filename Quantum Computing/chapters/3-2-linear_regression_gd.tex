@@ -15,7 +15,7 @@ Consider again the supervised regression task of predicting residential housing 
 
 \begin{table}[htbp]
     \centering
-    \caption{Excerpt of the univariate housing price training set used to introduce linear regression notation (from \texttt{QML2627\_Lecture2.pdf}, slide 3).}
+    \caption{Excerpt of the univariate housing price training set used to introduce linear regression notation.}
     \label{tab:housing_univariate}
     \begin{tabular}{cc}
         \toprule
@@ -141,8 +141,6 @@ Because the hypothesis line is forced to pass through the origin, \(J(\theta_1)\
     For \(\theta_1 = 1\), the hypothesis passes through all three data points and attains the exact minimum \(J(1) = 0\). For \(\theta_1 = 0.5\), the line underpredicts the targets with cost \(J(0.5) = \frac{7}{12} \approx 0.583\); for \(\theta_1 = 0\), the horizontal line yields \(J(0) = \frac{7}{3} \approx 2.333\). Plotting \(J(\theta_1)\) against \(\theta_1\) traces a symmetric convex parabola whose unique vertex identifies the optimal slope \(\theta_1^* = 1\). \hfill \(\diamond\)
 \end{example}
 
-% TODO: Verify whether the specific numerical example or additional intermediate intuition sketches in QML2627_Lecture2.pdf (slides 14--35) include extra details beyond the simplified parabola and 2D contour plots.
-
 Restoring the intercept parameter \(\theta_0\) lifts the cost function from a one-dimensional parabola to a two-dimensional quadratic surface \(J(\theta_0, \theta_1)\) with a characteristic \textbf{bowl shape}. Since three-dimensional surfaces can be awkward to inspect directly, it is standard practice to visualize \(J(\theta_0, \theta_1)\) through its two-dimensional \textbf{contour plots}: closed curves in the \((\theta_0, \theta_1)\) plane along which \(J(\theta_0, \theta_1)\) takes a constant value. For linear regression, these level sets are concentric ellipses whose common center marks the unique global minimum \(\left(\theta_0^*, \theta_1^*\right)\), as depicted in figures~\ref{fig:cost_surface_convexity} and~\ref{fig:gd_in_action_contours}.
 
 In particular, any point along the horizontal axis \(\theta_1 = 0\) of the contour plane corresponds to a flat, constant hypothesis \(h_\theta(x) = \theta_0\) in data space, whereas moving inward toward the center of the ellipses simultaneously adjusts intercept and slope until the line tracks the linear trend of the training data.
@@ -172,17 +170,24 @@ Here \(:=\) denotes the algorithmic assignment operator (overwriting the old par
 Intuitively, for two parameters \((\theta_0, \theta_1)\), one can picture standing at an initial point on a three-dimensional hilly landscape representing \(J(\theta_0, \theta_1)\), looking around \(360^\circ\) to identify the direction of steepest local descent, taking a small step downhill, and repeating until reaching the bottom of a valley (a local minimum). Although visualization is limited to two parameters, the exact same geometric logic generalizes directly to \(n + 1\) parameters. Geometrically, \(\frac{\partial J}{\partial \theta_j}\) measures the slope of the tangent to \(J\) along the \(j\)-th coordinate axis. Whenever the partial derivative is positive (\(\frac{\partial J}{\partial \theta_j} > 0\)), moving rightward would increase \(J\), and the minus sign in \eqref{eq:gd_general_update} decreases \(\theta_j\) toward the valley floor. Conversely, whenever the partial derivative is negative (\(\frac{\partial J}{\partial \theta_j} < 0\)), subtracting a negative quantity increases \(\theta_j\), again moving downhill toward the minimum. Across all coordinates jointly, the negative gradient \(-\nabla_\theta J(\theta)\) points along the direction of steepest descent.
 
 \paragraph{Mandatory Simultaneous Update.}
-A critical implementation rule of gradient descent is that all parameters \(\theta_0, \theta_1, \dots, \theta_n\) must be updated \textbf{simultaneously} at every iteration. In the two-parameter case, all partial derivatives are evaluated using the current values \((\theta_0, \theta_1)\) before any parameter is overwritten:
+A critical implementation rule of gradient descent is that all parameters \(\theta_0, \theta_1, \dots, \theta_n\) must be updated \textbf{simultaneously} at every iteration. In the two-parameter case, all partial derivatives must be evaluated at the current values \((\theta_0, \theta_1)\) before overwriting any parameter:
 \[
     \begin{aligned}
-        \text{temp}_0 & := \theta_0 - \alpha \frac{\partial}{\partial \theta_0} J(\theta_0, \theta_1) \, , \\
-        \text{temp}_1 & := \theta_1 - \alpha \frac{\partial}{\partial \theta_1} J(\theta_0, \theta_1) \, , \\
-        \theta_0      & := \text{temp}_0 \, , \qquad \theta_1 := \text{temp}_1 \, .
+        \text{Correct (simultaneous):} & \qquad
+        \begin{aligned}
+            \text{temp}_0 & := \theta_0 - \alpha \frac{\partial}{\partial \theta_0} J(\theta_0, \theta_1) \, , \\
+            \text{temp}_1 & := \theta_1 - \alpha \frac{\partial}{\partial \theta_1} J(\theta_0, \theta_1) \, , \\
+            \theta_0      & := \text{temp}_0 \, , \qquad \theta_1 := \text{temp}_1 \, ,
+        \end{aligned}
+        \\[6pt]
+        \text{Incorrect (sequential):} & \qquad
+        \begin{aligned}
+            \text{temp}_0 & := \theta_0 - \alpha \frac{\partial}{\partial \theta_0} J(\theta_0, \theta_1) \, , \qquad \theta_0 := \text{temp}_0 \, , \\
+            \text{temp}_1 & := \theta_1 - \alpha \frac{\partial}{\partial \theta_1} J(\theta_0, \theta_1) \, , \qquad \theta_1 := \text{temp}_1 \, .
+        \end{aligned}
     \end{aligned}
 \]
-Updating \(\theta_0\) in place and subsequently using the newly modified \(\theta_0\) to compute \(\frac{\partial J}{\partial \theta_1}\) within the same iteration evaluates the gradient at a mixed point and yields an incorrect implementation of gradient descent.
-
-% TODO: Verify whether QML2627_Lecture2.pdf (slides 36--50) contains a specific handwritten diagram of simultaneous vs. non-simultaneous updates or 1D tangent-slope steps worth citing as an additional figure.
+In the incorrect sequential scheme, overwriting \(\theta_0\) before evaluating \(\frac{\partial J}{\partial \theta_1}\) injects the updated \(\theta_0\) into the second derivative within the same iteration, violating the definition of gradient descent.
 
 \subsection{Convexity, Local Optima, and Automatic Step Decay}
 \label{subsec:convexity_convergence}
@@ -190,7 +195,7 @@ Updating \(\theta_0\) in place and subsequently using the newly modified \(\thet
 Understanding when and how \eqref{eq:gd_general_update} converges hinges on two fundamental properties of gradient descent:
 
 \begin{enumerate}
-    \item \textbf{Convergence with a fixed learning rate \(\alpha\):} It is not necessary to manually decrease \(\alpha\) over time for gradient descent to settle at a minimum. As \(\theta\) approaches a local minimum, the cost surface flattens and the magnitude of the partial derivative \(\left|\frac{\partial J}{\partial \theta_j}\right|\) approaches zero. Because the update increment \(-\alpha \frac{\partial J}{\partial \theta_j}\) is proportional to the local slope, gradient descent automatically takes progressively smaller steps as it nears the optimum. Exactly at a stationary point where \(\nabla_\theta J(\theta^*) = 0\), the update vanishes and \(\theta\) remains fixed at \(\theta^*\).
+    \item \textbf{Convergence with a fixed learning rate \(\alpha\):} It is not necessary to manually decrease \(\alpha\) over time for gradient descent to settle at a minimum. As \(\theta\) approaches a local minimum, the cost surface flattens and the magnitude of the partial derivative \(\left|\frac{\partial J}{\partial \theta_j}\right|\) approaches zero. Because the update increment \(-\alpha \frac{\partial J}{\partial \theta_j}\) is proportional to the local slope, gradient descent automatically takes progressively smaller steps as it nears the optimum. In particular, if \(\theta\) is initialized directly at a local minimum (where the slope vanishes, \(\nabla_\theta J(\theta^*) = 0\)), the update reduces to \(\theta_j := \theta_j - \alpha \cdot 0 = \theta_j\): basic gradient descent performs no change and leaves the solution fixed at that local optimum.
     \item \textbf{Local vs. global optima:} On a generic non-convex cost surface (such as the multi-valley landscape on the left of figure~\ref{fig:cost_surface_convexity}, which arises in non-linear models like neural networks), gradient descent is sensitive to initialization: starting from slightly different initial parameters can lead the trajectory into distinct local minima. By contrast, the squared-error cost function \eqref{eq:mse_cost_general} of linear regression is always a \textbf{convex quadratic function}. A convex function possesses no spurious local minima distinct from the global minimum; consequently, provided the learning rate \(\alpha\) is not chosen too large, gradient descent for linear regression is mathematically guaranteed to converge to the unique global optimum from any starting point.
 \end{enumerate}
 
@@ -251,8 +256,6 @@ In multivariate datasets, input features often span wildly different orders of m
 \end{equation}
 where \(\mu_j = \frac{1}{m} \sum_{i=1}^m x_j^{(i)}\) is the sample mean of feature \(j\) across the training set, and \(s_j\) is a measure of its spread, taken either as the range \(\max_i x_j^{(i)} - \min_i x_j^{(i)}\) or as the sample standard deviation \(\sigma_j\). Under \eqref{eq:feature_scaling_norm}, the elliptical contours of \(J(\theta)\) become nearly circular, enabling gradient descent to take direct, nearly radial steps toward the global minimum.
 
-% TODO: Verify whether QML2627_Lecture2.pdf contains dedicated slides on feature scaling, mean normalization, or polynomial feature engineering (e.g., between slides 72--80 or 94) whose exact diagrams or numerical examples should be cited.
-
 \subsection{Selecting and Diagnosing the Learning Rate}
 \label{subsec:learning_rate}
 
@@ -267,7 +270,7 @@ To verify that gradient descent is operating properly and to tune \(\alpha\), on
 \subsection{The Normal Equation: Analytical Closed-Form Solution}
 \label{subsec:normal_equation}
 
-Rather than approaching the minimum of \(J(\theta)\) iteratively through gradient descent, linear regression admits an exact \textbf{analytical solution} obtained in one step by setting all partial derivatives of \(J(\theta)\) simultaneously to zero: \(\frac{\partial J(\theta)}{\partial \theta_j} = 0\) for all \(j = 0, 1, \dots, n\). This closed-form method is known as the \textbf{normal equation}.
+Rather than approaching the minimum of \(J(\theta)\) iteratively through gradient descent, linear regression admits an exact \textbf{analytical solution} obtained in one step by calculus. The underlying intuition mirrors minimizing a one-dimensional scalar quadratic function \(J(\theta) = a\theta^2 + b\theta + c\) with \(\theta \in \mathbb{R}\), where one simply sets \(\frac{\mathrm{d}J(\theta)}{\mathrm{d}\theta} = 0\) and solves for \(\theta\). Generalizing to \(\theta \in \mathbb{R}^{n+1}\), we set all partial derivatives simultaneously to zero, \(\frac{\partial J(\theta)}{\partial \theta_j} = 0\) for \(j = 0, 1, \dots, n\), and solve for the entire parameter vector in closed form via the \textbf{normal equation}.
 
 \paragraph{Design Matrix Formulation.}
 To express the entire training set in compact matrix form, we stack the transposed augmented feature vectors \(\left(x^{(i)}\right)^T \in \mathbb{R}^{1 \times (n+1)}\) as the rows of the \textbf{design matrix} \(X \in \mathbb{R}^{m \times (n+1)}\) and collect all target values into the column vector \(y \in \mathbb{R}^m\):
@@ -293,6 +296,8 @@ To express the entire training set in compact matrix form, we stack the transpos
     \end{bmatrix} \in \mathbb{R}^m \, .
     \label{eq:design_matrix_def}
 \end{equation}
+
+In the univariate case (\(n = 1\)), \(X\) is simply an \(m \times 2\) matrix whose first column consists entirely of ones and whose second column stores the scalar inputs \(x_1^{(i)}\). For general \(n\), multiplying the \(m \times (n + 1)\) design matrix \(X\) by the \((n + 1)\)-dimensional parameter vector \(\theta\) produces the \(m\)-dimensional prediction vector \(X\theta \in \mathbb{R}^m\), whose \(i\)-th entry is precisely \(h_\theta\left(x^{(i)}\right) = \sum_{j=0}^{n} \theta_j x_j^{(i)}\).
 
 \begin{example}[Design Matrix for the Multivariate Housing Dataset]
     \label{ex:design_matrix_housing}
@@ -334,8 +339,6 @@ Setting \(\nabla_\theta J(\theta) = 0\) yields the linear system \(X^T X \theta 
     \label{eq:normal_equation}
 \end{equation}
 
-% TODO: Verify exact handwritten derivation steps and any non-invertibility / singular-matrix remarks on slides 89--93 of QML2627_Lecture2.pdf, which are stored as image-only pages in the PDF.
-
 \begin{remark}[Non-Invertibility of \(X^T X\)]
     \label{rem:normal_eq_noninvertible}
     The normal equation \eqref{eq:normal_equation} requires \(X^T X\) to be non-singular. In practice, \(X^T X\) fails to be invertible (or becomes numerically singular) in two canonical situations:
@@ -353,7 +356,7 @@ Choosing between gradient descent and the normal equation in practical linear re
 
 \begin{table}[htbp]
     \centering
-    \caption{Comprehensive comparison between Batch Gradient Descent and the Normal Equation for linear regression (adapted from \texttt{QML2627\_Lecture2.pdf}, slide 95).}
+    \caption{Comprehensive comparison between Batch Gradient Descent and the Normal Equation for linear regression.}
     \label{tab:gd_vs_normal_eq}
     \begin{tabular}{p{3.0cm} p{5.5cm} p{5.5cm}}
         \toprule
