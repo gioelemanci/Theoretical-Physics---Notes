@@ -344,3 +344,68 @@ Any lower order in perturbation theory leaves uncompensated flipped links and yi
 where \( \sigma \approx \ln(2 h_z / g^2) + \mathcal{O}(1) \). Equation \eqref{eq:wilson_area_law} is the confining \textbf{area law} for the Wegner-Wilson loop, directly mirroring the linear confining potential \eqref{eq:linear_confinement_potential}. (Note that this Wilson-loop area law, describing exponential decay with the 2D area enclosed by a closed contour \( \Gamma \), is conceptually distinct from the entanglement-entropy area law \( S_A \sim |\partial A| \) of section~\ref{subsec:bipartite_entanglement}.)
 
 In the next lecture, we will evaluate both the static string energy \( V_{QQ} \) and the Wegner-Wilson loop \( \langle W_\Gamma \rangle \) in the opposite small-\( h_z \) regime (\( h_z \ll g^2 \)), where a perimeter-law scaling emerges and establishes \( W_\Gamma \) as a true non-local order parameter for confinement and topological order in pure lattice gauge theories.
+
+% ====== session 23 ======
+
+the meaning of charge in classical electrodynamics... to find a charge in a box if we measure the electric field on the box, and thorugh gauss law we can find the charge inside the box. charge and field are not independent, they are related by gauss law. charge is a spurious concept, often used to make the description local and not introduce non local long range interactions.
+
+speaking about the U(1) symmetry, the charge is given by the angle on the circle, and particles and antiparticles are related by a rotation of 180 degrees on the circle: starting from the vacuum (0 degrees), going clocwise makes antiparticles, going counterclockwise makes particles, and both end up at the same point on the circle (180 degrees). in Z2, a particle is its own antiparticle. in Z3, an antiparticle is equivalent to 2 particles, and in ZN to N-1 particles.
+
+---------
+
+we want to know what happens to the static potential and the wilson loop when we go to the opposite limit of small hz. this problem can be solved analytically and was solved by kitaev in 1997: topological quantum memory. quantum memory is a quantum state that is robust to local perturbations, it has to keep a quantum state alive for a long time. the idea is that if we have a quantum state that is robust to local perturbations, then we can use it to store quantum information. wigner weiscof theorem...
+
+kitaev wanted to design a many body system (Z2 gauge theory) where the wigner weiscof theorem applies as a long time decay, and without caring for quantum computing problems, he solved our hamiltonian in the limit of small hz.
+
+loop notation: if we have a state where the atom in the bond is up we write a thick line, if the atom is down we write a thin line. lets try with gauss law. if we have upupdowndown we would have 2 thick lines and 2 thin lines, if we have updownupdown we would have 2 thick lines and 2 thin lines, if we have upupupup we would have 4 thick lines. the number of thick lines is always even, because of gauss law... all states with parity +1\TODO{add drawings of new notation}
+
+now gauss law is given by counting an even number of dimers (thick lines) around each vertex (counting 0 as even).\TODO{exaples of gauge invariant configurations and gauge variant configurations}
+
+the only configurations that are gauge variant ar the ones that have an odd number of thick lines around a vertex: one can easily see that if we draw dimers without rasing the hand from the paper and always closing the path, we will always have an even number of dimers around each vertex (one can also go upon an already dimed line, so that the number of dimers around a vertex can be 0, 2, or 4). if we pass on the same line twice, we will cancel the dimer but we will still have an even number of dimers around each vertex.
+
+now we have an intuitive way to write wavefunctions associated to the gauge invariant configurations\dots
+
+the hamiltonian can be imagined to be composed of two terms: the first term is the hz term, which is a magnetic field that wants to align all the spins down, and the second term is the g2 term, which is a plaquette term that wants to flip the spins around a plaquette. the two terms are commuting with each other and the second term is a sum of commuting terms (since plaquette operators on different plaquettes commute).
+
+the ground state if it exists, should be something with expectation value of plaquette operator equal to 1 (we have a minus in front of g2), and obviously the ground state should be gauge invariant (physical). sufficient condition.
+
+Kitaev tried to solve it in a single plaquette. if we take a superposition of a state with all spins down and a state with all spins up (4 dimers and 0 dimers), then applying the plaquette operator will flip the state with all spins down to the state with all spins up, and vice versa. so we can take a superposition of these two states, and we will get an eigenstate of the plaquette operator with eigenvalue 1. this is a gauge invariant state, and it is also an eigenstate of the plaquette operator.\TODO{drawing}
+
+if we now consider 2 plaquettes, we can take a superposition of 4 states: 4 up on the left, 4 up on the right, 6 up surrounding the two plaquettes and all down, one can convince himself that this will be a gauge invariant eigenstate for both plaquette operators. the eigenvalue will be 1 for both plaquette operators.\TODO{drawing}
+
+Thus if we take an equal weight superposition of allpossible closed loop configurations we will have a gauge invariant eigenstate of all plaquette operators with eigenvalue 1. this is the ground state of the system in the limit of small hz. expectation value. we could have also other ground states for whatever reason, but this is certainly one of them.
+
+plaquette operators always map closed loop configurations to closed loop configurations, so the ground state is a superposition of all closed loop configurations.
+
+we still want to know what is the expectation value of the wilson loop in this ground state and the static potential. this is the next thing we are going to do.
+
+let us look at the wilson loop. \TODO{drawing of a path for the wilson loop}
+one can see from the drawing that the wilson loop operator can be written as a product of all the plaquette operators inside the loop. so if we compute the expectation value of the wilson loop in the ground state \(\psi_{kitaev} \) , we will get 1, because the ground state is an eigenstate of all plaquette operators with eigenvalue 1. so we have that the expectation value of the wilson loop is 1 for any loop. this is the maximum value that the wilson loop can take, and it is independent of the area of the loop.
+
+if we take h small but finite, we can prove that this guy has corrections, given by the spins on the boundary of the loop. so we will have a perimeter law, and not an area law, governing the exponential corrections to the wilson loop expectation value. also the coefficient of the kitaev state will not be equal weight again, but will get corrections.
+
+this means that the wilson loop operator is a correlation function that can distinguish between the confining phase and the deconfined phase. in the confining phase, we have an area law, and in the deconfined phase we have a perimeter law. this is a non local order parameter that can distinguish between the two phases.
+
+what happens now for the potential Vqq
+
+we want to compute the ground state energy, the ground state energy in the sector with two charges, and the difference between the two energies. we want to see if this difference is finite or infinite when we take the distance between the two charges to infinity.
+
+putting the two charges, we will get local correction, but most of the energy will be the same as the ground state energy, because we only get local costrictions to mantain the parity at the two vertices related to the charges. so we will get a finite energy cost to separate the two charges to infinity, which does not diverge with the distance between the two charges (or the scale of the system). this means that the potential Vqq will be finite when we take the distance between the two charges to infinity. this is a signature of deconfinement, because we can separate the two charges without paying an infinite energy cost.
+
+summarizing: at large h paramagnetic phase, we have confinement (qcd), area law for the wilson loop, and linear potential Vqq. at small h kitaev phase (spin liquid), we have deconfinement (qed), perimeter law for the wilson loop, and finite potential Vqq. this is a phase transition between a confining phase and a deconfined phase: deconfinement-confinement phase transition (3D ising universality class).
+
+to know euristically that these are the only two phases we could simulate the system with monte carlo and see that the specific heat has a single peak at the phase transition, and that the peak diverges with the system size.
+
+topological properties (example of topological order).
+
+the meaning of topological properties means that if we put the system on different topologies, we will have different ground states and properties. square, torus, a donut with two or three holes, a klein bottle (which is non invertible, not orientable), etc. the ground state degeneracy will depend on the topology of the surface. this is a topological property of the system. this is a property that is not related to local order parameters, but to global properties of the system.
+
+now we look at closed strings that we cannot deform smoothly to a point. these are non contractible loops. if we have a torus, we can have two non contractible loops, one around the hole of the donut and one around the body of the donut. on double or triple torus we can have more non contractible loops. and if we deform the torus with a smooth deformation that do not change the topology, we will have the same number of non contractible loops. this is a topological property of the system (an invariance).
+
+chapter 2 and 3 of nakahara on geometry and topology.
+
+paramagnet: all spins in the same direction. on the plane its 1 gs. on the torus we have still 1 gs. on the double torus we have still 1 gs. so the ground state degeneracy is 1 for any topology in a paramagnet: it is a topology invariant property of the system.
+
+spin liquid: we have a superposition of closed loops. on the plane we have 1 gs (one loop on the planar square lattice can be deformed to any other loop using local moves, the plaquette operators): all the states in the kitaev gs can be transformed into each other using local operations. on the torus the situation is different: loops that cannot be deformed to a point (non contractible loops) cannot be transformed into other loops using local moves. so we have different gs on the torus that cannot be transformed into each other using local moves. so we have a gs degeneracy that depends on the topology of the surface. this is a topological property of the system.
+
+there are conserved quantities by the hamiltonian, like the parity of dimers across a cut of the torus. if we take a cut of the torus, we can count the number of dimers that cross the cut. this number is conserved by the hamiltonian, because the hamiltonian only flips plaquettes, and flipping a plaquette does not change the parity of dimers across a cut. so we have a conserved quantity that depends on the topology of the surface. this is a topological property of the system. if we represent the lattice on the torus as a square lattice with periodic boundary conditions, we can take a cut along the horizontal or vertical direction and count the number of dimers that cross the cut. this number is conserved by the hamiltonian, and it can be either even or odd. so we have different sectors of the hilbert space that cannot be connected by the hamiltonian.
