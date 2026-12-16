@@ -1,14 +1,529 @@
-\chapter{Computational Laboratory in Qiskit and PennyLane}
-\label{ch:computational_lab}
+\chapter{Computational Laboratory in PennyLane}
+\label{ch:pennylane_lab}
+
+This chapter translates the digital circuit primitives and variational algorithms of chapter~\ref{ch:digital_vqa} into executable quantum simulations. Following the laboratory sequence of the course, we outline the Python software stack and PennyLane execution model, compare linear-, logarithmic-, and constant-depth preparations of Greenberger--Horne--Zeilinger (GHZ) states, implement quantum phase estimation (QPE) for exact and non-exact eigenphases, and solve for the ground state of the one-dimensional transverse-field Ising chain via the Variational Quantum Eigensolver (VQE) with standard and quantum natural gradient optimization.
 
 \section{Python Environment and PennyLane Execution Model}
-\label{sec:pennylane_setup}
+\label{sec:python_pennylane_env}
+
+The laboratory notebooks can be executed through three standard Python setups: (i) cloud-hosted Jupyter notebooks in Google Colab, (ii) an existing local Python installation, or (iii) a dedicated \texttt{conda} environment managed via Miniconda (on Linux, macOS, or Windows). Installing the core quantum software development kits and optional circuit-plotting libraries requires two \texttt{pip} commands:
+\begin{lstlisting}[language=Python]
+pip install qiskit pennylane
+pip install matplotlib pylatexenc
+\end{lstlisting}
+Full reference manuals and worked tutorials are maintained in the Qiskit API documentation (\texttt{quantum.cloud.ibm.com/docs/en/api}), the PennyLane API documentation (\texttt{docs.pennylane} \texttt{.ai/en/stable/}), and the PennyLane demonstrations library (\texttt{pennylane.ai/demonstrations}).
+
+\paragraph{Execution Model: QNodes, Devices and Sampling Modes.}
+In PennyLane (imported throughout the course under the alias \texttt{import pennylane as qp}), a quantum program separates the abstract gate sequence from the physical or simulated backend through two objects:
+\begin{itemize}
+    \item \textbf{Device:} created via \texttt{qp.device("default.qubit", wires=N)}, specifying an ideal statevector simulator over \(N\) wires (storing \(2^N\) complex amplitudes in memory).
+    \item \textbf{QNode:} a Python function decorated with \texttt{@qp.qnode(dev)} that binds quantum gate operations and a terminal measurement instruction to the device.
+\end{itemize}
+A central operational distinction separates \textbf{analytic} execution from \textbf{finite-shot sampling}:
+\begin{itemize}
+    \item With \texttt{shots=None} (the default), the simulator computes exact quantities directly from the statevector, supporting \texttt{qp.state()}, exact probabilities \texttt{qp.probs(...)}, and exact expectation values \texttt{qp.expval(...)}.
+    \item Passing an explicit integer \texttt{shots=S} (e.g., \texttt{shots=1000} or \texttt{shots=10000}) emulates real hardware readout by drawing \(S\) independent projective samples from the measurement distribution, supporting \texttt{qp.counts()} and introducing finite-sampling statistical fluctuations of order \(O(1/\sqrt{S})\) around exact probabilities and expectation values.
+\end{itemize}
+Circuits are inspected textually via \texttt{qp.draw(qnode)()} or graphically via \texttt{qp.draw\_mpl(qnode)()}.
 
 \section{GHZ State Preparation: Linear, Logarithmic and Constant Depth}
-\label{sec:lab_ghz}
+\label{sec:ghz_depth_lab}
+
+The \(N\)-qubit \textbf{Greenberger--Horne--Zeilinger (GHZ) state} generalizes the Bell pair \(\ket{\Phi^+}\) to a maximally entangled multipartite superposition:
+\begin{equation}
+    \ket{\mathrm{GHZ}_N} = \frac{\ket{00\cdots 0} + \ket{11\cdots 1}}{\sqrt{2}} \, .
+    \label{eq:ghz_state_def}
+\end{equation}
+In the statevector representation, only the first and last computational basis amplitudes are nonzero, each equal to \(1/\sqrt{2} \approx 0.7071\). Measuring all \(N\) qubits in the computational basis yields exclusively the all-zero bitstring \(00\cdots 0\) or the all-one bitstring \(11\cdots 1\), each with theoretical probability \(1/2\). On noisy hardware, minimizing circuit depth while preparing \eqref{eq:ghz_state_def} is essential to limit decoherence. Three distinct circuit topologies achieve linear, logarithmic, and constant depth, respectively (figure~\ref{fig:ghz_depth_comparison} and table~\ref{tab:ghz_depth_comparison}).
+
+\begin{figure}[htbp]
+    \centering
+    \begin{tikzpicture}[
+            >=Stealth,
+            scale=0.92,
+            transform shape,
+            font=\small,
+            qgate/.style={draw=black, fill=white, thick, minimum size=0.50cm, inner sep=0pt}
+        ]
+        % ==============================================================
+        % Panel (a): Linear-depth fan-out circuit (N = 4, depth = 4)
+        % ==============================================================
+        \node[font=\footnotesize] at (2.30, 3.65) {\textbf{(a) Linear depth (\(N = 4\))}};
+
+        \foreach \y in {3.0, 2.2, 1.4, 0.6} {
+                \node[anchor=east] at (-0.10, \y) {\(\ket{0}\)};
+                \draw[thick] (0.00, \y) -- (4.55, \y);
+            }
+
+        \node[qgate] at (0.85, 3.0) {\(H\)};
+
+        % Sequential CNOTs from wire 0 to wires 1, 2, 3
+        \draw[thick] (1.85, 3.0) -- (1.85, 2.04);
+        \fill[black] (1.85, 3.0) circle[radius=2.2pt];
+        \draw[thick] (1.85, 2.2) circle[radius=0.16];
+
+        \draw[thick] (2.80, 3.0) -- (2.80, 1.24);
+        \fill[black] (2.80, 3.0) circle[radius=2.2pt];
+        \draw[thick] (2.80, 1.4) circle[radius=0.16];
+
+        \draw[thick] (3.75, 3.0) -- (3.75, 0.44);
+        \fill[black] (3.75, 3.0) circle[radius=2.2pt];
+        \draw[thick] (3.75, 0.6) circle[radius=0.16];
+
+        % Vertical separator between (a) and (b)
+        \draw[dashed, semithick, gray!65!black] (5.35, 0.25) -- (5.35, 3.85);
+
+        % ==============================================================
+        % Panel (b): Logarithmic-depth tree circuit (depth = 3)
+        % ==============================================================
+        \node[font=\footnotesize] at (8.45, 3.65) {\textbf{(b) Logarithmic depth (\(1 + \lceil\log_2 N\rceil = 3\))}};
+
+        \foreach \y in {3.0, 2.2, 1.4, 0.6} {
+                \node[anchor=east] at (6.20, \y) {\(\ket{0}\)};
+                \draw[thick] (6.30, \y) -- (10.60, \y);
+            }
+
+        \node[qgate] at (7.15, 3.0) {\(H\)};
+
+        % Layer 1: CNOT(0 -> 2)
+        \draw[thick] (8.35, 3.0) -- (8.35, 1.24);
+        \fill[black] (8.35, 3.0) circle[radius=2.2pt];
+        \draw[thick] (8.35, 1.4) circle[radius=0.16];
+
+        % Layer 2 (parallel): CNOT(0 -> 1) and CNOT(2 -> 3)
+        \draw[thick] (9.55, 3.0) -- (9.55, 2.04);
+        \fill[black] (9.55, 3.0) circle[radius=2.2pt];
+        \draw[thick] (9.55, 2.2) circle[radius=0.16];
+
+        \draw[thick] (9.55, 1.4) -- (9.55, 0.44);
+        \fill[black] (9.55, 1.4) circle[radius=2.2pt];
+        \draw[thick] (9.55, 0.6) circle[radius=0.16];
+
+        % Horizontal separator above Panel (c)
+        \draw[dashed, semithick, gray!65!black] (-0.35, -0.10) -- (10.85, -0.10);
+
+        % ==============================================================
+        % Panel (c): Constant-depth dynamic circuit (O(1), N = 4)
+        % ==============================================================
+        \node[font=\footnotesize] at (5.30, -0.60)
+        {\textbf{(c) Constant depth (\(O(1)\) via mid-circuit measurement and reset)}};
+
+        % Wire labels and horizontal wires
+        \foreach \y/\idx in {-1.25/0, -2.20/1, -3.15/2, -4.10/3} {
+                \node[anchor=east, font=\footnotesize] at (0.72, \y) {\(q_{\idx}:\;\ket{0}\)};
+            }
+        \draw[thick] (0.85, -1.25) -- (9.80, -1.25);
+        \draw[thick] (0.85, -2.20) -- (4.35, -2.20);
+        \draw[thick] (6.25, -2.20) -- (9.80, -2.20);
+        \draw[thick] (0.85, -3.15) -- (9.80, -3.15);
+        \draw[thick] (0.85, -4.10) -- (9.80, -4.10);
+
+        % H on even wires (q_0, q_2)
+        \node[qgate] at (1.65, -1.25) {\(H\)};
+        \node[qgate] at (1.65, -3.15) {\(H\)};
+
+        % Parity-entangling CNOTs onto odd wire q_1: CNOT(0->1) then CNOT(2->1)
+        \draw[thick] (2.65, -1.25) -- (2.65, -2.36);
+        \fill[black] (2.65, -1.25) circle[radius=2.2pt];
+        \draw[thick] (2.65, -2.20) circle[radius=0.16];
+
+        \draw[thick] (3.55, -3.15) -- (3.55, -2.04);
+        \fill[black] (3.55, -3.15) circle[radius=2.2pt];
+        \draw[thick] (3.55, -2.20) circle[radius=0.16];
+
+        % Mid-circuit measurement meter on q_1
+        \draw[thick, fill=white] (4.35, -2.45) rectangle (5.05, -1.95);
+        \draw[semithick] (4.48, -2.30) arc[start angle=160, end angle=20, radius=0.22];
+        \draw[->, semithick] (4.70, -2.32) -- (4.88, -2.05);
+
+        % Reset block |0> on q_1
+        \draw[thick, fill=white] (5.55, -2.45) rectangle (6.25, -1.95);
+        \node[font=\footnotesize] at (5.90, -2.20) {\(\ket{0}\)};
+
+        % Classical feed-forward double wire from meter to conditional X on q_2
+        \draw[semithick] (4.67, -2.45) -- (4.67, -2.71) -- (7.17, -2.71) -- (7.17, -2.90);
+        \draw[semithick] (4.73, -2.45) -- (4.73, -2.65) -- (7.23, -2.65) -- (7.23, -2.90);
+        \node[anchor=east, font=\footnotesize] at (4.52, -2.68) {\(m\)};
+
+        % Conditional X correction on q_2
+        \node[qgate] at (7.20, -3.15) {\(X\)};
+
+        % Final parallel CNOT layer entangling odd wires: CNOT(0->1) and CNOT(2->3)
+        \draw[thick] (8.65, -1.25) -- (8.65, -2.36);
+        \fill[black] (8.65, -1.25) circle[radius=2.2pt];
+        \draw[thick] (8.65, -2.20) circle[radius=0.16];
+
+        \draw[thick] (8.65, -3.15) -- (8.65, -4.26);
+        \fill[black] (8.65, -3.15) circle[radius=2.2pt];
+        \draw[thick] (8.65, -4.10) circle[radius=0.16];
+    \end{tikzpicture}
+    \caption{Three circuit topologies preparing the four-qubit GHZ state \(\ket{\mathrm{GHZ}_4}\): (a) sequential linear-depth fan-out, (b) parallel logarithmic-depth tree, and (c) constant-depth dynamic circuit using mid-circuit parity measurement, reset, and classical feed-forward.}
+    \label{fig:ghz_depth_comparison}
+\end{figure}
+
+\subsection{Linear-Depth Preparation in Qiskit and PennyLane}
+\label{subsec:ghz_linear}
+
+The simplest preparation applies a Hadamard gate to qubit~\(0\) followed by \(N - 1\) sequential \(\mathrm{CNOT}\) gates controlled by qubit~\(0\) targeting qubits \(1, \dots, N - 1\). Because all \(\mathrm{CNOT}\) gates share the same control wire, none can be parallelized, yielding total circuit depth \(N\). In Qiskit, the circuit is built with \texttt{QuantumCircuit(num\_qubits)} using \texttt{qc.h(0)} and \texttt{qc.cx(0, i)}, and executed on \texttt{Aer.get\_backend("statevector\_simulator")} either for the exact statevector (\texttt{get\_statevector}) or for finite-shot counts (\texttt{qc.measure\_all()} with \texttt{shots=1000}). The equivalent PennyLane implementation separates the gate sequence from the analytic and sampled QNodes:
+\begin{lstlisting}[language=Python]
+import pennylane as qp
+
+num_qubits = 4
+dev = qp.device("default.qubit", wires=num_qubits)
+
+def ghz_linear():
+    qp.Hadamard(0)
+    for i in range(1, num_qubits):
+        qp.CNOT([0, i])
+
+@qp.qnode(dev)
+def qc_state():
+    ghz_linear()
+    return qp.state()          # exact amplitudes: 1/sqrt(2) on |0000>, |1111>
+
+@qp.qnode(dev, shots=1000)
+def qc_counts():
+    ghz_linear()
+    return qp.counts()         # sampled bitstrings, e.g. {'0000': 491, '1111': 509}
+\end{lstlisting}
+Both Qiskit and PennyLane produce identical statevectors and consistent sampled frequencies (around \(500\) counts each for \texttt{0000} and \texttt{1111} over \(1000\) shots, subject to binomial sampling fluctuations).
+
+\subsection{Logarithmic-Depth Tree Preparation}
+\label{subsec:ghz_log}
+
+Once a qubit has been entangled into the growing GHZ cluster, it can act as a new control wire in parallel with previously entangled qubits. Each parallel \(\mathrm{CNOT}\) layer doubles the number of entangled qubits, reducing the total circuit depth from \(N\) to
+\begin{equation}
+    D_{\log}(N) = 1 + \lceil \log_2 N \rceil \, ,
+    \label{eq:ghz_log_depth}
+\end{equation}
+while keeping the exact same count of \(N - 1\) two-qubit \(\mathrm{CNOT}\) gates. Starting from the largest power-of-two stride below \(N\) and halving \texttt{distance} at each layer keeps parallel gates aligned and handles arbitrary register sizes \(N\) (not only powers of two):
+\begin{lstlisting}[language=Python]
+@qp.qnode(dev, shots=1000)
+def qc_log_depth():
+    qp.Hadamard(0)
+    distance = 1
+    while 2 * distance < num_qubits:
+        distance *= 2
+    while distance >= 1:
+        for control in range(0, num_qubits, 2 * distance):
+            target = control + distance
+            if target < num_qubits:
+                qp.CNOT([control, target])
+        distance //= 2
+    return qp.counts()
+\end{lstlisting}
+The main hardware assumption behind \eqref{eq:ghz_log_depth} is long-range (all-to-all) qubit connectivity, since early layers couple non-adjacent wires separated by distance \(O(N)\).
+
+\subsection{Constant-Depth Dynamic Preparation via Mid-Circuit Measurement}
+\label{subsec:ghz_const}
+
+Using dynamic circuits with mid-circuit measurements, qubit reset, and classical feed-forward (section~\ref{subsec:deferred_measurement}), one can prepare \(\ket{\mathrm{GHZ}_N}\) in strictly \textbf{constant depth} \(O(1)\) using only nearest-neighbor interactions and exactly \(N\) qubits (no extra ancilla overhead):
+\begin{enumerate}
+    \item Initialize all even wires (\(0, 2, 4, \dots\)) in \(\ket{+}\) with a single parallel layer of Hadamard gates.
+    \item Measure the \(Z\)-parity of every adjacent pair of even wires by entangling each intermediate odd wire \(2i + 1\) with its left and right neighbors via two parallel \(\mathrm{CNOT}\) layers, then performing a mid-circuit measurement with \texttt{reset=True} to return the measured odd wires to \(\ket{0}\).
+    \item Compute the running modulo-\(2\) parity classically across the measured outcomes and apply a single parallel layer of conditionally triggered \(X\) gates (\texttt{qp.cond}) to align all even wires into a GHZ state on the even sublattice.
+    \item Apply one final parallel layer of \(\mathrm{CNOT}\) gates from each even wire \(2i\) onto the adjacent reset odd wire \(2i + 1\), folding all odd wires into the full \(N\)-qubit GHZ state.
+\end{enumerate}
+
+\begin{lstlisting}[language=Python]
+@qp.qnode(dev, shots=1000)
+def qc_const_depth():
+    for wire in range(0, num_qubits, 2):
+        qp.Hadamard(wire)
+    for wire in range(1, num_qubits - 1, 2):
+        qp.CNOT([wire - 1, wire])
+    for wire in range(1, num_qubits - 1, 2):
+        qp.CNOT([wire + 1, wire])
+    outcomes = [qp.measure(wire, reset=True)
+                for wire in range(1, num_qubits - 1, 2)]
+    parity = 0
+    for i, outcome in enumerate(outcomes):
+        parity = (parity + outcome) % 2
+        qp.cond(parity, qp.X)(2 * i + 2)
+    for wire in range(1, num_qubits, 2):
+        qp.CNOT([wire - 1, wire])
+    return qp.counts()
+\end{lstlisting}
+
+\begin{table}[htbp]
+    \centering
+    \begin{tabular}{p{3.0cm} c c p{3.3cm} p{3.2cm}}
+        \toprule
+        \textbf{Strategy}      & \textbf{Circuit Depth}       & \textbf{CNOT Count}      & \textbf{Connectivity}     & \textbf{Dynamic Features}                              \\
+        \midrule
+        Linear fan-out         & \(N\)                        & \(N - 1\)                & Star from qubit \(0\)     & None (static)                                          \\
+        Logarithmic tree       & \(1 + \lceil\log_2 N\rceil\) & \(N - 1\)                & All-to-all (long-range)   & None (static)                                          \\
+        Constant-depth dynamic & \(O(1)\)                     & \(\approx \frac{3}{2}N\) & Nearest-neighbor 1D chain & Mid-circuit PVM, \texttt{reset=True}, \texttt{qp.cond} \\
+        \bottomrule
+    \end{tabular}
+    \caption{Resource comparison of the three \(N\)-qubit GHZ state preparation circuits implemented in the laboratory.}
+    \label{tab:ghz_depth_comparison}
+\end{table}
 
 \section{Quantum Phase Estimation Implementation}
-\label{sec:lab_qpe}
+\label{sec:qpe_lab}
+
+To test the quantum phase estimation (QPE) algorithm of section~\ref{subsec:qpe} numerically, we estimate the eigenphase \(\theta \in [0, 1)\) of a unitary operator \(U\) acting on a known eigenstate \(\ket{u}\) satisfying \(U\ket{u} = e^{2\pi i \theta}\ket{u}\).
+
+\subsection{Two-Qubit Phase Kickback Example (\texorpdfstring{\(U = Z\)}{U = Z})}
+\label{subsec:qpe_two_qubit}
+
+Choosing \(U = Z\) and \(\ket{u} = \ket{1}\) gives \(Z\ket{1} = -\ket{1} = e^{2\pi i (1/2)}\ket{1}\), so the exact eigenphase is \(\theta = 1/2 = 0.1_2\). Assigning wire~\(0\) as the single estimation qubit and wire~\(1\) as the target qubit, preparing \(\ket{01}\) with \(X_1\), applying \(H_0\) and \(\mathrm{CZ}\) (\texttt{qp.ctrl(qp.Z(1), control=[0])}) kicks the eigenvalue \(-1\) back as a relative phase onto wire~\(0\):
+\[
+    \ket{00}
+    \xrightarrow{X_1, H_0} \frac{\ket{01} + \ket{11}}{\sqrt{2}}
+    \xrightarrow{\mathrm{CZ}} \frac{\ket{01} - \ket{11}}{\sqrt{2}} = \ket{-} \otimes \ket{1} \, .
+\]
+Because a single-qubit inverse QFT is simply a final Hadamard gate \(H_0\), mapping \(\ket{-} \mapsto \ket{1}\), measuring wire~\(0\) returns outcome \(1\) with probability \(1.0\) (\texttt{[P(0), P(1)] = [0.0, 1.0]}), recovering \(\theta = 1/2\) deterministically.
+
+\subsection{Multi-Qubit Phase Estimation with \texttt{PhaseShift} and Inverse QFT}
+\label{subsec:qpe_four_qubit}
+
+Increasing precision requires \(n_{\mathrm{est}}\) estimation qubits (wires \(0, \dots, n_{\mathrm{est}} - 1\), with wire~\(0\) carrying the most significant bit) and one target wire prepared in \(\ket{1}\). Choosing the parameterized phase gate
+\[
+    U = \mathrm{PhaseShift}(2\pi\theta) = \begin{pmatrix} 1 & 0 \\ 0 & e^{2\pi i \theta} \end{pmatrix} \, ,
+    \qquad
+    U^p = \mathrm{PhaseShift}(2\pi\theta p) \, ,
+\]
+we implement controlled powers \(U^4, U^2, U\) for \(n_{\mathrm{est}} = 3\) followed by \texttt{qp.adjoint(qp.QFT)} on the estimation register:
+\begin{lstlisting}[language=Python]
+import pennylane as qp
+import numpy as np
+
+n_estimation = 3
+dev = qp.device("default.qubit")
+
+@qp.qnode(dev)
+def qpe(theta):
+    est_wires = list(range(n_estimation))
+    target = n_estimation
+    qp.X(wires=target)
+    for wire in est_wires:
+        qp.Hadamard(wires=wire)
+    qp.ctrl(qp.PhaseShift, control=0)(2 * np.pi * theta * 4, wires=target)
+    qp.ctrl(qp.PhaseShift, control=1)(2 * np.pi * theta * 2, wires=target)
+    qp.ctrl(qp.PhaseShift, control=2)(2 * np.pi * theta,     wires=target)
+    qp.adjoint(qp.QFT)(wires=est_wires)
+    return qp.probs(wires=est_wires)
+\end{lstlisting}
+PennyLane orders the \(2^{n_{\mathrm{est}}} = 8\) returned probabilities in binary order (\texttt{000} through \texttt{111}); selecting the peak index \(k = \arg\max_j p_j\) yields the phase estimate \(\hat{\theta} = k / 2^{n_{\mathrm{est}}}\). Comparing two representative test phases highlights the role of binary truncation:
+\begin{itemize}
+    \item \textbf{Non-exact binary fraction (\(\theta = 0.24\)):} Since \(0.24\) cannot be represented exactly with \(3\) binary digits, the probability distribution concentrates on the closest \(3\)-bit bin \texttt{010} (\(k = 2\)), giving \(\hat{\theta} = 2/8 = 0.250000\) with peak probability \(97.94\%\) and residual leakage (\(2.06\%\)) spread over neighboring outcomes.
+    \item \textbf{Exact \(3\)-bit binary fraction (\(\theta = 3/8 = 0.011_2 = 0.375\)):} Because three estimation qubits resolve \(3/8\) without truncation error, the algorithm peaks on \texttt{011} (\(k = 3\)), returning \(\hat{\theta} = 3/8 = 0.375000\) with probability \(100.00\%\).
+\end{itemize}
 
 \section{Variational Ground State of the Transverse-Field Ising Chain}
-\label{sec:lab_vqa_ising}
+\label{sec:vqe_ising_lab}
+
+As a concrete VQE application (section~\ref{subsec:vqe}), we compute the ground-state energy of an \(n\)-qubit one-dimensional transverse-field Ising chain with open boundary conditions (\(n = 5\) in the laboratory):
+\begin{equation}
+    \hat{H} = -\sum_{i=0}^{n-1} X_i - \sum_{i=0}^{n-2} Z_i Z_{i+1} \, ,
+    \label{eq:ising_lab_hamiltonian}
+\end{equation}
+where the first sum is a uniform transverse magnetic field and the second sum represents ferromagnetic nearest-neighbor Ising coupling.
+
+\subsection{Hamiltonian, Benchmark and Hardware-Efficient Ansatz}
+\label{subsec:vqe_ising_ansatz}
+
+In PennyLane, \eqref{eq:ising_lab_hamiltonian} is constructed directly as a linear combination of Pauli strings, matching \eqref{eq:pauli_hamiltonian_decomposition}. For small \(n\), the full \(2^n \times 2^n\) Hamiltonian matrix (\(32 \times 32\) for \(n = 5\)) can be diagonalized exactly via \texttt{eigvalsh} to provide an exact ground-state energy reference \(E_0 \approx -6.026674\); because matrix dimension grows exponentially with \(n\), this benchmark rapidly becomes intractable for larger chains.
+
+\begin{lstlisting}[language=Python]
+import pennylane as qp
+import pennylane.numpy as pnp
+
+num_qubits = 5
+x_field = sum(qp.PauliX(i) for i in range(num_qubits))
+zz_coupling = sum(qp.PauliZ(i) @ qp.PauliZ(i + 1)
+                  for i in range(num_qubits - 1))
+ham = -x_field - zz_coupling
+
+min_energy = min(pnp.linalg.eigvalsh(ham.matrix()))  # -6.026674
+\end{lstlisting}
+
+To approximate the ground state variationally, we employ a \(2\)-layer hardware-efficient ansatz (\texttt{num\_layers = 2}, totaling \(2n = 10\) variational angles \(\theta_{l,i}\)), where each layer applies a parameterized \(R_y(\theta_{l,i})\) rotation on every wire followed by a nearest-neighbor \(\mathrm{CNOT}\) ladder (figure~\ref{fig:ising_vqe_ansatz}):
+\begin{lstlisting}[language=Python]
+device = qp.device("default.qubit")
+num_layers = 2
+
+def layer(params):
+    for i in range(num_qubits):
+        qp.RY(params[i], wires=i)
+    for i in range(num_qubits - 1):
+        qp.CNOT(wires=[i, i + 1])
+
+@qp.qnode(device, shots=10000)
+def circuit(params):
+    for k in range(num_layers):
+        layer(params[k])
+        qp.Barrier()
+    return qp.expval(ham)
+\end{lstlisting}
+Notice that the QNode evaluates \texttt{qp.expval(ham)} using \(10\,000\) finite shots. While theorem~\ref{thm:variational_theorem} guarantees \(\langle \hat{H} \rangle_{\vec{\theta}} \ge E_0\) for the exact expectation value, finite-shot estimates exhibit small statistical fluctuations around the true energy curve.
+
+\begin{figure}[htbp]
+    \centering
+    \begin{tikzpicture}[
+            scale=0.88,
+            transform shape,
+            font=\small,
+            rgate/.style={draw=black, fill=white, thick, minimum width=1.18cm, minimum height=0.50cm, inner sep=1pt, font=\footnotesize}
+        ]
+        % Top layer braces
+        \draw[semithick, decorate, decoration={brace, amplitude=5pt}]
+        (0.65, 3.68) -- (4.85, 3.68);
+        \node[above=5pt, font=\footnotesize] at (2.75, 3.68) {\textbf{Layer 1}};
+
+        \draw[semithick, decorate, decoration={brace, amplitude=5pt}]
+        (5.75, 3.68) -- (9.95, 3.68);
+        \node[above=5pt, font=\footnotesize] at (7.85, 3.68) {\textbf{Layer 2}};
+
+        % Five horizontal wires (q_0 to q_4)
+        \foreach \y/\idx in {3.2/0, 2.4/1, 1.6/2, 0.8/3, 0.0/4} {
+                \node[anchor=east, font=\footnotesize] at (-0.10, \y) {\(q_{\idx}:\;\ket{0}\)};
+                \draw[thick] (0.00, \y) -- (11.10, \y);
+            }
+
+        % Layer 1: RY rotations
+        \foreach \y/\idx in {3.2/0, 2.4/1, 1.6/2, 0.8/3, 0.0/4} {
+                \node[rgate] at (1.25, \y) {\(R_y(\theta_{0,\idx})\)};
+            }
+
+        % Layer 1: Nearest-neighbor CNOT ladder
+        \foreach \x/\ya/\yb in {2.45/3.2/2.4, 3.15/2.4/1.6, 3.85/1.6/0.8, 4.55/0.8/0.0} {
+                \draw[thick] (\x, \ya) -- (\x, \yb - 0.16);
+                \fill[black] (\x, \ya) circle[radius=2.2pt];
+                \draw[thick] (\x, \yb) circle[radius=0.16];
+            }
+
+        % Barrier after Layer 1
+        \draw[dashed, semithick, gray!65!black] (5.25, -0.35) -- (5.25, 3.62);
+
+        % Layer 2: RY rotations
+        \foreach \y/\idx in {3.2/0, 2.4/1, 1.6/2, 0.8/3, 0.0/4} {
+                \node[rgate] at (6.35, \y) {\(R_y(\theta_{1,\idx})\)};
+            }
+
+        % Layer 2: Nearest-neighbor CNOT ladder
+        \foreach \x/\ya/\yb in {7.55/3.2/2.4, 8.25/2.4/1.6, 8.95/1.6/0.8, 9.65/0.8/0.0} {
+                \draw[thick] (\x, \ya) -- (\x, \yb - 0.16);
+                \fill[black] (\x, \ya) circle[radius=2.2pt];
+                \draw[thick] (\x, \yb) circle[radius=0.16];
+            }
+
+        % Barrier after Layer 2
+        \draw[dashed, semithick, gray!65!black] (10.35, -0.35) -- (10.35, 3.62);
+
+        % Right curly brace and energy expectation readout
+        \draw[semithick, decorate, decoration={brace, amplitude=5pt}]
+        (11.28, 3.38) -- (11.28, -0.18);
+        \node[anchor=west, align=left, font=\small] at (11.55, 1.60)
+        {\(\langle \hat{H} \rangle_{\vec{\theta}}\)\\[2pt]{\footnotesize(\(10^4\) shots)}};
+    \end{tikzpicture}
+    \caption{Two-layer hardware-efficient variational ansatz used to approximate the ground state of the five-qubit transverse-field Ising Hamiltonian \eqref{eq:ising_lab_hamiltonian}.}
+    \label{fig:ising_vqe_ansatz}
+\end{figure}
+
+\subsection{Standard Gradient Descent vs. Quantum Natural Gradient}
+\label{subsec:vqe_gd_vs_qng}
+
+Starting from a random parameter tensor \texttt{init\_params = pnp.random.rand(num\_layers, num\_qubits)}, we minimize \(\langle \hat{H} \rangle_{\vec{\theta}}\) over \(80\) iterations with fixed step size \(\eta = 0.05\) using two optimizers initialized at the exact same point:
+\begin{enumerate}
+    \item \textbf{Standard Gradient Descent (\texttt{qp.GradientDescentOptimizer}):} Updates parameters according to the Euclidean rule
+          \begin{equation}
+              \vec{\theta}_{t+1} = \vec{\theta}_t - \eta \nabla_{\vec{\theta}} \langle \hat{H} \rangle_{\vec{\theta}_t} \, ,
+              \label{eq:vqe_euclidean_gd}
+          \end{equation}
+          treating all parameter directions isotropically with the same step size \(\eta\). However, equal displacements \(\Delta \theta_k\) in parameter space generally move the prepared quantum state \(\ket{\psi(\vec{\theta})}\) by vastly different distances in Hilbert space.
+    \item \textbf{Quantum Natural Gradient (\texttt{qp.QNGOptimizer}):} Incorporates the geometry of the parameterized quantum state manifold (via the Fubini--Study metric tensor), effectively performing a local re-parameterization so that each update step reflects actual distances in quantum state space rather than raw coordinate space.
+\end{enumerate}
+
+\begin{lstlisting}[language=Python]
+eta, iters = 0.05, 80
+init_params = pnp.random.rand(num_layers, num_qubits)
+
+def run_vqe(optimizer):
+    params = pnp.copy(init_params)
+    history = []
+    for _ in range(iters):
+        params, energy = optimizer.step_and_cost(circuit, params)
+        history.append(energy)
+    return history
+
+energies_gd  = run_vqe(qp.GradientDescentOptimizer(stepsize=eta))
+energies_qng = run_vqe(qp.QNGOptimizer(stepsize=eta))
+\end{lstlisting}
+
+Comparing both trajectories against the exact benchmark \(E_0 = -6.026674\) highlights three practical features of NISQ variational optimization: (i) \texttt{QNGOptimizer} typically converges substantially faster in iteration count than Euclidean gradient descent from the same initialization because it accounts for state-space curvature; (ii) convergence quality remains bounded by both ansatz expressibility (two layers may not contain the exact ground state) and local minima reached from random initialization; and (iii) independent finite-shot runs display sampling noise around the plateau energy.
+
+\section{Quantum Teleportation with Mid-Circuit Feed-Forward}
+\label{sec:teleportation_lab}
+
+This laboratory implements the three-qubit quantum teleportation protocol of section~\ref{subsec:teleportation_protocol} (figure~\ref{fig:teleportation_circuit}) in PennyLane, illustrating arbitrary single-qubit state preparation, mid-circuit Bell measurements, and classical feed-forward on an analytic simulator.
+
+\paragraph{Random State Preparation.}
+To verify teleportation on a non-trivial state rather than a computational basis vector, we first generate a random normalized single-qubit state \(\ket{\psi} = \alpha\ket{0} + \beta\ket{1}\) with complex amplitudes \(\alpha, \beta \in \mathbb{C}\) satisfying \(|\alpha|^2 + |\beta|^2 = 1\):
+\begin{lstlisting}[language=Python]
+import numpy as np
+import pennylane as qp
+
+alpha = np.random.rand() + 1j * np.random.rand()
+beta  = np.random.rand() + 1j * np.random.rand()
+norm  = np.sqrt(np.abs(alpha)**2 + np.abs(beta)**2)
+alpha, beta = alpha / norm, beta / norm
+psi = np.array([alpha, beta])
+
+print("|alpha|^2 =", np.abs(alpha)**2)
+print("|beta|^2  =", np.abs(beta)**2)
+\end{lstlisting}
+
+\paragraph{Complete PennyLane Circuit.}
+Assigning wire~\(0\) to Alice's unknown state \(\ket{\psi}\), wire~\(1\) to Alice's half of the shared Bell pair \(\ket{\Phi^+}_{12}\), and wire~\(2\) to Bob's distant qubit, the completed teleportation QNode proceeds through five steps matching table~\ref{tab:teleportation_corrections}:
+\begin{enumerate}
+    \item Load the target vector \texttt{psi} onto wire~\(0\) using \texttt{qp.StatePrep(psi, wires=0)}.
+    \item Prepare the entangled Bell pair \(\ket{\Phi^+}_{12}\) on wires~\(1\) and~\(2\) via \(H_1\) followed by \(\mathrm{CNOT}_{1 \to 2}\).
+    \item Disentangle wires~\(0\) and~\(1\) from the Bell basis to the computational basis via \(\mathrm{CNOT}_{0 \to 1}\) followed by \(H_0\).
+    \item Perform mid-circuit computational-basis measurements \texttt{m0 = qp.measure(0)} and \texttt{m1 = qp.measure(1)}.
+    \item Apply the conditional Pauli corrections \(Z^{m_0} X^{m_1}\) on Bob's wire~\(2\) using \texttt{qp.cond}, applying \(X\) conditioned on \texttt{m1} first and \(Z\) conditioned on \texttt{m0} second, and return \texttt{qp.probs(wires=2)}.
+\end{enumerate}
+
+\begin{lstlisting}[language=Python]
+dev = qp.device("default.qubit", wires=3)
+
+@qp.qnode(dev)
+def teleport_circuit():
+    # 1. Prepare |psi> on qubit 0
+    qp.StatePrep(psi, wires=0)
+
+    # 2. Prepare Bell state |Phi^+> on qubits 1 and 2
+    qp.Hadamard(wires=1)
+    qp.CNOT(wires=[1, 2])
+
+    # 3. Bell-basis disentangling on qubits 0 and 1
+    qp.CNOT(wires=[0, 1])
+    qp.Hadamard(wires=0)
+
+    # 4. Mid-circuit measurements on Alice's qubits
+    m0 = qp.measure(0)
+    m1 = qp.measure(1)
+
+    # 5. Conditional Pauli recovery Z^{m0} X^{m1} on Bob's qubit
+    qp.cond(m1, qp.X)(wires=2)
+    qp.cond(m0, qp.Z)(wires=2)
+
+    return qp.probs(wires=2)
+
+prob0, prob1 = teleport_circuit()
+print("Prob |0> =", prob0)
+print("Prob |1> =", prob1)
+\end{lstlisting}
+
+Executing \texttt{teleport\_circuit()} returns \texttt{prob0} and \texttt{prob1} matching \(|\alpha|^2\) and \(|\beta|^2\) to machine precision. Notice that because \texttt{dev} runs in analytic mode (\texttt{shots=None}), PennyLane evaluates the mid-circuit measurements and \texttt{qp.cond} instructions without finite-sampling noise by internally applying the principle of deferred measurement (theorem~\ref{thm:deferred_measurement}).
+
+\begin{remark}[Full-State Verification and Role of Classical Communication]
+    \label{rem:teleport_lab_checks}
+    Two diagnostic checks deepen the physical interpretation of this exercise:
+    \begin{itemize}
+        \item \textbf{Verifying the relative phase:} Checking \texttt{qp.probs(wires=2)} confirms only the diagonal probabilities \(|\alpha|^2\) and \(|\beta|^2\), which are blind to the relative phase between \(\alpha\) and \(\beta\). Replacing the return statement with \texttt{qp.density\_matrix(wires=2)} recovers the full \(2 \times 2\) reduced state \(\varrho_2 = \ket{\psi}\bra{\psi}\) (matching \texttt{np.outer(psi, psi.conj())} with unit fidelity \(\bra{\psi}\varrho_2\ket{\psi} = 1\)), confirming that the coherent relative phase is also faithfully teleported.
+        \item \textbf{Omitting the conditional gates:} Commenting out the two \texttt{qp.cond} lines leaves Bob without Alice's classical bits; the circuit then returns \(\texttt{prob0} = \texttt{prob1} = 0.5\) (and \(\varrho_2 = \mathbb{I}/2\)) for every input \(\ket{\psi}\), numerically verifying the no-signaling density-operator result \eqref{eq:teleport_bob_reduced} of section~\ref{subsec:teleportation_density}.
+    \end{itemize} \hfill \(\diamond\)
+\end{remark}

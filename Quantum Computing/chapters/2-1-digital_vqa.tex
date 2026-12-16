@@ -1,18 +1,430 @@
 \part{Digital Quantum Circuits and Variational Algorithms}
-\label{part:digital_vqa_lab}
-
+\label{part:digital_variational}
 
 \chapter{Digital Quantum Computing and Variational Algorithms}
 \label{ch:digital_vqa}
 
+Having established the theoretical foundations of quantum information, universal gate sets, error correction, and fault-tolerant algorithms in part~\ref{part:foundations}, we now turn to how quantum computations are executed on realistic hardware platforms and how hybrid variational protocols exploit noisy intermediate-scale quantum (NISQ) processors.
+
 \section{Circuit Model, Gate Universality, PVMs and Deferred Measurement}
-\label{sec:digital_recap}
+\label{sec:circuit_pvm_deferred}
+
+From a hardware-execution perspective, a digital quantum processor mirrors a classical digital computer through three structural components: a register of \(N\) physical qubits encoding information, a sequence of unitary logic gates evolving the register, and projective measurements extracting classical bitstrings. While the abstract circuit rules were introduced in sections~\ref{sec:single_qubit_gates}--\ref{sec:measurements_circuits}, physical execution imposes specific operational conventions:
+\begin{itemize}
+    \item \textbf{Fiducial initialization:} Physical registers are always initialized in the all-zero computational basis state \(\ket{00\cdots 0}\). Preparing \(\ket{1}\) on a given wire requires applying an \(X\) gate, whereas preparing an equal superposition \(\ket{\pm}\) requires applying a Hadamard gate \(H\).
+    \item \textbf{Native universal gate sets:} Rather than implementing arbitrary multi-qubit unitaries directly, physical hardware compiles algorithms into a small native universal gate set, typically single-qubit rotations combined with one entangling two-qubit gate such as \(\mathrm{CNOT}\) or \(\mathrm{CZ}\) (as in superconducting processors like IBM Heron). Higher-order gates such as the Toffoli gate (section~\ref{subsec:toffoli_gate}) are decomposed into sequences of single- and two-qubit gates.
+    \item \textbf{Computational-basis readout:} Hardware detectors measure exclusively in the computational basis \(\{\ket{0}, \ket{1}\}\). Measuring a single-qubit state \(\ket{\psi} = a\ket{0} + b\ket{1}\) in another orthonormal basis, such as the Hadamard basis \(\{\ket{+}, \ket{-}\}\), is implemented by first applying a basis-changing unitary \(H\) and then measuring in \(\{\ket{0}, \ket{1}\}\):
+          \[
+              H\left(a\ket{0} + b\ket{1}\right)
+              = \frac{a + b}{\sqrt{2}}\ket{0} + \frac{a - b}{\sqrt{2}}\ket{1} \, ,
+          \]
+          which maps the outcome probabilities \(p_+ = |a + b|^2/2\) and \(p_- = |a - b|^2/2\) onto outcomes \(0\) and \(1\), respectively (compare section~\ref{subsec:measurement_other_basis}).
+\end{itemize}
+
+\subsection{Projection-Valued Measures (PVMs)}
+\label{subsec:pvm}
+
+In the circuit model, ideal projective measurements are formalized as \textbf{projection-valued measures (PVMs)}. Consider a Hermitian observable \(A\) with spectral decomposition
+\begin{equation}
+    A = \sum_{m} \lambda_m P_m \, ,
+    \qquad
+    P_m = \ket{\psi_m}\bra{\psi_m} \, ,
+    \label{eq:pvm_spectral}
+\end{equation}
+where \(\lambda_m \in \mathbb{R}\) are the real eigenvalues (for non-degenerate spectra) and \(\{P_m\}\) is a complete set of mutually orthogonal rank-one projectors satisfying
+\begin{equation}
+    P_m P_{m'} = \delta_{m m'} P_m \, ,
+    \qquad
+    \sum_{m} P_m = \mathbb{I} \, .
+    \label{eq:pvm_completeness}
+\end{equation}
+Expanding an arbitrary pure state in the eigenbasis of \(A\) as \(\ket{\psi} = \sum_m c_m \ket{\psi_m}\), performing the PVM associated with \(A\) is both probabilistic and destructive: outcome \(\lambda_m\) is recorded with probability \(p_m = \bra{\psi}P_m\ket{\psi} = |c_m|^2\), and the system collapses irreversibly into the post-measurement eigenstate \(\ket{\psi_m}\).
+
+\subsection{Mid-Circuit Measurements and the Deferred Measurement Principle}
+\label{subsec:deferred_measurement}
+
+In standard quantum algorithms, computation follows a static linear flow: state preparation, unitary circuit evolution up to total depth \(T\), and terminal measurement of all registers. Modern quantum hardware also supports \textbf{dynamic circuits} incorporating \textbf{mid-circuit measurements}: a PVM is applied to a subset of qubits at an intermediate circuit depth \(t < T\), collapsing the measured qubits to a classical outcome \(m\) while the unmeasured qubits continue evolving coherently. Subsequent quantum gates on the remaining qubits may be applied conditionally on the classical outcome \(m\) (feed-forward), and measured qubits can optionally be reinitialized (\textbf{reset}) to \(\ket{0}\) for reuse later in the circuit, as already encountered in quantum teleportation (section~\ref{subsec:teleportation_protocol}) and syndrome-based error correction (section~\ref{sec:three_qubit_bit_flip_code}).
+
+Whenever classical feed-forward is used without reusing the measured wire, mid-circuit measurements can always be pushed to the end of the circuit without altering the output statistics.
+
+\begin{theorem}[Principle of Deferred Measurement]
+    \label{thm:deferred_measurement}
+    Measurements commute with classically controlled operations: delaying a mid-circuit measurement to the end of a quantum circuit and replacing any classically conditioned gate \(U_m\) by a coherently controlled quantum gate \(\sum_m \ket{m}\bra{m} \otimes U_m\) leaves the joint probability distribution of all measurement outcomes unchanged.
+\end{theorem}
+
+Figure~\ref{fig:deferred_measurement} illustrates theorem~\ref{thm:deferred_measurement} for a two-qubit circuit in which a computational-basis measurement on the first qubit controls a conditional unitary \(U\) on the second qubit. Because the conditional operator \(\ket{0}\bra{0} \otimes \mathbb{I} + \ket{1}\bra{1} \otimes U\) commutes with the projectors \(\ket{0}\bra{0} \otimes \mathbb{I}\) and \(\ket{1}\bra{1} \otimes \mathbb{I}\) on the control register, measuring before or after the controlled gate produces identical reduced states and outcome probabilities.
+
+\begin{figure}[htbp]
+    \centering
+    \begin{tikzpicture}[
+            >=Stealth,
+            font=\small,
+            qgate/.style={draw=black, fill=white, thick, minimum size=0.60cm, inner sep=0pt}
+        ]
+        % ==============================================================
+        % Left circuit: Mid-circuit measurement + classical feed-forward
+        % ==============================================================
+        \node[font=\footnotesize] at (2.15, 1.75) {\textbf{Mid-circuit measurement}};
+
+        \draw[thick] (0.0, 1.05) -- (1.45, 1.05);
+        \draw[thick] (0.0, 0.00) -- (4.30, 0.00);
+
+        % Meter box on top wire
+        \draw[thick, fill=white] (1.45, 0.73) rectangle (2.25, 1.37);
+        \draw[semithick] (1.60, 0.92) arc[start angle=160, end angle=20, radius=0.26];
+        \draw[->, semithick] (1.85, 0.89) -- (2.06, 1.25);
+
+        % Double classical control wire down to U
+        \draw[semithick] (2.25, 1.085) -- (3.185, 1.085) -- (3.185, 0.30);
+        \draw[semithick] (2.25, 1.015) -- (3.115, 1.015) -- (3.115, 0.30);
+        \node[above=2pt, font=\footnotesize] at (2.72, 1.085) {\(m\)};
+
+        % Conditioned gate U on bottom wire
+        \node[qgate] at (3.15, 0.00) {\(U\)};
+
+        % Equivalence symbol
+        \node at (5.15, 0.525) {\(\equiv\)};
+
+        % ==============================================================
+        % Right circuit: Coherent controlled-U + deferred measurement
+        % ==============================================================
+        \node[font=\footnotesize] at (8.15, 1.75) {\textbf{Deferred measurement}};
+
+        \draw[thick] (6.0, 1.05) -- (8.85, 1.05);
+        \draw[thick] (6.0, 0.00) -- (10.30, 0.00);
+
+        % Coherent controlled-U gate
+        \draw[thick] (7.45, 1.05) -- (7.45, 0.30);
+        \fill[black] (7.45, 1.05) circle[radius=2.4pt];
+        \node[qgate] at (7.45, 0.00) {\(U\)};
+
+        % Terminal meter box on top wire
+        \draw[thick, fill=white] (8.85, 0.73) rectangle (9.65, 1.37);
+        \draw[semithick] (9.00, 0.92) arc[start angle=160, end angle=20, radius=0.26];
+        \draw[->, semithick] (9.25, 0.89) -- (9.46, 1.25);
+        \draw[semithick] (9.65, 1.085) -- (10.30, 1.085);
+        \draw[semithick] (9.65, 1.015) -- (10.30, 1.015);
+    \end{tikzpicture}
+    \caption{Circuit equivalence illustrating the principle of deferred measurement: classical feed-forward conditioned on a mid-circuit measurement outcome \(m\) is equivalent to a coherently controlled unitary gate followed by terminal measurement.}
+    \label{fig:deferred_measurement}
+\end{figure}
 
 \section{Digital Gate-Based Architectures vs. Quantum Annealing}
 \label{sec:digital_vs_annealing}
 
+Multiple physical platforms are actively developed for quantum information processing, including superconducting circuits, neutral Rydberg atoms, trapped ions, photonic chips, nitrogen-vacancy (NV) centers, and nuclear magnetic resonance (NMR), supported by cloud hardware ecosystems and software development kits (such as PennyLane, Qiskit, Cirq, Pulser, and D-Wave Ocean, as well as European EuroHPC/EuroQCS infrastructures). At the architectural level, these platforms divide into two main computational paradigms: \textbf{digital gate-based quantum computing} and \textbf{quantum annealing}.
+
+\begin{itemize}
+    \item \textbf{Digital gate-based quantum computing:} Computation is expressed as a discrete sequence of universal single- and two-qubit logic gates acting on a qubit register. In principle, any quantum algorithm (including Shor's and Grover's algorithms) can be executed to arbitrary accuracy once fault-tolerant quantum error correction is available. On current NISQ hardware (typically \(10^2\) qubits and \(10^3\)--\(10^4\) native gate operations), circuit depth is tightly constrained by gate infidelity and decoherence.
+    \item \textbf{Quantum annealing (adiabatic quantum computing):} Instead of universal gate sequences, a quantum annealer is a special-purpose analog device designed exclusively to solve combinatorial optimization and ground-state search problems. The target cost function is encoded into a programmable Ising Hamiltonian \(\hat{H}_P\), and the system evolves continuously under a time-dependent Hamiltonian interpolating from an initial transverse-field Hamiltonian \(\hat{H}_0\) (whose ground state is an easily prepared uniform superposition) to \(\hat{H}_P\):
+          \begin{equation}
+              \hat{H}(t) = A(t)\hat{H}_0 + B(t)\hat{H}_P \, ,
+              \qquad
+              t \in [0, T] \, ,
+              \label{eq:annealing_hamiltonian}
+          \end{equation}
+          where \(A(0) \gg B(0)\) and \(A(T) \ll B(T)\). By the adiabatic theorem, if the interpolation is sufficiently slow compared with the inverse squared minimum spectral gap, the system remains near the instantaneous ground state and reaches the global minimum of \(\hat{H}_P\) at \(t = T\). Physically, transverse quantum fluctuations enable \textbf{quantum tunneling} through tall, narrow energy barriers that trap classical simulated annealing in local minima.
+\end{itemize}
+
+Table~\ref{tab:digital_vs_annealing} summarizes the structural differences between the two paradigms. Because hardware annealers (such as D-Wave Advantage/Zephyr processors with over \(4000\) superconducting flux qubits) have a fixed, sparse coupler topology, logical problem graphs with higher connectivity must be mapped onto physical chains of qubits via \textbf{minor embedding}.
+
+\begin{table}[htbp]
+    \centering
+    \begin{tabular}{p{3.0cm} p{5.0cm} p{5.0cm}}
+        \toprule
+        \textbf{Feature}                & \textbf{Digital Gate-Based QC}                                                                   & \textbf{Quantum Annealing}                                                             \\
+        \midrule
+        Computational model             & Discrete circuits built from a universal gate set                                                & Continuous adiabatic Hamiltonian evolution \eqref{eq:annealing_hamiltonian}            \\
+        Problem scope                   & Universal (factoring, search, quantum simulation, optimization, QML)                             & Specialized to combinatorial optimization and Ising ground-state search                \\
+        Mechanism of quantum advantage  & Coherent interference, entanglement, and phase kickback                                          & Quantum tunneling across narrow energy barriers in rugged landscapes                   \\
+        Hardware scale and connectivity & \(\sim 10^2\) physical qubits on NISQ devices; all-to-all connectivity emulated via SWAP routing & \(> 4000\) physical qubits with sparse native coupler graphs requiring minor embedding \\
+        Error handling                  & Compatible with fault-tolerant quantum error-correcting codes                                    & No full fault-tolerant QEC; relies on thermal/noise robustness and repeated sampling   \\
+        \bottomrule
+    \end{tabular}
+    \caption{Comparison between digital gate-based quantum computing and quantum annealing.}
+    \label{tab:digital_vs_annealing}
+\end{table}
+
 \section{Hybrid Variational Quantum Algorithms, QUBO and MaxCut}
 \label{sec:vqa_qubo_maxcut}
 
+\subsection{The NISQ Bottleneck and the Variational Theorem}
+\label{subsec:variational_theorem}
+
+Finding the lowest eigenvalue \(E_0\) and ground state \(\ket{\psi_0}\) of an interacting \(n\)-qubit Hamiltonian \(\hat{H}\) is a central task across quantum chemistry, condensed-matter physics, and combinatorial optimization. While fault-tolerant algorithms such as quantum phase estimation (section~\ref{subsec:qpe}) solve this problem in principle, they require deep controlled-unitary circuits and large logical qubit registers that exceed the coherence times and gate fidelities of NISQ devices.
+
+\textbf{Variational Quantum Algorithms (VQAs)} circumvent deep circuits by splitting the computational workload between a shallow parameterized quantum processor and a classical optimizer. Their mathematical foundation is the Rayleigh--Ritz variational principle.
+
+\begin{theorem}[Variational Theorem]
+    \label{thm:variational_theorem}
+    Let \(\hat{H}\) be a Hermitian Hamiltonian with ground-state energy \(E_0 = \min_{\ket{\psi} \neq 0} \frac{\bra{\psi}\hat{H}\ket{\psi}}{\langle \psi | \psi \rangle}\). For any normalized trial state \(\ket{\psi(\vec{\theta})}\) parameterized by real variational parameters \(\vec{\theta} = (\theta_1, \dots, \theta_M)^T \in \mathbb{R}^M\), the expectation value of \(\hat{H}\) provides a rigorous upper bound on \(E_0\):
+    \begin{equation}
+        C(\vec{\theta}) \equiv \bra{\psi(\vec{\theta})} \hat{H} \ket{\psi(\vec{\theta})} \ge E_0 \, ,
+        \qquad
+        \min_{\vec{\theta} \in \mathbb{R}^M} \bra{\psi(\vec{\theta})} \hat{H} \ket{\psi(\vec{\theta})} \ge E_0 \, ,
+        \label{eq:variational_bound}
+    \end{equation}
+    with equality if and only if the variational manifold contains an exact ground state of \(\hat{H}\).
+\end{theorem}
+
+\begin{proof}
+    Expanding \(\ket{\psi(\vec{\theta})} = \sum_{k} c_k(\vec{\theta}) \ket{E_k}\) in a complete orthonormal eigenbasis \(\{\ket{E_k}\}\) of \(\hat{H}\) with eigenvalues \(E_0 \le E_1 \le E_2 \le \dots\) and normalization \(\sum_k |c_k(\vec{\theta})|^2 = 1\) gives
+    \[
+        \bra{\psi(\vec{\theta})} \hat{H} \ket{\psi(\vec{\theta})}
+        = \sum_{k} E_k |c_k(\vec{\theta})|^2
+        \ge E_0 \sum_{k} |c_k(\vec{\theta})|^2
+        = E_0 \, .
+    \]
+\end{proof}
+
+\subsection{Hybrid Quantum--Classical Protocol and Cost Function Design}
+\label{subsec:vqa_hybrid_loop}
+
+Because an \(n\)-qubit Hilbert space has dimension \(2^n\), parameterizing an arbitrary state requires exponentially many parameters. A VQA restricts the search to a polynomially parameterized family \(\ket{\psi(\vec{\theta})} = U(\vec{\theta})\ket{0}^{\otimes n}\) generated by a shallow quantum circuit \(U(\vec{\theta})\) and executes the closed feedback loop depicted in figure~\ref{fig:vqa_hybrid_loop}:
+\begin{enumerate}
+    \item Given current parameters \(\vec{\theta}\), the quantum processor prepares \(\ket{\psi(\vec{\theta})} = U(\vec{\theta})\ket{0}^{\otimes n}\) and performs projective measurements over repeated circuit runs (shots) to estimate the cost function \(C(\vec{\theta}) = \bra{\psi(\vec{\theta})}\hat{H}\ket{\psi(\vec{\theta})}\).
+    \item The classical computer processes the measurement statistics, evaluates \(C(\vec{\theta})\) (and, if needed, parameter gradients), and updates the parameters \(\vec{\theta} \mapsto \vec{\theta}'\) via a classical optimization routine until convergence.
+\end{enumerate}
+
+\begin{figure}[htbp]
+    \centering
+    \begin{tikzpicture}[
+            >=Stealth,
+            font=\small,
+            box/.style={draw=black, fill=white, thick, rounded corners=3pt, minimum width=4.6cm, minimum height=2.3cm, align=center, inner sep=6pt}
+        ]
+        % Left node: Quantum Processor
+        \node[box, draw=blue!70!black] (QP) at (-3.8, 0) {
+            \textbf{\textcolor{blue!70!black}{Quantum Processor}}\\[4pt]
+            prepare \(\ket{\psi(\vec{\theta})} = U(\vec{\theta})\ket{0}^{\otimes n}\)\\[2pt]
+            measure \(\hat{H}\) over \(N_{\mathrm{shots}}\)
+        };
+
+        % Right node: Classical Computer
+        \node[box, draw=red!75!black] (CC) at (3.8, 0) {
+            \textbf{\textcolor{red!75!black}{Classical Optimizer}}\\[4pt]
+            evaluate \(C(\vec{\theta}) = \bra{\psi(\vec{\theta})}\hat{H}\ket{\psi(\vec{\theta})}\)\\[2pt]
+            update \(\vec{\theta} \mapsto \vec{\theta}'\)
+        };
+
+        % Top curved arrow: Classical -> Quantum (updated parameters)
+        \draw[->, very thick, red!75!black]
+        (CC.north) .. controls (2.2, 2.05) and (-2.2, 2.05) .. (QP.north);
+        \node[above=3pt, font=\footnotesize, red!75!black] at (0, 1.58)
+        {updated parameters \(\vec{\theta}'\)};
+
+        % Bottom curved arrow: Quantum -> Classical (measurement outcomes / cost)
+        \draw[->, very thick, blue!70!black]
+        (QP.south) .. controls (-2.2, -2.05) and (2.2, -2.05) .. (CC.south);
+        \node[below=3pt, font=\footnotesize, blue!70!black] at (0, -1.58)
+        {measurement outcomes \(\longrightarrow C(\vec{\theta})\)};
+    \end{tikzpicture}
+    \caption{Closed-loop hybrid quantum--classical architecture of a Variational Quantum Algorithm (VQA).}
+    \label{fig:vqa_hybrid_loop}
+\end{figure}
+
+For a VQA to be viable in practice, the cost function \(C(\vec{\theta})\) must satisfy three core design criteria:
+\begin{enumerate}
+    \item \textbf{Faithfulness:} The global minimum of \(C(\vec{\theta})\) must encode the exact solution of the target problem.
+    \item \textbf{Efficiency:} \(C(\vec{\theta})\) must be estimable with polynomial measurement and classical postprocessing overhead. This holds whenever \(\hat{H}\) decomposes into a polynomial number of Pauli strings,
+          \begin{equation}
+              \hat{H} = \sum_{J} c_J P_J \, ,
+              \qquad
+              P_J \in \{\mathbb{I}, X, Y, Z\}^{\otimes n} \, ,
+              \label{eq:pauli_hamiltonian_decomposition}
+          \end{equation}
+          as in quantum spin models (such as the Ising chain) and molecular electronic Hamiltonians.
+    \item \textbf{Trainability:} The cost landscape must permit efficient classical optimization without becoming exponentially flat across parameter space.
+\end{enumerate}
+
+\subsection{Combinatorial Optimization: QUBO, Ising Mapping and MaxCut}
+\label{subsec:qubo_ising_maxcut}
+
+A broad class of NP-hard combinatorial optimization problems can be formulated as \textbf{Quadratic Unconstrained Binary Optimization (QUBO)}, which seeks a binary vector \(x = (x_1, \dots, x_N)^T\) \(\in \{0, 1\}^N\) minimizing the quadratic objective
+\begin{equation}
+    E_{\mathrm{QUBO}}(x) = \sum_{i=1}^{N} Q_{ii} x_i + \sum_{1 \le i < j \le N} Q_{ij} x_i x_j \, ,
+    \label{eq:qubo_energy}
+\end{equation}
+where \(Q\) is an upper-triangular \(N \times N\) real weight matrix.
+
+\begin{example}[Two-Variable Equality Constraint in QUBO]
+    \label{ex:qubo_two_bit_sat}
+    Consider two binary variables \(x_1, x_2 \in \{0, 1\}\) subject to the Boolean satisfiability condition \(S(x_1, x_2) = 1\) if and only if \(x_1 = x_2\) (that is, \(x_1 x_2 \in \{00, 11\}\)). Setting \(E(x_1, x_2) = a_1 x_1 + a_2 x_2 + b_{12} x_1 x_2\) with \(a_1 = a_2 = 0.1\) and \(b_{12} = -0.2\) assigns minimum energy \(E(0, 0) = E(1, 1) = 0\) to the valid configurations and positive penalty energy \(E(1, 0) = E(0, 1) = 0.1 > 0\) to the invalid ones. \hfill \(\diamond\)
+\end{example}
+
+\begin{remark}[Encoding Constraints via Penalty Terms]
+    \label{rem:qubo_constraints}
+    If a binary problem requires satisfying an algebraic constraint \(F(x_1, \dots, x_N) = 0\), it is converted into an unconstrained QUBO objective by adding a positive quadratic penalty \(\lambda \left[F(x_1, \dots, x_N)\right]^2\) with \(\lambda > 0\). Because \(x_i \in \{0, 1\}\) satisfies the idempotence identity \(x_i^2 = x_i\), any linear or quadratic constraint reduces immediately to the quadratic form \eqref{eq:qubo_energy}. \hfill \(\diamond\)
+\end{remark}
+
+\paragraph{Equivalence Between QUBO and the Classical Ising Model.}
+The QUBO objective \eqref{eq:qubo_energy} is mathematically equivalent (up to an additive constant) to the classical \textbf{Ising Hamiltonian} expressed in terms of bipolar spin variables \(s_i \in \{-1, +1\}\):
+\begin{equation}
+    E_{\mathrm{Ising}}(s) = \sum_{i=1}^{N} h_i s_i + \sum_{1 \le i < j \le N} J_{ij} s_i s_j \, .
+    \label{eq:classical_ising_energy}
+\end{equation}
+Using the affine bijection \(s_i = 1 - 2x_i\) (so \(x_i = (1 - s_i)/2\), mapping \(x_i = 0 \mapsto s_i = +1\) and \(x_i = 1 \mapsto s_i = -1\)) and defining symmetric couplings \(J_{ji} = J_{ij}\), substituting \(s_i s_j = 1 - 2x_i - 2x_j + 4x_i x_j\) into \eqref{eq:classical_ising_energy} yields
+\[
+    E_{\mathrm{Ising}}(s(x))
+    = \sum_{i=1}^{N} \left( -2h_i - 2\sum_{j \neq i} J_{ij} \right) x_i
+    + \sum_{1 \le i < j \le N} 4 J_{ij} x_i x_j
+    + \left( \sum_{i=1}^{N} h_i + \sum_{1 \le i < j \le N} J_{ij} \right) \, ,
+\]
+which matches \eqref{eq:qubo_energy} up to a constant offset with \(Q_{ij} = 4J_{ij}\) (\(i < j\)) and \(Q_{ii} = -2h_i - 2\sum_{j \neq i} J_{ij}\).
+
+\paragraph{The MaxCut Problem.}
+As a canonical NP-hard graph optimization problem, consider an undirected graph \(G = (V, E)\) with vertex set \(V\) (\(|V| = n\)) and edge set \(E\). The \textbf{MaxCut problem} seeks a partition of \(V\) into two disjoint complementary subsets \(S\) and \(T\) (\(V = S \sqcup T\)) maximizing the number of edges connecting a vertex in \(S\) to a vertex in \(T\).
+
+Assigning a classical spin variable \(z_i \in \{+1, -1\}\) to each vertex \(i \in V\) (with \(z_i = +1\) if \(i \in S\) and \(z_i = -1\) if \(i \in T\)), the product \(z_i z_j\) takes value \(-1\) if edge \((i, j) \in E\) crosses the cut and \(+1\) otherwise. Maximizing the cut size is therefore equivalent to minimizing the classical Ising cost function
+\[
+    C(z) = \sum_{(i, j) \in E} z_i z_j \, ,
+\]
+whose ground state is always at least doubly degenerate under global spin inversion \(z_i \mapsto -z_i\). Promoting each classical spin variable \(z_i\) to the Pauli operator \(Z_i\) (with eigenvalues \(\pm 1\) on the computational basis) yields the quantum MaxCut cost Hamiltonian
+\begin{equation}
+    \hat{H}_C = \sum_{(i, j) \in E} Z_i Z_j \, .
+    \label{eq:maxcut_hamiltonian}
+\end{equation}
+
 \section{VQE, QAOA, Ansatz Design and Digital vs. Analog Execution}
 \label{sec:vqe_qaoa_ansatz}
+
+\subsection{Variational Quantum Eigensolver (VQE)}
+\label{subsec:vqe}
+
+The \textbf{Variational Quantum Eigensolver (VQE)} applies the hybrid loop of section~\ref{subsec:vqa_hybrid_loop} to estimate the ground-state energy \(E_0\) of a quantum Hamiltonian \(\hat{H}\) decomposed into Pauli strings as in \eqref{eq:pauli_hamiltonian_decomposition}. By linearity of expectation,
+\begin{equation}
+    C(\vec{\theta}) = \bra{\psi(\vec{\theta})} \hat{H} \ket{\psi(\vec{\theta})} = \sum_{J} c_J \bra{\psi(\vec{\theta})} P_J \ket{\psi(\vec{\theta})} \, .
+    \label{eq:vqe_pauli_expectation}
+\end{equation}
+Because a single projective measurement yields only one eigenvalue of a given Pauli string \(P_J\), each term \(\langle P_J \rangle = \sum_k \lambda_{J,k} p_{J,k}\) is estimated statistically by preparing \(\ket{\psi(\vec{\theta})}\) and measuring over a large finite number of shots \(N_{\mathrm{shots}}\) (with statistical sampling uncertainty scaling as \(O(1/\sqrt{N_{\mathrm{shots}}})\)), rotating qubits measured in the \(X\) or \(Y\) bases into the computational \(Z\) basis prior to readout.
+
+\subsection{Quantum Approximate Optimization Algorithm (QAOA)}
+\label{subsec:qaoa}
+
+The \textbf{Quantum Approximate Optimization Algorithm (QAOA)} solves combinatorial optimization problems (such as MaxCut \eqref{eq:maxcut_hamiltonian}) using a problem-structured variational circuit inspired by a discretized (Trotterized) adiabatic evolution. Let \(\hat{H}_C\) denote the diagonal problem Hamiltonian encoding the classical cost function, and define the transverse-field \textbf{mixer Hamiltonian}
+\begin{equation}
+    \hat{H}_M = \sum_{i=1}^{n} X_i \, .
+    \label{eq:qaoa_mixer}
+\end{equation}
+Starting from the uniform superposition \(\ket{+}^{\otimes n} = H^{\otimes n}\ket{0}^{\otimes n}\) (the exact ground state of \(-\hat{H}_M\)), a \(p\)-layer QAOA circuit applies \(p\) alternating unitary evolution blocks generated by \(\hat{H}_C\) and \(\hat{H}_M\), parameterized by \(2p\) angles \(\vec{\gamma} = (\gamma_1, \dots, \gamma_p)\) and \(\vec{\beta} = (\beta_1, \dots, \beta_p)\):
+\begin{equation}
+    \ket{\psi_p(\vec{\gamma}, \vec{\beta})}
+    = \left( \prod_{l=1}^{p} U_M(\beta_l) U_C(\gamma_l) \right) \ket{+}^{\otimes n}
+    = \left( \prod_{l=1}^{p} e^{-i\beta_l \hat{H}_M} e^{-i\gamma_l \hat{H}_C} \right) \ket{+}^{\otimes n} \, .
+    \label{eq:qaoa_ansatz}
+\end{equation}
+A classical optimizer minimizes \(C_p(\vec{\gamma}, \vec{\beta}) = \bra{\psi_p(\vec{\gamma}, \vec{\beta})} \hat{H}_C \ket{\psi_p(\vec{\gamma}, \vec{\beta})}\), and sampling the optimized state \(\ket{\psi_p(\vec{\gamma}^*, \vec{\beta}^*)}\) in the computational basis returns high-quality (or optimal) bitstrings with high probability, converging monotonically toward the exact ground state as \(p \to \infty\).
+
+\subsection{Ansatz Architectures, Expressibility vs. Trainability and Execution Modes}
+\label{subsec:ansatz_design}
+
+In general, a variational ansatz prepares a trial state from \(\ket{0}^{\otimes n}\) via
+\begin{equation}
+    \ket{\psi(\vec{\theta})} = U_V(\vec{\theta}) U_R \ket{0}^{\otimes n} \, ,
+    \label{eq:general_ansatz_structure}
+\end{equation}
+where \(U_R\) is a fixed reference-state preparation circuit (for instance, \(U_R = \mathbb{I}\) or \(U_R = H^{\otimes n}\)) and \(U_V(\vec{\theta})\) is a parameterized entangling circuit composed of single-qubit rotation gates \(R_\alpha(\theta) = \exp(-i\frac{\theta}{2}\sigma_\alpha)\) (\(\alpha \in \{x, y, z\}\)) interspersed with fixed two-qubit entangling gates (figure~\ref{fig:variational_ansatz_circuit}).
+
+\begin{figure}[htbp]
+    \centering
+    \begin{tikzpicture}[
+            >=Stealth,
+            scale=0.92,
+            transform shape,
+            font=\small,
+            qgate/.style={draw=black, fill=white, thick, minimum size=0.62cm, inner sep=1pt}
+        ]
+        % ==============================================================
+        % Left panel: General variational circuit U_V(\vec{\theta}) U_R
+        % ==============================================================
+        \node[font=\footnotesize] at (2.80, 2.35) {\textbf{General variational ansatz}};
+
+        \foreach \y in {1.60, 1.00, 0.00} {
+                \node[anchor=east] at (-0.10, \y) {\(\ket{0}\)};
+                \draw[thick] (0.00, \y) -- (4.70, \y);
+                % Terminal meter boxes
+                \draw[thick, fill=white] (4.70, \y - 0.18) rectangle (5.26, \y + 0.18);
+                \draw[semithick] (4.81, \y - 0.06) arc[start angle=160, end angle=20, radius=0.19];
+                \draw[->, line width=0.5pt] (4.98, \y - 0.08) -- (5.12, \y + 0.11);
+                \draw[semithick] (5.26, \y + 0.03) -- (5.75, \y + 0.03);
+                \draw[semithick] (5.26, \y - 0.03) -- (5.75, \y - 0.03);
+            }
+        \node[font=\footnotesize] at (-0.32, 0.55) {\(\vdots\)};
+        \node[font=\footnotesize] at (2.25, 0.55) {\(\vdots\)};
+        \node[font=\footnotesize] at (5.50, 0.55) {\(\vdots\)};
+
+        % Reference state preparation block U_R
+        \draw[thick, fill=white] (0.65, -0.28) rectangle (1.75, 1.88);
+        \node at (1.20, 0.80) {\(U_R\)};
+
+        % Parameterized variational block U_V(\vec{\theta})
+        \draw[thick, fill=white] (2.55, -0.28) rectangle (4.05, 1.88);
+        \node at (3.30, 0.80) {\(U_V(\vec{\theta})\)};
+
+        % Vertical separator
+        \draw[dashed, semithick, gray!65!black] (6.45, -0.55) -- (6.45, 2.55);
+
+        % ==============================================================
+        % Right panel: Explicit 2-qubit example R_x(\theta_1) \otimes R_x(\theta_2) + CNOT
+        % ==============================================================
+        \node[font=\footnotesize] at (9.65, 2.35) {\textbf{Two-qubit entangling example}};
+
+        \node[anchor=east] at (7.15, 1.30) {\(\ket{0}\)};
+        \node[anchor=east] at (7.15, 0.20) {\(\ket{0}\)};
+
+        \draw[thick] (7.25, 1.30) -- (11.75, 1.30);
+        \draw[thick] (7.25, 0.20) -- (11.75, 0.20);
+
+        % Single-qubit rotations R_x(\theta_1) and R_x(\theta_2)
+        \node[qgate, minimum width=1.18cm] at (8.55, 1.30) {\(R_x(\theta_1)\)};
+        \node[qgate, minimum width=1.18cm] at (8.55, 0.20) {\(R_x(\theta_2)\)};
+
+        % Entangling CNOT
+        \draw[thick] (10.45, 1.30) -- (10.45, 0.02);
+        \fill[black] (10.45, 1.30) circle[radius=2.4pt];
+        \draw[thick] (10.45, 0.20) circle[radius=0.18];
+
+        \node[anchor=west] at (11.85, 0.75) {\(\ket{\psi(\theta_1, \theta_2)}\)};
+    \end{tikzpicture}
+    \caption{General structure of a parameterized variational quantum circuit \(\ket{\psi(\vec{\theta})} = U_V(\vec{\theta})U_R\ket{0}^{\otimes n}\) (left) and an explicit two-qubit entangling example (right).}
+    \label{fig:variational_ansatz_circuit}
+\end{figure}
+
+\begin{example}[Two-Qubit Entangling Ansatz]
+    \label{ex:two_qubit_ansatz}
+    Consider the two-qubit circuit on the right of figure~\ref{fig:variational_ansatz_circuit} with \(U_R = \mathbb{I}\) and \(U_V(\theta_1, \theta_2) = \mathrm{CNOT}_{12}\left(R_x(\theta_1) \otimes R_x(\theta_2)\right)\). Using \(R_x(\theta)\ket{0} = \cos\frac{\theta}{2}\ket{0} - i\sin\frac{\theta}{2}\ket{1}\), the state prior to the \(\mathrm{CNOT}\) gate is
+    \[
+        \cos\frac{\theta_1}{2}\cos\frac{\theta_2}{2}\ket{00}
+        - i\cos\frac{\theta_1}{2}\sin\frac{\theta_2}{2}\ket{01}
+        - i\sin\frac{\theta_1}{2}\cos\frac{\theta_2}{2}\ket{10}
+        - \sin\frac{\theta_1}{2}\sin\frac{\theta_2}{2}\ket{11} \, .
+    \]
+    Applying \(\mathrm{CNOT}_{12}\) exchanges \(\ket{10} \leftrightarrow \ket{11}\) and produces the entangled two-parameter family
+    \begin{equation}
+        \ket{\psi(\theta_1, \theta_2)}
+        = \cos\frac{\theta_1}{2}\cos\frac{\theta_2}{2}\ket{00}
+        - i\cos\frac{\theta_1}{2}\sin\frac{\theta_2}{2}\ket{01}
+        - \sin\frac{\theta_1}{2}\sin\frac{\theta_2}{2}\ket{10}
+        - i\sin\frac{\theta_1}{2}\cos\frac{\theta_2}{2}\ket{11} \, .
+        \label{eq:two_qubit_ansatz_state}
+    \end{equation} \hfill \(\diamond\)
+\end{example}
+
+\paragraph{Hardware-Efficient vs. Problem-Inspired Ansatzes.}
+Ansatz architectures fall into two broad categories:
+\begin{itemize}
+    \item \textbf{Hardware-efficient ansatzes:} Built directly from gates native to the physical processor and its qubit connectivity graph (e.g., alternating layers of single-qubit rotations and nearest-neighbor \(\mathrm{CNOT}\) ladders). They minimize circuit depth and compilation overhead, making them well suited to NISQ devices, though they ignore the symmetries of \(\hat{H}\).
+    \item \textbf{Problem-inspired ansatzes:} Constructed directly from the structure and symmetries of the target Hamiltonian (such as QAOA \eqref{eq:qaoa_ansatz} or unitary coupled-cluster ansatzes in quantum chemistry). They confine the search to physically relevant subspaces but generally require deeper circuits after compilation into native gates.
+\end{itemize}
+
+\paragraph{Expressibility, Trainability and Hardware Trade-Offs.}
+Selecting an ansatz balances three competing requirements:
+\begin{enumerate}
+    \item \textbf{Expressibility vs. trainability:} \emph{Expressibility} measures the range of quantum states that \(U_V(\vec{\theta})\) can generate, governed by the number of parameters and entangling layers. \emph{Trainability} measures how readily a classical optimizer can locate the minimum of \(C(\vec{\theta})\), depending on circuit depth, the structure of \(\hat{H}\), and the optimizer choice. Overly deep, unstructured ansatzes become excessively expressive and suffer from \textbf{barren plateaus}, where cost-function gradients vanish exponentially with \(n\) across almost all of parameter space.
+    \item \textbf{Speed, accuracy and noise:} Increasing circuit depth improves theoretical approximation accuracy in noiseless simulation, but on real NISQ hardware it increases execution time, gate error accumulation, and environmental decoherence, degrading the measured expectation value.
+\end{enumerate}
+
+\begin{remark}[Digital vs. Analog Execution of VQAs]
+    \label{rem:digital_vs_analog_vqa}
+    A variational evolution \(U_V(\vec{\theta})\) can be executed on quantum hardware in two distinct ways. In \textbf{digital execution}, \(U_V(\vec{\theta})\) is decomposed into a universal sequence of discrete elementary gates, offering full algorithmic universality at the cost of gate-decomposition depth and digital gate errors. In \textbf{analog execution}, \(U_V(\vec{\theta})\) is realized directly by tuning continuous microscopic control parameters (such as laser detunings, Rabi frequencies, or magnetic fields) on a device whose native interaction Hamiltonian is Ising- or Heisenberg-like (such as neutral Rydberg atom arrays or trapped ions). While analog execution is non-universal and restricted to native interaction geometries, it avoids digital Trotterization overhead and is substantially more resilient to decoherence and gate noise. \hfill \(\diamond\)
+\end{remark}
