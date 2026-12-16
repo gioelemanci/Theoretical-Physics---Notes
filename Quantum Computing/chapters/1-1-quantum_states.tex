@@ -16,7 +16,88 @@ The physical nature of information is sharply illustrated by \textbf{Maxwell's d
 
 \begin{figure}[htbp]
     \centering
-    % TODO [TIKZ]: Draw Maxwell's demon setup: a rectangular box enclosed by a wavy closed contour labeled "isolated system (no external way to influence it)". A vertical partition divides the box into left and right chambers, with a small sliding door controlled by a small figure (the demon) on top. Inside both chambers draw short and long horizontal arrows representing slow and fast atoms. Beneath the left and right chambers write initial temperatures "T" and "T" (labeled "same temperature"), and below them an arrow labeled "t" leading to "T_1' > T_2'" (or distinct final temperatures T_1' != T_2').
+    \begin{tikzpicture}[
+            >=Stealth,
+            font=\small,
+            fast/.style={->, thick, red!75!black},
+            slow/.style={->, semithick, blue!70!black}
+        ]
+        % Smooth wavy closed contour representing the isolated system
+        \draw[dashed, thick, gray!65!black]
+        plot[smooth cycle, tension=0.75] coordinates {
+                (-0.75,  0.90) (-0.50,  2.40) ( 0.40,  3.35) ( 2.30,  3.55)
+                ( 4.20,  3.35) ( 5.10,  2.40) ( 5.35,  0.90) ( 5.05, -0.70)
+                ( 4.15, -1.60) ( 2.30, -1.78) ( 0.45, -1.60) (-0.50, -0.70)
+            };
+
+        % Rectangular vessel divided into two chambers
+        \draw[thick, fill=white] (0, 0) rectangle (4.6, 2.2);
+
+        % Central partition with sliding door opening
+        \draw[thick] (2.3, 0) -- (2.3, 0.72);
+        \draw[thick] (2.3, 1.48) -- (2.3, 2.2);
+        \draw[line width=2.2pt, gray!55!black] (2.3, 0.78) -- (2.3, 1.42);
+        % Rod connecting door to demon
+        \draw[semithick, gray!55!black] (2.3, 1.42) -- (2.3, 2.48);
+
+        % Minimalist demon figure on top of the partition
+        \draw[semithick] (2.3, 2.95) circle[radius=0.14];
+        \draw[semithick] (2.3, 2.81) -- (2.3, 2.44);
+        \draw[semithick] (2.3, 2.44) -- (2.15, 2.20);
+        \draw[semithick] (2.3, 2.44) -- (2.45, 2.20);
+        \draw[semithick] (2.12, 2.66) -- (2.3, 2.58) -- (2.48, 2.66);
+
+        % Atoms in left chamber
+        \fill[red!75!black] (0.40, 1.72) circle[radius=1.5pt];
+        \draw[fast] (0.40, 1.72) -- (1.35, 1.84);
+
+        \fill[red!75!black] (0.55, 1.05) circle[radius=1.5pt];
+        \draw[fast] (0.55, 1.05) -- (1.50, 1.12);
+
+        \fill[blue!70!black] (1.60, 0.48) circle[radius=1.5pt];
+        \draw[slow] (1.60, 0.48) -- (1.15, 0.38);
+
+        \fill[blue!70!black] (1.82, 1.52) circle[radius=1.5pt];
+        \draw[slow] (1.82, 1.52) -- (1.42, 1.42);
+
+        % Atoms in right chamber
+        \fill[blue!70!black] (2.85, 1.72) circle[radius=1.5pt];
+        \draw[slow] (2.85, 1.72) -- (3.28, 1.62);
+
+        \fill[red!75!black] (4.15, 1.25) circle[radius=1.5pt];
+        \draw[fast] (4.15, 1.25) -- (3.20, 1.35);
+
+        \fill[blue!70!black] (3.05, 0.62) circle[radius=1.5pt];
+        \draw[slow] (3.05, 0.62) -- (3.48, 0.72);
+
+        \fill[red!75!black] (4.05, 0.36) circle[radius=1.5pt];
+        \draw[fast] (4.05, 0.36) -- (3.12, 0.28);
+
+        % Initial and final temperatures beneath the chambers
+        \node at (1.15, -0.45) {\(T\)};
+        \node at (3.45, -0.45) {\(T\)};
+
+        \draw[->, semithick] (0.50, -0.48) to[bend right=35] node[left, font=\footnotesize] {\(t\)} (0.50, -1.16);
+        \node at (1.15, -1.18) {\(T_1'\)};
+        \node at (2.30, -1.18) {\(>\)};
+        \node at (3.45, -1.18) {\(T_2'\)};
+
+        % Right-side annotations
+        \draw[<-, semithick, gray!65!black] (5.38, 0.90) -- (6.15, 0.90);
+        \node[right, align=left, font=\footnotesize] at (6.20, 0.90) {isolated system\\(no external influence)};
+
+        \draw[<-, semithick, gray!65!black] (3.85, -0.45) -- (6.15, -0.45);
+        \node[right, align=left, font=\footnotesize] at (6.20, -0.45) {same initial temperature};
+
+        % Legend for fast and slow atoms
+        \fill[red!75!black] (6.30, 2.55) circle[radius=1.5pt];
+        \draw[fast] (6.30, 2.55) -- (7.15, 2.55);
+        \node[right, font=\footnotesize] at (7.22, 2.55) {fast atom};
+
+        \fill[blue!70!black] (6.30, 2.10) circle[radius=1.5pt];
+        \draw[slow] (6.30, 2.10) -- (6.75, 2.10);
+        \node[right, font=\footnotesize] at (7.22, 2.10) {slow atom};
+    \end{tikzpicture}
     \caption{Schematic representation of Maxwell's demon sorting fast and slow atoms between two chambers of an isolated vessel initially at uniform temperature \(T\).}
     \label{fig:maxwell_demon}
 \end{figure}
@@ -32,7 +113,54 @@ The resolution of the paradox lies in recognizing that the process described abo
 
 \begin{figure}[htbp]
     \centering
-    % TODO [TIKZ]: Draw Landauer erasure with a one-particle piston memory. Top panel: horizontal cylinder divided conceptually into left ("0") and right ("1") halves, with a movable piston at the right end and a single particle dot that can occupy either half ("two states"), annotated with S = k_B \ln 2. Bottom panel: the piston is pushed inward to the center, confining the particle strictly to the left half ("0"), annotated with "moving the piston we erased '1'" and S = k_B \ln 1 = 0.
+    \begin{tikzpicture}[>=Stealth, font=\small]
+        % --- Top panel: two accessible states ---
+        \draw[thick] (4.4, 3.1) -- (0, 3.1) -- (0, 2.0) -- (4.4, 2.0);
+        \draw[dashed, semithick, gray!70!black] (2.2, 2.0) -- (2.2, 3.1);
+
+        % Movable piston at the right end
+        \draw[thick, fill=gray!30] (4.05, 2.03) rectangle (4.35, 3.07);
+        \draw[thick] (4.35, 2.55) -- (5.05, 2.55);
+        \draw[<-, semithick, gray!65!black] (4.20, 3.15) -- (4.55, 3.42);
+        \node[right, font=\footnotesize] at (4.58, 3.42) {piston};
+
+        % Particle in either half
+        \fill[black] (1.10, 2.55) circle[radius=2.6pt];
+        \draw[dashed, semithick] (3.15, 2.55) circle[radius=2.6pt];
+        \draw[<->, dashed, gray!65!black] (1.30, 2.55) -- (2.95, 2.55);
+
+        % State labels beneath top cylinder
+        \node[font=\footnotesize] at (1.10, 1.72) {``\(0\)''};
+        \node[font=\footnotesize] at (3.15, 1.72) {``\(1\)''};
+
+        % Entropy annotation (top)
+        \node[right, align=left] at (5.65, 2.55) {two accessible states\\[2pt]\(S_{\mathrm{init}} = k_B \ln 2\)};
+
+        % Transition arrow between panels
+        \draw[->, thick] (2.20, 1.48) -- (2.20, 0.88);
+        \node[right, font=\footnotesize] at (2.35, 1.18) {isothermal compression};
+
+        % --- Bottom panel: erased to state "0" ---
+        \draw[thick] (4.4, 0.6) -- (0, 0.6) -- (0, -0.5) -- (4.4, -0.5);
+
+        % Piston pushed to center
+        \draw[thick, fill=gray!30] (2.20, -0.47) rectangle (2.50, 0.57);
+        \draw[thick] (2.50, 0.05) -- (5.05, 0.05);
+        \draw[->, thick, blue!70!black] (3.85, 0.32) -- (2.85, 0.32);
+
+        % Particle confined strictly to left half
+        \fill[black] (1.10, 0.05) circle[radius=2.6pt];
+
+        % State label beneath bottom cylinder
+        \node[font=\footnotesize] at (1.10, -0.78) {``\(0\)''};
+
+        % Entropy annotation (bottom)
+        \node[right, align=left] at (5.65, 0.05) {state ``\(1\)'' erased\\[2pt]\(S_{\mathrm{fin}} = k_B \ln 1 = 0\)};
+
+        % Bottom thermodynamic summary
+        \node[draw, rounded corners=2pt, fill=gray!5, inner sep=5pt, font=\footnotesize] at (4.50, -1.45)
+        {\(\Delta S = -k_B \ln 2 \implies \Delta Q = T\Delta S = -k_B T \ln 2\) (heat dissipated to environment)};
+    \end{tikzpicture}
     \caption{Thermodynamic model of erasing one bit of information by isothermally compressing a two-state memory into the single logical state \(0\).}
     \label{fig:landauer_erasure}
 \end{figure}
@@ -65,7 +193,46 @@ To distinguish classical uncertainty from quantum superposition, consider two pr
 
 \begin{figure}[htbp]
     \centering
-    % TODO [TIKZ]: Draw the mixed-state ensemble illustration. Top: two side-by-side boxes, left containing labels |0>, |0> with "N/2" underneath, right containing labels |1>, |1> with "N/2" underneath. Bottom: a single combined box after shaking containing mixed |0> and |1> labels with "N" underneath.
+    \begin{tikzpicture}[>=Stealth, font=\small]
+        % Top-left box: N/2 states in |0>
+        \draw[thick, fill=white] (0, 2.2) rectangle (2.4, 3.7);
+        \node at (0.65, 3.30) {\(\ket{0}\)};
+        \node at (1.75, 3.22) {\(\ket{0}\)};
+        \node at (0.82, 2.62) {\(\ket{0}\)};
+        \node at (1.68, 2.58) {\(\ket{0}\)};
+        \node[below, font=\footnotesize] at (1.20, 2.12) {\(N/2\)};
+
+        % Plus symbol
+        \node at (3.00, 2.95) {\(+\)};
+
+        % Top-right box: N/2 states in |1>
+        \draw[thick, fill=white] (3.6, 2.2) rectangle (6.0, 3.7);
+        \node at (4.25, 3.30) {\(\ket{1}\)};
+        \node at (5.35, 3.22) {\(\ket{1}\)};
+        \node at (4.42, 2.62) {\(\ket{1}\)};
+        \node at (5.28, 2.58) {\(\ket{1}\)};
+        \node[below, font=\footnotesize] at (4.80, 2.12) {\(N/2\)};
+
+        % Downward arrow: combine and shake
+        \draw[->, thick] (3.00, 1.85) -- (3.00, 1.05);
+        \node[right, font=\footnotesize] at (3.15, 1.45) {combine and shake};
+
+        % Bottom combined box: N mixed states
+        \draw[thick, fill=white] (1.3, -0.7) rectangle (4.7, 0.9);
+        \node at (1.92, 0.45) {\(\ket{0}\)};
+        \node at (2.82, 0.50) {\(\ket{1}\)};
+        \node at (3.95, 0.40) {\(\ket{0}\)};
+        \node at (2.05, -0.25) {\(\ket{1}\)};
+        \node at (3.22, -0.30) {\(\ket{0}\)};
+        \node at (4.10, -0.22) {\(\ket{1}\)};
+        \node[below, font=\footnotesize] at (3.00, -0.78) {\(N\)};
+
+        % Statistical mixture annotation on the right
+        \draw[->, semithick] (4.90, 0.10) -- (5.75, 0.10);
+        \node[right, align=left, font=\footnotesize] at (5.85, 0.10)
+        {classical uncertainty (random draw):\\[3pt]
+            \(\varrho = \dfrac{1}{2}\ket{0}\bra{0} + \dfrac{1}{2}\ket{1}\bra{1}\)};
+    \end{tikzpicture}
     \caption{Operational preparation of a classical statistical mixture of \(N/2\) particles in \(\ket{0}\) and \(N/2\) particles in \(\ket{1}\).}
     \label{fig:mixed_state_boxes}
 \end{figure}
@@ -130,7 +297,55 @@ This contrasts sharply with classical computation, exemplified by the \textbf{Tu
 
 \begin{figure}[htbp]
     \centering
-    % TODO [TIKZ]: Draw a schematic Turing machine: a horizontal tape divided into square cells (annotated "each cell can be either 0, 1, empty"), a pointer/arrow above one cell labeled "head that reads the cell", and a box to the right connected to the head labeled "list of instructions based on what the head read".
+    \begin{tikzpicture}[>=Stealth, font=\small]
+        % Highlight active cell
+        \fill[gray!12] (2.7, 0) rectangle (3.6, 0.9);
+
+        % Open tape extensions left and right
+        \draw[thick] (-0.55, 0.9) -- (0, 0.9);
+        \draw[thick] (-0.55, 0.0) -- (0, 0.0);
+        \node at (-0.30, 0.45) {\(\cdots\)};
+
+        \draw[thick] (6.3, 0.9) -- (6.85, 0.9);
+        \draw[thick] (6.3, 0.0) -- (6.85, 0.0);
+        \node at (6.60, 0.45) {\(\cdots\)};
+
+        % Tape cells
+        \draw[thick] (0, 0) rectangle (6.3, 0.9);
+        \foreach \x in {0.9, 1.8, 2.7, 3.6, 4.5, 5.4} {
+                \draw[thick] (\x, 0) -- (\x, 0.9);
+            }
+
+        % Cell contents (0, 1, or empty)
+        \node at (1.35, 0.45) {\(0\)};
+        \node at (2.25, 0.45) {\(1\)};
+        \node at (3.15, 0.45) {\(0\)};
+        \node at (4.05, 0.45) {\(1\)};
+        \node at (5.85, 0.45) {\(1\)};
+
+        % Underbrace annotating the tape cells
+        \draw[semithick, decorate, decoration={brace, amplitude=5pt, mirror}]
+        (0.05, -0.15) -- (6.25, -0.15);
+        \node[below, font=\footnotesize] at (3.15, -0.35)
+        {each cell stores \(0\), \(1\), or is empty};
+
+        % Read/write head above active cell
+        \draw[thick, fill=white, rounded corners=2pt] (2.60, 1.65) rectangle (3.70, 2.25);
+        \node[font=\footnotesize] at (3.15, 1.95) {head};
+        \draw[->, thick] (3.15, 1.65) -- (3.15, 0.96);
+
+        % Annotation to the left of head
+        \node[left, align=right, font=\footnotesize] at (2.40, 1.95)
+        {head that reads\\the current cell};
+
+        % Instruction table box connected to head
+        \draw[thick, fill=gray!5, rounded corners=2pt] (5.35, 1.40) rectangle (9.55, 2.50);
+        \node[align=center, font=\footnotesize] at (7.45, 1.95)
+        {list of instructions\\based on what\\the head reads};
+
+        % Bidirectional connection between head and instruction unit
+        \draw[<->, thick] (3.72, 1.95) -- (5.33, 1.95);
+    \end{tikzpicture}
     \caption{Schematic of a classical Turing machine, where reading a tape cell leaves the underlying physical bit unaltered.}
     \label{fig:turing_machine}
 \end{figure}
@@ -149,7 +364,50 @@ The global phase \(e^{i\gamma}\) has no observable physical consequence: for any
 
 \begin{figure}[htbp]
     \centering
-    % TODO [TIKZ]: Draw the Bloch sphere: a unit sphere centered at the origin with Cartesian axes x (coming forward-left), y (pointing right), and z (pointing vertically up). Label the north pole |0> and south pole |1>. Draw a state vector from the origin to a point on the sphere surface labeled |\psi>, with polar angle \theta between +z and |\psi>, dashed vertical projection onto the x--y plane, and azimuthal angle \varphi between +x and the projection. Add side note: "single-qubit operations are rotations".
+    \begin{tikzpicture}[>=Stealth, font=\small]
+        % Outer Bloch sphere silhouette
+        \draw[thick] (0, 0) circle[radius=2.4];
+
+        % Equator (back dashed, front solid)
+        \draw[dashed, semithick, gray!65!black]
+        (2.4, 0) arc[start angle=0, end angle=180, x radius=2.4, y radius=0.72];
+        \draw[semithick]
+        (-2.4, 0) arc[start angle=180, end angle=360, x radius=2.4, y radius=0.72];
+
+        % Cartesian axes
+        \draw[->, semithick] (0, -2.4) -- (0, 3.05) node[above] {\(z\)};
+        \draw[->, semithick] (0, 0) -- (3.15, 0) node[right] {\(y\)};
+        \draw[->, semithick] (0, 0) -- (-2.05, -1.07) node[below left] {\(x\)};
+
+        % North and south pole markers
+        \fill[black] (0, 2.4) circle[radius=1.8pt];
+        \node[above right] at (0.06, 2.42) {\(\ket{0}\)};
+
+        \fill[black] (0, -2.4) circle[radius=1.8pt];
+        \node[below right] at (0.06, -2.42) {\(\ket{1}\)};
+
+        % State vector |\psi> and its projection onto the x--y plane
+        \coordinate (P) at (1.16, 1.23);
+        \coordinate (Q) at (1.16, -0.25);
+
+        \draw[dashed, semithick, gray!65!black] (P) -- (Q);
+        \draw[dashed, semithick, gray!65!black] (0, 0) -- (Q);
+
+        \draw[->, very thick, blue!70!black] (0, 0) -- (P) node[above right] {\(\ket{\psi}\)};
+        \fill[blue!70!black] (P) circle[radius=1.8pt];
+
+        % Polar angle \theta between +z (90 deg) and |\psi> (46.7 deg)
+        \draw[semithick, blue!70!black] (90:0.85) arc[start angle=90, end angle=46.7, radius=0.85];
+        \node[blue!70!black, font=\footnotesize] at (68:1.10) {\(\theta\)};
+
+        % Azimuthal angle \varphi between +x (207.5 deg) and projection OQ (347.8 deg)
+        \draw[semithick, red!75!black] (207.5:0.55) arc[start angle=207.5, end angle=347.8, radius=0.55];
+        \node[red!75!black, font=\footnotesize] at (308:0.84) {\(\varphi\)};
+
+        % Side note on single-qubit rotations
+        \node[draw, rounded corners=2pt, fill=gray!5, inner sep=6pt, align=center, font=\footnotesize]
+        at (5.35, 0.55) {single-qubit operations\\act as rotations\\on the Bloch sphere};
+    \end{tikzpicture}
     \caption{Geometric representation of a pure single-qubit state \(\ket{\psi}\) on the Bloch sphere with polar angle \(\theta\) and azimuthal angle \(\varphi\).}
     \label{fig:bloch_sphere}
 \end{figure}
@@ -238,112 +496,3 @@ Because determining an unknown state \(\ket{\psi}\) requires multiple copies, it
     \]
     Therefore, a single unitary \(U\) can only copy mutually orthogonal states (such as the classical computational basis states \(\ket{0}\) and \(\ket{1}\), recovering classical bit copying), and it is impossible to clone an unknown arbitrary quantum state.
 \end{proof}
-
-\chapter{Quantum Gates, Circuits and Teleportation}
-
-\section{Single-Qubit Gates}
-\label{sec:single_qubit_gates}
-
-\subsection{Classical Single-Bit Gates}
-\label{subsec:classical_single_bit_gates}
-
-In classical digital logic, information flows along a wire into a logic gate that transforms an input bit into an output bit (figure~\ref{fig:classical_single_bit_gates}). Restricting to reversible operations (thereby excluding irreversible erasure maps such as sending both \(0 \to 0\) and \(1 \to 0\)), there are only two possible single-bit gates: the \textbf{Identity} gate and the \textbf{NOT} gate, defined by their truth tables in table~\ref{tab:classical_single_bit_gates}.
-
-\begin{figure}[htbp]
-    \centering
-    % TODO [TIKZ]: Draw two simple classical circuit diagrams: (1) a generic horizontal wire labeled "wire" entering a rectangular box labeled "gate"; (2) the standard classical NOT gate symbol (triangle pointing right with a small inversion circle at its apex).
-    \caption{Circuit notation for a generic classical single-bit gate and the classical NOT gate.}
-    \label{fig:classical_single_bit_gates}
-\end{figure}
-
-\begin{table}[htbp]
-    \centering
-    \caption{Truth tables of the two reversible classical single-bit logic gates.}
-    \label{tab:classical_single_bit_gates}
-    \begin{tabular}{cc c cc}
-        \toprule
-        \multicolumn{2}{c}{\textbf{Identity}} &              & \multicolumn{2}{c}{\textbf{NOT}}                              \\
-        \cmidrule{1-2} \cmidrule{4-5}
-        \textbf{IN}                           & \textbf{OUT} &                                  & \textbf{IN} & \textbf{OUT} \\
-        \midrule
-        \(0\)                                 & \(0\)        &                                  & \(0\)       & \(1\)        \\
-        \(1\)                                 & \(1\)        &                                  & \(1\)       & \(0\)        \\
-        \bottomrule
-    \end{tabular}
-\end{table}
-
-\subsection{Unitary Single-Qubit Gates}
-\label{subsec:quantum_single_qubit_gates}
-
-Representing the computational basis states as column vectors in \(\mathbb{C}^2\),
-\[
-    \ket{0} = \begin{pmatrix} 1 \\ 0 \end{pmatrix} \, ,
-    \qquad
-    \ket{1} = \begin{pmatrix} 0 \\ 1 \end{pmatrix} \, ,
-\]
-a general single-qubit gate \(U\) acts linearly on an arbitrary pure state according to
-\[
-    \alpha \ket{0} + \beta \ket{1} \xrightarrow{U} \alpha' \ket{0} + \beta' \ket{1} \, .
-\]
-To map valid quantum states to valid quantum states, \(U\) must preserve normalization, ensuring that \(|\alpha|^2 + |\beta|^2 = 1\) implies \(|\alpha'|^2 + |\beta'|^2 = 1\) for all input states. This requirement is equivalent to the \textbf{unitarity condition}
-\begin{equation}
-    U U^\dagger = U^\dagger U = \mathbb{I} \, .
-    \label{eq:single_qubit_unitary}
-\end{equation}
-In contrast to the two reversible classical single-bit gates, \emph{every} \(2 \times 2\) unitary matrix defines a valid single-qubit quantum gate.
-
-The fundamental single-qubit gates introduced in the course are the identity \(\mathbb{I}\), the three \textbf{Pauli gates} (\(X \equiv \sigma_x\), \(Y \equiv \sigma_y\), \(Z \equiv \sigma_z\)), and the \textbf{Hadamard gate} \(H\):
-\begin{equation}
-    \begin{aligned}
-        \mathbb{I}   & = \begin{pmatrix} 1 & 0 \\ 0 & 1 \end{pmatrix} \, ,                     &
-        X = \sigma_x & = \begin{pmatrix} 0 & 1 \\ 1 & 0 \end{pmatrix} \, ,                     &
-        Y = \sigma_y & = \begin{pmatrix} 0 & -i \\ i & 0 \end{pmatrix} \, ,                      \\
-        Z = \sigma_z & = \begin{pmatrix} 1 & 0 \\ 0 & -1 \end{pmatrix} \, ,                    &
-        H            & = \frac{1}{\sqrt{2}} \begin{pmatrix} 1 & 1 \\ 1 & -1 \end{pmatrix} \, .
-    \end{aligned}
-    \label{eq:elementary_single_qubit_gates}
-\end{equation}
-Their action on the computational basis states is summarized in table~\ref{tab:quantum_single_qubit_gates}: \(X\) acts as the quantum bit-flip (NOT) gate, \(Z\) applies a relative phase flip to \(\ket{1}\) while leaving \(\ket{0}\) invariant, and the Hadamard gate \(H\) creates equal coherent superpositions by mapping \(\ket{0} \to \ket{+} = \frac{1}{\sqrt{2}}(\ket{0} + \ket{1})\) and \(\ket{1} \to \ket{-} = \frac{1}{\sqrt{2}}(\ket{0} - \ket{1})\).
-
-\begin{table}[htbp]
-    \centering
-    \caption{Action of the elementary single-qubit quantum gates \(X\), \(Z\), and \(H\) on the computational basis states.}
-    \label{tab:quantum_single_qubit_gates}
-    \begin{tabular}{cccc}
-        \toprule
-        \textbf{Input} & \textbf{\(X\) (Quantum NOT)} & \textbf{\(Z\) (Phase Flip)} & \textbf{\(H\) (Hadamard)}                                      \\
-        \midrule
-        \(\ket{0}\)    & \(\ket{1}\)                  & \(\ket{0}\)                 & \(\ket{+} = \frac{1}{\sqrt{2}}\left(\ket{0} + \ket{1}\right)\) \\
-        \(\ket{1}\)    & \(\ket{0}\)                  & \(-\ket{1}\)                & \(\ket{-} = \frac{1}{\sqrt{2}}\left(\ket{0} - \ket{1}\right)\) \\
-        \bottomrule
-    \end{tabular}
-\end{table}
-
-In circuit notation, classical and quantum single-qubit gates act on wires from left to right (figure~\ref{fig:single_qubit_circuits}). By linearity, the elementary quantum gates \(X\), \(Z\), and \(H\) transform an arbitrary superposition \(\alpha\ket{0} + \beta\ket{1}\) into \(\alpha\ket{1} + \beta\ket{0}\), \(\alpha\ket{0} - \beta\ket{1}\), and \(\alpha\frac{\ket{0} + \ket{1}}{\sqrt{2}} + \beta\frac{\ket{0} - \ket{1}}{\sqrt{2}}\), respectively.
-
-\begin{figure}[htbp]
-    \centering
-    % TODO [TIKZ]: Draw a two-column comparison of circuit symbols. Left column ("Classical"): classical NOT gate symbol (triangle with inversion circle) with input x and output \bar{x}, annotated x \in \{0, 1\}. Right column ("Quantum"): three horizontal quantum wires each starting from \alpha|0> + \beta|1>, passing respectively through square boxes [X], [Z], and [H], and outputting \alpha|1> + \beta|0>, \alpha|0> - \beta|1>, and \alpha(|0>+|1>)/\sqrt{2} + \beta(|0>-|1>)/\sqrt{2}.
-    \caption{Circuit representation of the classical NOT gate compared with the quantum single-qubit gates \(X\), \(Z\), and \(H\) acting on a general superposition.}
-    \label{fig:single_qubit_circuits}
-\end{figure}
-
-More generally, any \(2 \times 2\) unitary operator \(U\) admits an exact Euler-angle decomposition into three elementary rotations up to a global phase \(e^{i\alpha}\):
-\begin{equation}
-    U = e^{i\alpha}
-    \begin{pmatrix}
-        e^{-i\beta/2} & 0            \\
-        0             & e^{i\beta/2}
-    \end{pmatrix}
-    \begin{pmatrix}
-        \cos\frac{\gamma}{2} & -\sin\frac{\gamma}{2} \\
-        \sin\frac{\gamma}{2} & \cos\frac{\gamma}{2}
-    \end{pmatrix}
-    \begin{pmatrix}
-        e^{-i\delta/2} & 0             \\
-        0              & e^{i\delta/2}
-    \end{pmatrix} \, ,
-    \label{eq:general_single_qubit_unitary}
-\end{equation}
-where \(\alpha, \beta, \gamma, \delta \in \mathbb{R}\). Geometrically, \eqref{eq:general_single_qubit_unitary} represents the most general single-qubit rotation on the Bloch sphere, decomposed into successive rotations around the \(z\), \(y\), and \(z\) axes.
-

@@ -1,3 +1,170 @@
+\chapter{Quantum Gates, Circuits and Teleportation}
+
+\section{Single-Qubit Gates}
+\label{sec:single_qubit_gates}
+
+\subsection{Classical Single-Bit Gates}
+\label{subsec:classical_single_bit_gates}
+
+In classical digital logic, information flows along a wire into a logic gate that transforms an input bit into an output bit (figure~\ref{fig:classical_single_bit_gates}). Restricting to reversible operations (thereby excluding irreversible erasure maps such as sending both \(0 \to 0\) and \(1 \to 0\)), there are only two possible single-bit gates: the \textbf{Identity} gate and the \textbf{NOT} gate, defined by their truth tables in table~\ref{tab:classical_single_bit_gates}.
+
+\begin{figure}[htbp]
+    \centering
+    \begin{tikzpicture}[
+            font=\small,
+            gate/.style={draw=black, fill=white, thick, minimum width=1.4cm, minimum height=0.8cm}
+        ]
+        % --- (1) Generic classical single-bit gate ---
+        \node[font=\footnotesize] at (2.20, 0.85) {\textbf{Generic gate}};
+        \draw[thick] (0.0, 0.0) -- (1.5, 0.0);
+        \draw[thick] (2.9, 0.0) -- (4.4, 0.0);
+        \node[gate] at (2.2, 0.0) {gate};
+        \node[below=4pt, font=\footnotesize] at (0.75, 0.0) {wire};
+
+        % --- (2) Classical NOT gate ---
+        \node[font=\footnotesize] at (8.00, 0.85) {\textbf{NOT gate}};
+        \draw[thick] (6.2, 0.0) -- (7.3, 0.0);
+        \draw[thick, fill=white] (7.3, 0.42) -- (7.3, -0.42) -- (8.25, 0.0) -- cycle;
+        \draw[thick, fill=white] (8.36, 0.0) circle[radius=0.11];
+        \draw[thick] (8.47, 0.0) -- (9.6, 0.0);
+    \end{tikzpicture}
+    \caption{Circuit notation for a generic classical single-bit gate and the classical NOT gate.}
+    \label{fig:classical_single_bit_gates}
+\end{figure}
+
+\begin{table}[htbp]
+    \centering
+    \caption{Truth tables of the two reversible classical single-bit logic gates.}
+    \label{tab:classical_single_bit_gates}
+    \begin{tabular}{cc c cc}
+        \toprule
+        \multicolumn{2}{c}{\textbf{Identity}} &              & \multicolumn{2}{c}{\textbf{NOT}}                              \\
+        \cmidrule{1-2} \cmidrule{4-5}
+        \textbf{IN}                           & \textbf{OUT} &                                  & \textbf{IN} & \textbf{OUT} \\
+        \midrule
+        \(0\)                                 & \(0\)        &                                  & \(0\)       & \(1\)        \\
+        \(1\)                                 & \(1\)        &                                  & \(1\)       & \(0\)        \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Unitary Single-Qubit Gates}
+\label{subsec:quantum_single_qubit_gates}
+
+Representing the computational basis states as column vectors in \(\mathbb{C}^2\),
+\[
+    \ket{0} = \begin{pmatrix} 1 \\ 0 \end{pmatrix} \, ,
+    \qquad
+    \ket{1} = \begin{pmatrix} 0 \\ 1 \end{pmatrix} \, ,
+\]
+a general single-qubit gate \(U\) acts linearly on an arbitrary pure state according to
+\[
+    \alpha \ket{0} + \beta \ket{1} \xrightarrow{U} \alpha' \ket{0} + \beta' \ket{1} \, .
+\]
+To map valid quantum states to valid quantum states, \(U\) must preserve normalization, ensuring that \(|\alpha|^2 + |\beta|^2 = 1\) implies \(|\alpha'|^2 + |\beta'|^2 = 1\) for all input states. This requirement is equivalent to the \textbf{unitarity condition}
+\begin{equation}
+    U U^\dagger = U^\dagger U = \mathbb{I} \, .
+    \label{eq:single_qubit_unitary}
+\end{equation}
+In contrast to the two reversible classical single-bit gates, \emph{every} \(2 \times 2\) unitary matrix defines a valid single-qubit quantum gate.
+
+The fundamental single-qubit gates introduced in the course are the identity \(\mathbb{I}\), the three \textbf{Pauli gates} (\(X \equiv \sigma_x\), \(Y \equiv \sigma_y\), \(Z \equiv \sigma_z\)), and the \textbf{Hadamard gate} \(H\):
+\begin{equation}
+    \begin{aligned}
+        \mathbb{I}   & = \begin{pmatrix} 1 & 0 \\ 0 & 1 \end{pmatrix} \, ,                     &
+        X = \sigma_x & = \begin{pmatrix} 0 & 1 \\ 1 & 0 \end{pmatrix} \, ,                     &
+        Y = \sigma_y & = \begin{pmatrix} 0 & -i \\ i & 0 \end{pmatrix} \, ,                      \\
+        Z = \sigma_z & = \begin{pmatrix} 1 & 0 \\ 0 & -1 \end{pmatrix} \, ,                    &
+        H            & = \frac{1}{\sqrt{2}} \begin{pmatrix} 1 & 1 \\ 1 & -1 \end{pmatrix} \, .
+    \end{aligned}
+    \label{eq:elementary_single_qubit_gates}
+\end{equation}
+Their action on the computational basis states is summarized in table~\ref{tab:quantum_single_qubit_gates}: \(X\) acts as the quantum bit-flip (NOT) gate, \(Z\) applies a relative phase flip to \(\ket{1}\) while leaving \(\ket{0}\) invariant, and the Hadamard gate \(H\) creates equal coherent superpositions by mapping \(\ket{0} \to \ket{+} = \frac{1}{\sqrt{2}}(\ket{0} + \ket{1})\) and \(\ket{1} \to \ket{-} = \frac{1}{\sqrt{2}}(\ket{0} - \ket{1})\).
+
+\begin{table}[htbp]
+    \centering
+    \caption{Action of the elementary single-qubit quantum gates \(X\), \(Z\), and \(H\) on the computational basis states.}
+    \label{tab:quantum_single_qubit_gates}
+    \begin{tabular}{cccc}
+        \toprule
+        \textbf{Input} & \textbf{\(X\) (Quantum NOT)} & \textbf{\(Z\) (Phase Flip)} & \textbf{\(H\) (Hadamard)}                                      \\
+        \midrule
+        \(\ket{0}\)    & \(\ket{1}\)                  & \(\ket{0}\)                 & \(\ket{+} = \frac{1}{\sqrt{2}}\left(\ket{0} + \ket{1}\right)\) \\
+        \(\ket{1}\)    & \(\ket{0}\)                  & \(-\ket{1}\)                & \(\ket{-} = \frac{1}{\sqrt{2}}\left(\ket{0} - \ket{1}\right)\) \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+In circuit notation, classical and quantum single-qubit gates act on wires from left to right (figure~\ref{fig:single_qubit_circuits}). By linearity, the elementary quantum gates \(X\), \(Z\), and \(H\) transform an arbitrary superposition \(\alpha\ket{0} + \beta\ket{1}\) into \(\alpha\ket{1} + \beta\ket{0}\), \(\alpha\ket{0} - \beta\ket{1}\), and \(\alpha\frac{\ket{0} + \ket{1}}{\sqrt{2}} + \beta\frac{\ket{0} - \ket{1}}{\sqrt{2}}\), respectively.
+
+\begin{figure}[htbp]
+    \centering
+    \begin{tikzpicture}[
+            font=\small,
+            qgate/.style={draw=black, fill=white, thick, minimum size=0.60cm, inner sep=0pt}
+        ]
+        % --- Left column: Classical ---
+        \node at (1.55, 2.75) {\textbf{Classical}};
+
+        \node[anchor=east] at (0.0, 1.05) {\(x\)};
+        \draw[thick] (0.10, 1.05) -- (1.00, 1.05);
+        \draw[thick, fill=white] (1.00, 1.43) -- (1.00, 0.67) -- (1.85, 1.05) -- cycle;
+        \draw[thick, fill=white] (1.95, 1.05) circle[radius=0.10];
+        \draw[thick] (2.05, 1.05) -- (2.95, 1.05);
+        \node[anchor=west] at (3.05, 1.05) {\(\bar{x}\)};
+
+        \node[font=\footnotesize] at (1.55, 0.05) {\(x \in \{0, 1\}\)};
+
+        % Vertical separator
+        \draw[dashed, semithick, gray!65!black] (3.85, -0.45) -- (3.85, 2.95);
+
+        % --- Right column: Quantum ---
+        \node at (8.55, 2.75) {\textbf{Quantum}};
+
+        % Row 1: X gate
+        \node[anchor=east] at (6.25, 2.05) {\(\alpha\ket{0} + \beta\ket{1}\)};
+        \draw[thick] (6.35, 2.05) -- (7.15, 2.05);
+        \node[qgate] at (7.45, 2.05) {\(X\)};
+        \draw[thick] (7.75, 2.05) -- (8.55, 2.05);
+        \node[anchor=west] at (8.65, 2.05) {\(\alpha\ket{1} + \beta\ket{0}\)};
+
+        % Row 2: Z gate
+        \node[anchor=east] at (6.25, 1.05) {\(\alpha\ket{0} + \beta\ket{1}\)};
+        \draw[thick] (6.35, 1.05) -- (7.15, 1.05);
+        \node[qgate] at (7.45, 1.05) {\(Z\)};
+        \draw[thick] (7.75, 1.05) -- (8.55, 1.05);
+        \node[anchor=west] at (8.65, 1.05) {\(\alpha\ket{0} - \beta\ket{1}\)};
+
+        % Row 3: H gate
+        \node[anchor=east] at (6.25, -0.05) {\(\alpha\ket{0} + \beta\ket{1}\)};
+        \draw[thick] (6.35, -0.05) -- (7.15, -0.05);
+        \node[qgate] at (7.45, -0.05) {\(H\)};
+        \draw[thick] (7.75, -0.05) -- (8.55, -0.05);
+        \node[anchor=west] at (8.65, -0.05) {\(\alpha\dfrac{\ket{0} + \ket{1}}{\sqrt{2}} + \beta\dfrac{\ket{0} - \ket{1}}{\sqrt{2}}\)};
+    \end{tikzpicture}
+    \caption{Circuit representation of the classical NOT gate compared with the quantum single-qubit gates \(X\), \(Z\), and \(H\) acting on a general superposition.}
+    \label{fig:single_qubit_circuits}
+\end{figure}
+
+More generally, any \(2 \times 2\) unitary operator \(U\) admits an exact Euler-angle decomposition into three elementary rotations up to a global phase \(e^{i\alpha}\):
+\begin{equation}
+    U = e^{i\alpha}
+    \begin{pmatrix}
+        e^{-i\beta/2} & 0            \\
+        0             & e^{i\beta/2}
+    \end{pmatrix}
+    \begin{pmatrix}
+        \cos\frac{\gamma}{2} & -\sin\frac{\gamma}{2} \\
+        \sin\frac{\gamma}{2} & \cos\frac{\gamma}{2}
+    \end{pmatrix}
+    \begin{pmatrix}
+        e^{-i\delta/2} & 0             \\
+        0              & e^{i\delta/2}
+    \end{pmatrix} \, ,
+    \label{eq:general_single_qubit_unitary}
+\end{equation}
+where \(\alpha, \beta, \gamma, \delta \in \mathbb{R}\). Geometrically, \eqref{eq:general_single_qubit_unitary} represents the most general single-qubit rotation on the Bloch sphere, decomposed into successive rotations around the \(z\), \(y\), and \(z\) axes.
+
 \section{Multi-Qubit Gates and Compilation}
 \label{sec:two_qubit_gates}
 
@@ -8,7 +175,82 @@ In classical Boolean logic (with \(0\) representing false and \(1\) representing
 
 \begin{figure}[htbp]
     \centering
-    % TODO [TIKZ]: Draw standard classical logic gate symbols for four two-input, one-output gates: (1) AND gate with inputs a, b and output "a AND b"; (2) OR gate with inputs a, b and output "a OR b"; (3) XOR gate (curved double-bar input); (4) NAND gate (AND symbol with inversion circle) shown equal to an AND gate followed in series by a NOT gate.
+    \begin{tikzpicture}[font=\small]
+        % --- (1) AND gate (top-left) ---
+        \node[font=\footnotesize] at (1.50, 3.05) {\textbf{AND}};
+        \draw[thick] (0.25, 2.42) -- (1.00, 2.42);
+        \draw[thick] (0.25, 1.98) -- (1.00, 1.98);
+        \node[anchor=east] at (0.20, 2.42) {\(a\)};
+        \node[anchor=east] at (0.20, 1.98) {\(b\)};
+        \draw[thick, fill=white]
+        (1.00, 2.65) -- (1.55, 2.65)
+        arc[start angle=90, end angle=-90, radius=0.45]
+        -- (1.00, 1.75) -- cycle;
+        \draw[thick] (2.00, 2.20) -- (2.75, 2.20);
+        \node[anchor=west] at (2.80, 2.20) {\(a\,\mathrm{AND}\,b\)};
+
+        % --- (2) OR gate (top-right) ---
+        \node[font=\footnotesize] at (7.55, 3.05) {\textbf{OR}};
+        \draw[thick] (6.20, 2.42) -- (7.18, 2.42);
+        \draw[thick] (6.20, 1.98) -- (7.18, 1.98);
+        \node[anchor=east] at (6.15, 2.42) {\(a\)};
+        \node[anchor=east] at (6.15, 1.98) {\(b\)};
+        \draw[thick, fill=white]
+        (6.95, 1.75)
+        .. controls (7.23, 2.00) and (7.23, 2.40) .. (6.95, 2.65)
+        .. controls (7.50, 2.65) and (7.85, 2.50) .. (8.10, 2.20)
+        .. controls (7.85, 1.90) and (7.50, 1.75) .. (6.95, 1.75) -- cycle;
+        \draw[thick] (8.10, 2.20) -- (8.85, 2.20);
+        \node[anchor=west] at (8.90, 2.20) {\(a\,\mathrm{OR}\,b\)};
+
+        % --- (3) XOR gate (bottom-left) ---
+        \node[font=\footnotesize] at (1.50, 0.85) {\textbf{XOR}};
+        \draw[thick] (0.25, 0.24) -- (0.99, 0.24);
+        \draw[thick] (0.25, -0.24) -- (0.99, -0.24);
+        \node[anchor=east] at (0.20, 0.24) {\(a\)};
+        \node[anchor=east] at (0.20, -0.24) {\(b\)};
+        % Outer curved bar
+        \draw[thick]
+        (0.84, -0.45)
+        .. controls (1.12, -0.20) and (1.12, 0.20) .. (0.84, 0.45);
+        % Main OR-shaped body
+        \draw[thick, fill=white]
+        (1.00, -0.45)
+        .. controls (1.28, -0.20) and (1.28, 0.20) .. (1.00, 0.45)
+        .. controls (1.55, 0.45) and (1.90, 0.30) .. (2.15, 0.00)
+        .. controls (1.90, -0.30) and (1.55, -0.45) .. (1.00, -0.45) -- cycle;
+        \draw[thick] (2.15, 0.00) -- (2.75, 0.00);
+        \node[anchor=west] at (2.80, 0.00) {\(a\,\mathrm{XOR}\,b\)};
+
+        % --- (4) NAND gate = AND + NOT (bottom-right) ---
+        \node[font=\footnotesize] at (9.15, 0.85) {\textbf{NAND}};
+        % Compact NAND symbol
+        \draw[thick] (6.20, 0.22) -- (6.80, 0.22);
+        \draw[thick] (6.20, -0.22) -- (6.80, -0.22);
+        \node[anchor=east] at (6.15, 0.22) {\(a\)};
+        \node[anchor=east] at (6.15, -0.22) {\(b\)};
+        \draw[thick, fill=white]
+        (6.80, 0.45) -- (7.35, 0.45)
+        arc[start angle=90, end angle=-90, radius=0.45]
+        -- (6.80, -0.45) -- cycle;
+        \draw[thick, fill=white] (7.90, 0.00) circle[radius=0.10];
+        \draw[thick] (8.00, 0.00) -- (8.50, 0.00);
+
+        % Equals sign
+        \node at (8.88, 0.00) {\(=\)};
+
+        % Equivalent AND followed by NOT
+        \draw[thick] (9.25, 0.22) -- (9.80, 0.22);
+        \draw[thick] (9.25, -0.22) -- (9.80, -0.22);
+        \draw[thick, fill=white]
+        (9.80, 0.45) -- (10.35, 0.45)
+        arc[start angle=90, end angle=-90, radius=0.45]
+        -- (9.80, -0.45) -- cycle;
+        \draw[thick] (10.80, 0.00) -- (11.35, 0.00);
+        \draw[thick, fill=white] (11.35, 0.36) -- (11.35, -0.36) -- (12.05, 0.00) -- cycle;
+        \draw[thick, fill=white] (12.15, 0.00) circle[radius=0.10];
+        \draw[thick] (12.25, 0.00) -- (12.80, 0.00);
+    \end{tikzpicture}
     \caption{Standard circuit symbols for the classical two-bit logic gates AND, OR, XOR, and NAND.}
     \label{fig:classical_two_bit_gates}
 \end{figure}
@@ -38,7 +280,31 @@ Quantum multi-qubit gates cannot collapse two input wires into a single output w
 
 \begin{figure}[htbp]
     \centering
-    % TODO [TIKZ]: Draw two diagrams side by side: (left) a valid two-qubit unitary gate shown as a rectangular box with two input wires |a>, |b> and two output wires; (right) an invalid (crossed-out) diagram with two input wires merging into a box with only one output wire, illustrating that non-reversible dimension reduction is forbidden by unitarity.
+    \begin{tikzpicture}[font=\small]
+        % --- Left: valid two-qubit unitary gate ---
+        \node[font=\footnotesize] at (2.10, 1.55) {\textbf{Allowed (unitary, reversible)}};
+        \node[anchor=east] at (0.0, 0.85) {\(\ket{a}\)};
+        \node[anchor=east] at (0.0, 0.05) {\(\ket{b}\)};
+        \draw[thick] (0.10, 0.85) -- (1.40, 0.85);
+        \draw[thick] (0.10, 0.05) -- (1.40, 0.05);
+        \draw[thick, fill=white] (1.40, -0.25) rectangle (2.80, 1.15);
+        \node at (2.10, 0.45) {\(U\)};
+        \draw[thick] (2.80, 0.85) -- (4.10, 0.85);
+        \draw[thick] (2.80, 0.05) -- (4.10, 0.05);
+
+        % --- Right: invalid dimension-reducing gate ---
+        \node[font=\footnotesize] at (8.70, 1.55) {\textbf{Forbidden (irreversible)}};
+        \node[anchor=east] at (6.60, 0.85) {\(\ket{a}\)};
+        \node[anchor=east] at (6.60, 0.05) {\(\ket{b}\)};
+        \draw[thick] (6.70, 0.85) -- (8.00, 0.85);
+        \draw[thick] (6.70, 0.05) -- (8.00, 0.05);
+        \draw[thick, fill=gray!8] (8.00, -0.25) rectangle (9.40, 1.15);
+        \draw[thick] (9.40, 0.45) -- (10.70, 0.45);
+
+        % Red cross over forbidden gate
+        \draw[very thick, red!75!black] (7.70, -0.40) -- (9.70, 1.30);
+        \draw[very thick, red!75!black] (7.70, 1.30) -- (9.70, -0.40);
+    \end{tikzpicture}
     \caption{A two-qubit quantum gate must map two input wires to two output wires due to unitary reversibility.}
     \label{fig:two_qubit_reversibility}
 \end{figure}
@@ -59,7 +325,44 @@ Thus, CNOT acts as a reversible, generalized XOR gate in which retaining the con
 
 \begin{figure}[htbp]
     \centering
-    % TODO [TIKZ]: Draw three two-qubit circuit diagrams: (1) standard CNOT gate with top control wire |a> -> |a> (solid black dot) connected vertically to target wire |b> -> |a \oplus b> (target symbol \oplus); (2) equivalent controlled-X representation with solid black dot on top wire connected vertically to a square [X] box on bottom wire; (3) controlled-Z (CZ) gate with solid black dot on top wire connected vertically to a square [Z] box on bottom wire.
+    \begin{tikzpicture}[
+            font=\small,
+            qgate/.style={draw=black, fill=white, thick, minimum size=0.56cm, inner sep=0pt}
+        ]
+        % --- (1) Standard CNOT ---
+        \node[font=\footnotesize] at (1.50, 1.60) {\textbf{CNOT}};
+        \node[anchor=east] at (-0.10, 0.95) {\footnotesize control \normalsize \(\ket{a}\)};
+        \node[anchor=east] at (-0.10, 0.00) {\footnotesize target \normalsize \(\ket{b}\)};
+        \draw[thick] (0.00, 0.95) -- (3.00, 0.95);
+        \draw[thick] (0.00, 0.00) -- (3.00, 0.00);
+        \draw[thick] (1.50, 0.95) -- (1.50, -0.18);
+        \fill[black] (1.50, 0.95) circle[radius=2.4pt];
+        \draw[thick] (1.50, 0.00) circle[radius=0.18];
+        \node[anchor=west] at (3.10, 0.95) {\(\ket{a}\)};
+        \node[anchor=west] at (3.10, 0.00) {\(\ket{a \oplus b}\)};
+
+        % Equivalence sign between CNOT and Controlled-X
+        \node at (4.70, 0.475) {\(=\)};
+
+        % --- (2) Controlled-X ---
+        \node[font=\footnotesize] at (6.50, 1.60) {\textbf{Controlled-\(X\)}};
+        \draw[thick] (5.30, 0.95) -- (7.70, 0.95);
+        \draw[thick] (5.30, 0.00) -- (7.70, 0.00);
+        \draw[thick] (6.50, 0.95) -- (6.50, 0.28);
+        \fill[black] (6.50, 0.95) circle[radius=2.4pt];
+        \node[qgate] at (6.50, 0.00) {\(X\)};
+
+        % Vertical dashed separator before CZ
+        \draw[dashed, semithick, gray!65!black] (8.45, -0.40) -- (8.45, 1.80);
+
+        % --- (3) Controlled-Z (CZ) ---
+        \node[font=\footnotesize] at (10.40, 1.60) {\textbf{Controlled-\(Z\) (\(\mathrm{CZ}\))}};
+        \draw[thick] (9.20, 0.95) -- (11.60, 0.95);
+        \draw[thick] (9.20, 0.00) -- (11.60, 0.00);
+        \draw[thick] (10.40, 0.95) -- (10.40, 0.28);
+        \fill[black] (10.40, 0.95) circle[radius=2.4pt];
+        \node[qgate] at (10.40, 0.00) {\(Z\)};
+    \end{tikzpicture}
     \caption{Circuit representations of the CNOT gate (standard \(\oplus\) and controlled-\(X\) forms) and the controlled-\(Z\) gate.}
     \label{fig:cnot_and_cz_circuits}
 \end{figure}
@@ -106,7 +409,31 @@ illustrated in figure~\ref{fig:compilation_identity}. Identity~\eqref{eq:cz_to_c
 
 \begin{figure}[htbp]
     \centering
-    % TODO [TIKZ]: Draw two-qubit circuit equivalence: on the left, top wire has a control dot connected vertically to a [Z] box on the bottom wire, with [H] boxes immediately before and after [Z] on the bottom wire; an equals sign "="; on the right, a single controlled-X (CNOT) gate with control dot on top wire and [X] box on bottom wire.
+    \begin{tikzpicture}[
+            font=\small,
+            qgate/.style={draw=black, fill=white, thick, minimum size=0.56cm, inner sep=0pt}
+        ]
+        % --- Left side: (I \otimes H) CZ (I \otimes H) ---
+        \draw[thick] (0.0, 0.95) -- (4.4, 0.95);
+        \draw[thick] (0.0, 0.00) -- (4.4, 0.00);
+
+        \node[qgate] at (1.1, 0.00) {\(H\)};
+        \draw[thick] (2.2, 0.95) -- (2.2, 0.28);
+        \fill[black] (2.2, 0.95) circle[radius=2.4pt];
+        \node[qgate] at (2.2, 0.00) {\(Z\)};
+        \node[qgate] at (3.3, 0.00) {\(H\)};
+
+        % Equals sign
+        \node at (5.1, 0.475) {\(=\)};
+
+        % --- Right side: CNOT (Controlled-X) ---
+        \draw[thick] (5.8, 0.95) -- (8.4, 0.95);
+        \draw[thick] (5.8, 0.00) -- (8.4, 0.00);
+
+        \draw[thick] (7.1, 0.95) -- (7.1, 0.28);
+        \fill[black] (7.1, 0.95) circle[radius=2.4pt];
+        \node[qgate] at (7.1, 0.00) {\(X\)};
+    \end{tikzpicture}
     \caption{Circuit identity \((\mathbb{I} \otimes H)\,U_{\mathrm{CZ}}\,(\mathbb{I} \otimes H) = U_{\mathrm{CNOT}}\), an elementary example of quantum compilation.}
     \label{fig:compilation_identity}
 \end{figure}
@@ -155,7 +482,54 @@ where we used \(x \oplus x = 0\). By linearity, \eqref{eq:swap_derivation} swaps
 
 \begin{figure}[htbp]
     \centering
-    % TODO [TIKZ]: Draw the SWAP gate equivalence across three diagrams connected by "=" signs: (1) two wires |a>, |b> passing through three alternating CNOT gates (control top / target bottom, control bottom / target top, control top / target bottom); (2) two wires crossing in an X shape; (3) standard SWAP symbol consisting of two horizontal wires connected by a vertical line with an "x" mark on each wire.
+    \begin{tikzpicture}[font=\small]
+        % --- (1) Three alternating CNOT gates ---
+        \node[anchor=east] at (-0.10, 0.95) {\(\ket{a}\)};
+        \node[anchor=east] at (-0.10, 0.00) {\(\ket{b}\)};
+
+        \draw[thick] (0.0, 0.95) -- (4.0, 0.95);
+        \draw[thick] (0.0, 0.00) -- (4.0, 0.00);
+
+        % First CNOT (control top, target bottom)
+        \draw[thick] (1.0, 0.95) -- (1.0, -0.18);
+        \fill[black] (1.0, 0.95) circle[radius=2.4pt];
+        \draw[thick] (1.0, 0.00) circle[radius=0.18];
+
+        % Second CNOT (control bottom, target top)
+        \draw[thick] (2.0, 0.00) -- (2.0, 1.13);
+        \fill[black] (2.0, 0.00) circle[radius=2.4pt];
+        \draw[thick] (2.0, 0.95) circle[radius=0.18];
+
+        % Third CNOT (control top, target bottom)
+        \draw[thick] (3.0, 0.95) -- (3.0, -0.18);
+        \fill[black] (3.0, 0.95) circle[radius=2.4pt];
+        \draw[thick] (3.0, 0.00) circle[radius=0.18];
+
+        % First equals sign
+        \node at (4.70, 0.475) {\(=\)};
+
+        % --- (2) Crossed-wire X representation ---
+        \draw[thick] (5.4, 0.95) -- (6.0, 0.95) -- (7.2, 0.00) -- (7.8, 0.00);
+        \draw[thick] (5.4, 0.00) -- (6.0, 0.00) -- (7.2, 0.95) -- (7.8, 0.95);
+
+        % Second equals sign
+        \node at (8.50, 0.475) {\(=\)};
+
+        % --- (3) Standard SWAP symbol ---
+        \draw[thick] (9.2, 0.95) -- (11.4, 0.95);
+        \draw[thick] (9.2, 0.00) -- (11.4, 0.00);
+        \draw[thick] (10.3, 0.95) -- (10.3, 0.00);
+
+        % Top cross
+        \draw[thick] (10.17, 0.82) -- (10.43, 1.08);
+        \draw[thick] (10.17, 1.08) -- (10.43, 0.82);
+
+        % Bottom cross
+        \draw[thick] (10.17, -0.13) -- (10.43, 0.13);
+        \draw[thick] (10.17, 0.13) -- (10.43, -0.13);
+
+        \node[font=\footnotesize] at (10.30, -0.55) {\(\mathrm{SWAP}\) gate};
+    \end{tikzpicture}
     \caption{Decomposition of the two-qubit SWAP gate into three alternating CNOT gates and its standard circuit symbols.}
     \label{fig:swap_circuit}
 \end{figure}
@@ -169,7 +543,50 @@ By contrast with classical electrical circuits, three topological operations are
 
 \begin{figure}[htbp]
     \centering
-    % TODO [TIKZ]: Draw four compact schematic symbols: (1) forbidden fanout (one wire splitting into two branches, labeled "copy / fanout"); (2) forbidden fanin (two wires merging into one, labeled "fanin"); (3) forbidden cycle (wire looping back onto itself, labeled "no cycle"); (4) quantum measurement symbol (single wire entering a box containing a meter dial, exiting as a double horizontal line labeled "classical bit").
+    \begin{tikzpicture}[>=Stealth, font=\small]
+        % Group header over forbidden operations
+        \draw[semithick, decorate, decoration={brace, amplitude=5pt}]
+        (0.0, 1.05) -- (8.6, 1.05);
+        \node[above=6pt, font=\footnotesize] at (4.3, 1.05) {\textbf{Forbidden in quantum circuits}};
+
+        % --- (1) Forbidden copy / fanout ---
+        \draw[thick] (0.0, 0.0) -- (1.0, 0.0);
+        \draw[thick] (1.0, 0.0) .. controls (1.45, 0.0) and (1.65, 0.48) .. (2.2, 0.48);
+        \draw[thick] (1.0, 0.0) .. controls (1.45, 0.0) and (1.65, -0.48) .. (2.2, -0.48);
+        \draw[thick, red!75!black] (0.55, -0.58) -- (1.75, 0.58);
+        \draw[thick, red!75!black] (0.55, 0.58) -- (1.75, -0.58);
+        \node[font=\footnotesize] at (1.1, -0.95) {copy / fanout};
+
+        % --- (2) Forbidden fanin ---
+        \draw[thick] (3.2, 0.48) .. controls (3.75, 0.48) and (3.95, 0.0) .. (4.4, 0.0);
+        \draw[thick] (3.2, -0.48) .. controls (3.75, -0.48) and (3.95, 0.0) .. (4.4, 0.0);
+        \draw[thick] (4.4, 0.0) -- (5.4, 0.0);
+        \draw[thick, red!75!black] (3.65, -0.58) -- (4.85, 0.58);
+        \draw[thick, red!75!black] (3.65, 0.58) -- (4.85, -0.58);
+        \node[font=\footnotesize] at (4.3, -0.95) {fanin};
+
+        % --- (3) Forbidden cycle ---
+        \draw[thick] (6.4, 0.0) -- (8.6, 0.0);
+        \draw[thick] (8.1, 0.0) -- (8.1, 0.62) -- (6.9, 0.62) -- (6.9, 0.0);
+        \draw[->, thick] (7.65, 0.62) -- (7.35, 0.62);
+        \draw[thick, red!75!black] (6.95, -0.40) -- (8.05, 0.80);
+        \draw[thick, red!75!black] (6.95, 0.80) -- (8.05, -0.40);
+        \node[font=\footnotesize] at (7.5, -0.95) {no cycle};
+
+        % Vertical dashed separator
+        \draw[dashed, semithick, gray!65!black] (9.35, -1.15) -- (9.35, 1.45);
+
+        % --- (4) Quantum measurement symbol ---
+        \node[above=6pt, font=\footnotesize] at (11.75, 1.05) {\textbf{Measurement}};
+        \draw[thick] (10.1, 0.0) -- (11.0, 0.0);
+        \draw[thick, fill=white] (11.0, -0.35) rectangle (11.9, 0.35);
+        \draw[semithick] (11.17, -0.14) arc[start angle=160, end angle=20, radius=0.30];
+        \draw[->, semithick] (11.45, -0.17) -- (11.70, 0.22);
+        % Double classical output wire
+        \draw[thick] (11.9, 0.04) -- (13.4, 0.04);
+        \draw[thick] (11.9, -0.04) -- (13.4, -0.04);
+        \node[font=\footnotesize] at (12.65, -0.52) {classical bit};
+    \end{tikzpicture}
     \caption{Operations forbidden in quantum circuits (fanout, fanin, and cycles) alongside the circuit symbol for projective measurement.}
     \label{fig:forbidden_and_measurement}
 \end{figure}
@@ -181,7 +598,53 @@ Classically, an unknown bit \(x \in \{0, 1\}\) can be copied onto an ancilla ini
 
 \begin{figure}[htbp]
     \centering
-    % TODO [TIKZ]: Draw three circuit panels: (1) classical copying circuit with inputs x and 0 entering a reversible XOR block outputting x and x \oplus 0 = x; (2) quantum CNOT with computational basis inputs |a> and |0> outputting |a> and |a>; (3) quantum CNOT with superposition input |\psi> = \alpha|0> + \beta|1> on top wire and |0> on bottom wire, with a right brace around the two output wires labeled \alpha|00> + \beta|11>.
+    \begin{tikzpicture}[font=\small]
+        % --- Panel (1): Classical copying circuit (top-left) ---
+        \node[font=\footnotesize] at (2.10, 1.60) {\textbf{Classical copying}};
+        \node[anchor=east] at (-0.10, 0.95) {\(x\)};
+        \node[anchor=east] at (-0.10, 0.00) {\(0\)};
+        \draw[thick] (0.0, 0.95) -- (1.1, 0.95);
+        \draw[thick] (0.0, 0.00) -- (1.1, 0.00);
+        \draw[thick, fill=white] (1.1, -0.28) rectangle (2.9, 1.23);
+        \node[align=center, font=\footnotesize] at (2.0, 0.475) {reversible\\XOR};
+        \draw[thick] (2.9, 0.95) -- (4.0, 0.95);
+        \draw[thick] (2.9, 0.00) -- (4.0, 0.00);
+        \node[anchor=west] at (4.10, 0.95) {\(x\)};
+        \node[anchor=west] at (4.10, 0.00) {\(x \oplus 0 = x\)};
+
+        % Vertical separator between Panels (1) and (2)
+        \draw[dashed, semithick, gray!65!black] (6.30, -0.55) -- (6.30, 1.80);
+
+        % --- Panel (2): Quantum CNOT on computational basis (top-right) ---
+        \node[font=\footnotesize] at (9.10, 1.60) {\textbf{Quantum (computational basis)}};
+        \node[anchor=east] at (7.50, 0.95) {\(\ket{a}\)};
+        \node[anchor=east] at (7.50, 0.00) {\(\ket{0}\)};
+        \draw[thick] (7.6, 0.95) -- (10.6, 0.95);
+        \draw[thick] (7.6, 0.00) -- (10.6, 0.00);
+        \draw[thick] (9.1, 0.95) -- (9.1, -0.18);
+        \fill[black] (9.1, 0.95) circle[radius=2.4pt];
+        \draw[thick] (9.1, 0.00) circle[radius=0.18];
+        \node[anchor=west] at (10.70, 0.95) {\(\ket{a}\)};
+        \node[anchor=west] at (10.70, 0.00) {\(\ket{a}\)};
+
+        % Horizontal separator before Panel (3)
+        \draw[dashed, semithick, gray!65!black] (0.20, -1.05) -- (11.60, -1.05);
+
+        % --- Panel (3): Quantum CNOT on coherent superposition (bottom centered) ---
+        \node[font=\footnotesize] at (5.90, -1.55) {\textbf{Quantum (coherent superposition)}};
+        \node[anchor=east] at (4.30, -2.25) {\(\ket{\psi} = \alpha\ket{0} + \beta\ket{1}\)};
+        \node[anchor=east] at (4.30, -3.20) {\(\ket{0}\)};
+        \draw[thick] (4.4, -2.25) -- (7.4, -2.25);
+        \draw[thick] (4.4, -3.20) -- (7.4, -3.20);
+        \draw[thick] (5.9, -2.25) -- (5.9, -3.38);
+        \fill[black] (5.9, -2.25) circle[radius=2.4pt];
+        \draw[thick] (5.9, -3.20) circle[radius=0.18];
+
+        % Right curly brace grouping entangled output state
+        \draw[semithick, decorate, decoration={brace, amplitude=5pt}]
+        (7.55, -2.10) -- (7.55, -3.35);
+        \node[anchor=west] at (7.80, -2.725) {\(\alpha\ket{00} + \beta\ket{11}\)};
+    \end{tikzpicture}
     \caption{Classical bit copying, CNOT copying of computational basis states, and the failure of CNOT to clone a coherent superposition.}
     \label{fig:cloning_circuit_cnot}
 \end{figure}
@@ -222,7 +685,21 @@ Because the generating circuit \(U_{\mathrm{CNOT}}(H \otimes \mathbb{I})\) is un
 
 \begin{figure}[htbp]
     \centering
-    % TODO [TIKZ]: Draw the two-qubit Bell-state generation circuit: a Hadamard gate [H] on the top wire followed by a CNOT gate with control dot on the top wire and target \oplus on the bottom wire.
+    \begin{tikzpicture}[
+            font=\small,
+            qgate/.style={draw=black, fill=white, thick, minimum size=0.58cm, inner sep=0pt}
+        ]
+        \draw[thick] (0.0, 0.95) -- (4.6, 0.95);
+        \draw[thick] (0.0, 0.00) -- (4.6, 0.00);
+
+        % Hadamard gate on top wire
+        \node[qgate] at (1.5, 0.95) {\(H\)};
+
+        % CNOT gate (control top, target bottom)
+        \draw[thick] (3.2, 0.95) -- (3.2, -0.18);
+        \fill[black] (3.2, 0.95) circle[radius=2.4pt];
+        \draw[thick] (3.2, 0.00) circle[radius=0.18];
+    \end{tikzpicture}
     \caption{Quantum circuit transforming the computational basis into the four entangled Bell states.}
     \label{fig:bell_circuit}
 \end{figure}
@@ -241,7 +718,97 @@ Alice and Bob first meet, prepare an entangled Bell pair \(\ket{\Phi^+}_{23} = \
 
 \begin{figure}[htbp]
     \centering
-    % TODO [TIKZ]: Draw two panels for quantum teleportation. Top schematic: Alice (A) holding two particles (|\psi> and one half of |\Phi^+>) linked by a horizontal entanglement line labeled |\Phi^+> to Bob (B) holding the distant partner particle. Bottom circuit: three horizontal wires labeled collectively |\Psi>_{123}, with top two wires belonging to A (inputs |\psi> and first wire of |\Phi^+>) and bottom wire to B (second wire of |\Phi^+>). Mark vertical dashed time slices |\psi_0> (initial), |\psi_1> (after CNOT from wire 1 to wire 2), and |\psi_2> (after Hadamard [H] on wire 1). Then place measurement meters M_1 on wire 1 and M_2 on wire 2, with classical control lines routing M_2 to a box [X^{M_2}] and M_1 to a box [Z^{M_1}] in sequence on Bob's wire (wire 3), outputting |\psi>.
+    \begin{tikzpicture}[
+            >=Stealth,
+            scale=0.95,
+            transform shape,
+            font=\small,
+            qgate/.style={draw=black, fill=white, thick, minimum size=0.60cm, inner sep=0pt},
+            cgate/.style={draw=black, fill=white, thick, minimum width=0.92cm, minimum height=0.62cm, inner sep=1pt}
+        ]
+        % ==============================================================
+        % TOP PANEL: Physical setup (Alice A and Bob B sharing |\Phi^+>)
+        % ==============================================================
+        \draw[dashed, semithick, gray!65!black] (1.60, 4.55) ellipse[x radius=1.25, y radius=0.68];
+        \node[font=\small] at (0.35, 5.20) {\textbf{A}};
+
+        % Alice's two particles
+        \fill[black] (1.20, 4.78) circle[radius=2.4pt];
+        \node[anchor=east, font=\footnotesize] at (1.06, 4.78) {\(\ket{\psi}\)};
+        \fill[blue!70!black] (2.10, 4.35) circle[radius=2.4pt];
+
+        % Entanglement link between Alice and Bob
+        \draw[thick, blue!70!black] (2.10, 4.35) -- (8.30, 4.35);
+        \node[above=3pt, blue!70!black, font=\small] at (5.20, 4.35) {\(\ket{\Phi^+}\)};
+
+        % Bob's distant partner particle
+        \draw[dashed, semithick, gray!65!black] (8.30, 4.35) circle[radius=0.45];
+        \fill[blue!70!black] (8.30, 4.35) circle[radius=2.4pt];
+        \node[font=\small] at (8.95, 4.82) {\textbf{B}};
+
+        % ==============================================================
+        % BOTTOM PANEL: Quantum teleportation circuit
+        % ==============================================================
+        % Collective state label |\Psi>_{123}
+        \draw[semithick, decorate, decoration={brace, amplitude=5pt, mirror}]
+        (-2.15, 2.55) -- (-2.15, -0.15);
+        \node[anchor=east] at (-2.35, 1.20) {\(\ket{\Psi}_{123}\)};
+
+        % Party labels A (wires 1, 2) and B (wire 3)
+        \node at (-1.65, 1.85) {\textbf{A}};
+        \node at (-1.65, 0.00) {\textbf{B}};
+
+        % Input state labels: |\psi> on wire 1, |\Phi^+> across wires 2 and 3
+        \node[anchor=east] at (-0.12, 2.40) {\(\ket{\psi}\)};
+        \draw[semithick, decorate, decoration={brace, amplitude=4pt, mirror}]
+        (-0.15, 1.38) -- (-0.15, -0.08);
+        \node[anchor=east] at (-0.38, 0.65) {\(\ket{\Phi^+}\)};
+
+        % Quantum wires
+        \draw[thick] (0.00, 2.40) -- (5.85, 2.40);
+        \draw[thick] (0.00, 1.30) -- (5.85, 1.30);
+        \draw[thick] (0.00, 0.00) -- (11.10, 0.00);
+
+        % Vertical dashed time slices |\psi_0>, |\psi_1>, |\psi_2>
+        \foreach \x/\lbl in {0.70/{\ket{\psi_0}}, 2.85/{\ket{\psi_1}}, 5.05/{\ket{\psi_2}}} {
+        \draw[dashed, semithick, gray!65!black] (\x, -0.45) -- (\x, 2.90);
+        \node[below, font=\footnotesize] at (\x, -0.48) {\(\lbl\)};
+        }
+
+        % CNOT (wire 1 -> wire 2)
+        \draw[thick] (1.80, 2.40) -- (1.80, 1.12);
+        \fill[black] (1.80, 2.40) circle[radius=2.4pt];
+        \draw[thick] (1.80, 1.30) circle[radius=0.18];
+
+        % Hadamard on wire 1
+        \node[qgate] at (3.95, 2.40) {\(H\)};
+
+        % Measurement meter M_1 on wire 1
+        \draw[thick, fill=white] (5.85, 2.08) rectangle (6.65, 2.72);
+        \draw[semithick] (6.00, 2.27) arc[start angle=160, end angle=20, radius=0.26];
+        \draw[->, semithick] (6.25, 2.24) -- (6.46, 2.60);
+
+        % Measurement meter M_2 on wire 2
+        \draw[thick, fill=white] (5.85, 0.98) rectangle (6.65, 1.62);
+        \draw[semithick] (6.00, 1.17) arc[start angle=160, end angle=20, radius=0.26];
+        \draw[->, semithick] (6.25, 1.14) -- (6.46, 1.50);
+
+        % Classical control lines (double wires) from M_2 -> X^{M_2} and M_1 -> Z^{M_1}
+        \draw[semithick] (6.65, 1.335) -- (8.185, 1.335) -- (8.185, 0.31);
+        \draw[semithick] (6.65, 1.265) -- (8.115, 1.265) -- (8.115, 0.31);
+        \node[above=3pt, font=\footnotesize] at (7.40, 1.335) {\(M_2\)};
+
+        \draw[semithick] (6.65, 2.435) -- (9.835, 2.435) -- (9.835, 0.31);
+        \draw[semithick] (6.65, 2.365) -- (9.765, 2.365) -- (9.765, 0.31);
+        \node[above=3pt, font=\footnotesize] at (8.25, 2.435) {\(M_1\)};
+
+        % Conditional Pauli correction gates on Bob's wire (wire 3)
+        \node[cgate] at (8.15, 0.00) {\(X^{M_2}\)};
+        \node[cgate] at (9.80, 0.00) {\(Z^{M_1}\)};
+
+        % Teleported output state
+        \node[anchor=west] at (11.20, 0.00) {\(\ket{\psi}\)};
+    \end{tikzpicture}
     \caption{Physical setup and quantum circuit for the quantum teleportation protocol.}
     \label{fig:teleportation_circuit}
 \end{figure}
@@ -285,245 +852,3 @@ Alice now measures both of her qubits in the computational basis, obtaining a tw
 
 \paragraph{Causality and Cryptographic Relevance.}
 Notice that no matter travels from Alice to Bob; what is teleported is the quantum state (the information describing the system), while Alice's original state is destroyed by measurement, preserving the no-cloning theorem. Moreover, Bob's qubit becomes the well-defined state \(\ket{\psi}\) \emph{only after} he receives Alice's two classical bits, which cannot propagate faster than the speed of light. Quantum teleportation therefore respects special relativity and cannot be used for superluminal messaging, although it serves as a foundational primitive in quantum cryptography and quantum communication.
-
-
-
-
-
-
-\chapter{Density Operators and Subsystems}
-
-\section{Density-Operator Formulation of Quantum Mechanics}
-\label{sec:density_operator_postulates}
-
-A natural question arises at the end of teleportation: how should Bob describe his qubit \emph{before} he receives Alice's classical measurement outcome? Answering this question requires formulating the postulates of quantum mechanics directly in the language of \textbf{density operators}.
-
-Consider a quantum system prepared in an ensemble \(\{p_i, \ket{\psi_i}\}\), where the system is in the pure state \(\ket{\psi_i}\) with classical probability \(p_i \ge 0\) (\(\sum_i p_i = 1\)), described by the density operator
-\begin{equation}
-    \varrho = \sum_i p_i \ket{\psi_i}\bra{\psi_i} \, .
-    \label{eq:density_operator_recap}
-\end{equation}
-
-\subsection{Unitary Evolution}
-\label{subsec:density_unitary_evolution}
-
-Under closed-system evolution governed by a unitary operator \(U\), each pure state in the ensemble evolves deterministically as \(\ket{\psi_i} \mapsto U\ket{\psi_i}\) while its classical weight \(p_i\) remains unchanged. The evolved density operator is therefore
-\begin{equation}
-    \varrho' = \sum_i p_i U\ket{\psi_i}\bra{\psi_i}U^\dagger = U \varrho U^\dagger \, .
-    \label{eq:density_unitary_evolution}
-\end{equation}
-
-\subsection{Generalized Measurements}
-\label{subsec:density_measurement}
-
-A general quantum measurement is described by a collection of \textbf{measurement operators} \(\{M_m\}\) labeled by the possible outcomes \(m\) and obeying the completeness relation \(\sum_m M_m^\dagger M_m = \mathbb{I}\).
-
-If the system is initially in the pure state \(\ket{\psi_i}\), the conditional probability of obtaining outcome \(m\) is \(p(m \mid i) = \bra{\psi_i} M_m^\dagger M_m \ket{\psi_i}\). Inserting a resolution of the identity \(\mathbb{I} = \sum_j \ket{j}\bra{j}\) for an arbitrary orthonormal basis \(\{\ket{j}\}\) rewrites this conditional probability as a trace:
-\[
-    \begin{aligned}
-        p(m \mid i)
-         & = \bra{\psi_i} M_m^\dagger M_m \ket{\psi_i}
-        = \sum_j \langle \psi_i | j \rangle \bra{j} M_m^\dagger M_m \ket{\psi_i}    \\
-         & = \sum_j \bra{j} M_m^\dagger M_m \ket{\psi_i} \langle \psi_i | j \rangle
-        = \mathrm{Tr}\left( M_m^\dagger M_m \ket{\psi_i}\bra{\psi_i} \right) \, .
-    \end{aligned}
-\]
-By the law of total probability and linearity of the trace, the overall probability of obtaining measurement outcome \(m\) on the mixed state \(\varrho\) is
-\begin{equation}
-    p(m) = \sum_i p(m \mid i) p_i = \sum_i p_i \mathrm{Tr}\left( M_m^\dagger M_m \ket{\psi_i}\bra{\psi_i} \right) = \mathrm{Tr}\left( M_m^\dagger M_m \varrho \right) \, .
-    \label{eq:density_measurement_prob}
-\end{equation}
-
-\paragraph{Conditional Post-Measurement State.}
-Given that the system started in \(\ket{\psi_i}\) and outcome \(m\) occurred, the post-measurement pure state is
-\[
-    \ket{\psi_i^m} = \frac{M_m \ket{\psi_i}}{\sqrt{\bra{\psi_i} M_m^\dagger M_m \ket{\psi_i}}} \, .
-\]
-After observing outcome \(m\), the updated classical probability that the system originated from branch \(i\) is given by Bayes' theorem:
-\[
-    p(i \mid m) = \frac{p(m, i)}{p(m)} = \frac{p(m \mid i) p_i}{p(m)} \, .
-\]
-Consequently, the conditional density operator \(\varrho_m\) immediately after recording outcome \(m\) is
-\begin{equation}
-    \begin{aligned}
-        \varrho_m
-         & = \sum_i p(i \mid m) \ket{\psi_i^m}\bra{\psi_i^m}
-        = \sum_i p(m \mid i) \frac{p_i}{p(m)} \ket{\psi_i^m}\bra{\psi_i^m}                                                                                                                                             \\
-         & = \sum_i \frac{\bra{\psi_i} M_m^\dagger M_m \ket{\psi_i}}{\mathrm{Tr}\left( M_m^\dagger M_m \varrho \right)} \frac{M_m \ket{\psi_i}\bra{\psi_i} M_m^\dagger}{\bra{\psi_i} M_m^\dagger M_m \ket{\psi_i}} p_i \\
-         & = \frac{M_m \varrho M_m^\dagger}{\mathrm{Tr}\left( M_m^\dagger M_m \varrho \right)}
-        = \frac{M_m \varrho M_m^\dagger}{\mathrm{Tr}\left( M_m \varrho M_m^\dagger \right)} \, ,
-    \end{aligned}
-    \label{eq:density_post_measurement}
-\end{equation}
-where the final equality uses the cyclicity of the trace.
-
-\subsection{Convex Mixtures and Non-Selective Measurements}
-\label{subsec:mixtures_nonselective}
-
-Suppose a preparation procedure generates density operator \(\varrho_i\) with classical probability \(p_i\), where each \(\varrho_i = \sum_j p_{ij} \ket{\psi_{ij}}\bra{\psi_{ij}}\) is itself a mixed state. The resulting overall ensemble prepares \(\ket{\psi_{ij}}\) with joint probability \(p_i p_{ij}\), so its density operator is simply the convex linear combination
-\begin{equation}
-    \varrho = \sum_i \sum_j p_i p_{ij} \ket{\psi_{ij}}\bra{\psi_{ij}} = \sum_i p_i \left( \sum_j p_{ij} \ket{\psi_{ij}}\bra{\psi_{ij}} \right) = \sum_i p_i \varrho_i \, .
-    \label{eq:convex_mixture_density}
-\end{equation}
-
-Applying \eqref{eq:convex_mixture_density} to a measurement whose outcome is recorded on a piece of paper and subsequently lost (a \textbf{non-selective measurement}), the observer knows that the measurement took place, so the system is in state \(\varrho_m\) with probability \(p(m)\), but does not know which outcome \(m\) occurred. Averaging over all outcomes using \eqref{eq:density_measurement_prob} and \eqref{eq:density_post_measurement} yields the unconditional post-measurement density operator
-\begin{equation}
-    \varrho_{\mathrm{uncond}} = \sum_m p(m) \varrho_m = \sum_m \mathrm{Tr}\left( M_m^\dagger M_m \varrho \right) \frac{M_m \varrho M_m^\dagger}{\mathrm{Tr}\left( M_m^\dagger M_m \varrho \right)} = \sum_m M_m \varrho M_m^\dagger \, .
-    \label{eq:nonselective_measurement}
-\end{equation}
-
-\begin{remark}[Epistemic Distinction Among Three States]
-    \label{rem:three_measurement_states}
-    In general, the three density operators \(\varrho\), \(\varrho_m\), and \(\sum_m M_m \varrho M_m^\dagger\) are all distinct (\(\sum_m M_m \varrho M_m^\dagger \neq \varrho_m\) and \(\sum_m M_m \varrho M_m^\dagger \neq \varrho\)), corresponding to three distinct states of observer knowledge:
-    \begin{itemize}
-        \item \(\varrho\): the observer knows that \emph{no measurement} took place;
-        \item \(\varrho_m\): the observer knows that a measurement took place \emph{and} knows the outcome \(m\);
-        \item \(\sum_m M_m \varrho M_m^\dagger\): the observer knows that a measurement took place, but has \emph{no knowledge} of the outcome.
-    \end{itemize}
-    Thus, even when the measurement result is unread or discarded, the physical act of measuring modifies the quantum state by destroying coherences between measurement subspaces. \hfill \(\diamond\)
-\end{remark}
-
-\subsection{Characterization, Postulates and Ensemble Non-Uniqueness}
-\label{subsec:density_characterization_postulates}
-
-While a pure state vector \(\ket{\psi} \in \mathcal{H}\) is characterized solely by normalization, density operators admit an intrinsic algebraic characterization that does not refer to any specific ensemble preparation.
-
-\begin{theorem}[Characterization of Density Operators]
-    \label{thm:density_characterization}
-    An operator \(\varrho\) acting on a Hilbert space \(\mathcal{H}\) is the density operator associated with some ensemble \(\{p_i, \ket{\psi_i}\}\) if and only if it satisfies the two conditions:
-    \begin{enumerate}
-        \item \textbf{Trace condition:} \(\mathrm{Tr}\,\varrho = 1\);
-        \item \textbf{Positivity:} \(\varrho \ge 0\), meaning \(\bra{\varphi}\varrho\ket{\varphi} \ge 0\) for every vector \(\ket{\varphi} \in \mathcal{H}\).
-    \end{enumerate}
-\end{theorem}
-
-\begin{proof}
-    (\(\Rightarrow\)) Suppose \(\varrho = \sum_i p_i \ket{\psi_i}\bra{\psi_i}\) with \(p_i \ge 0\), \(\sum_i p_i = 1\), and normalized states \(\ket{\psi_i}\). By linearity of the trace,
-    \[\mathrm{Tr}\,\varrho = \sum_i p_i \mathrm{Tr}\left(\ket{\psi_i}\bra{\psi_i}\right) = \sum_i p_i \langle \psi_i \vert{} \psi_i \rangle = \sum_i p_i = 1 \, .\]
-    Moreover, for an arbitrary vector \(\ket{\varphi} \in \mathcal{H}\),
-    \[\bra{\varphi}\varrho\ket{\varphi} = \sum_i p_i \langle \varphi \vert{} \psi_i \rangle \langle \psi_i \vert{} \varphi \rangle = \sum_i p_i \vert{}\langle \varphi \vert{} \psi_i \rangle\vert{}^2 \ge 0 \, ,\]
-    so \(\varrho\) is positive semi-definite.
-
-    (\(\Leftarrow\)) Conversely, suppose \(\varrho \ge 0\) and \(\mathrm{Tr}\,\varrho = 1\). Because any positive operator is Hermitian, \(\varrho\) admits a spectral decomposition
-    \[\varrho = \sum_j \lambda_j \ket{j}\bra{j} \, ,\]
-    where \(\{\ket{j}\}\) is an orthonormal eigenbasis and the eigenvalues satisfy \(\lambda_j \in \mathbb{R}\), \(\lambda_j \ge 0\). The trace condition \(\mathrm{Tr}\,\varrho = 1\) implies \(\sum_j \lambda_j = 1\). Consequently, \(\lambda_j\) can be interpreted as the classical probability assigned to the state \(\ket{j}\), showing that \(\varrho\) is the density operator associated with the ensemble \(\{\lambda_j, \ket{j}\}\).
-\end{proof}
-
-Combining theorem~\ref{thm:density_characterization} with the evolution and measurement rules derived in sections~\ref{subsec:density_unitary_evolution} and~\ref{subsec:density_measurement}, the four \textbf{postulates of quantum mechanics} in density-operator form read:
-\begin{enumerate}
-    \item \textbf{State space:} Every quantum state is described by a density operator \(\varrho\) satisfying \(\varrho \ge 0\) and \(\mathrm{Tr}\,\varrho = 1\).
-    \item \textbf{Closed-system evolution:} Under a unitary transformation \(U\), the state evolves as \(\varrho \mapsto \varrho' = U \varrho U^\dagger\).
-    \item \textbf{Quantum measurement:} A measurement is described by a set of operators \(\{M_m\}\) obeying \(\sum_m M_m^\dagger M_m = \mathbb{I}\). Outcome \(m\) occurs with probability \(p(m) = \mathrm{Tr}\left(M_m^\dagger M_m \varrho\right)\), leaving the post-measurement state \(\varrho_m = M_m \varrho M_m^\dagger / \mathrm{Tr}\left(M_m^\dagger M_m \varrho\right)\).
-    \item \textbf{Composite systems:} The state space of a composite system is the tensor product of the component state spaces (\(\ket{\psi_1} \otimes \ket{\psi_2} \otimes \dots \otimes \ket{\psi_n}\) for pure product states). If subsystems \(1, \dots, n\) are prepared independently in states \(\varrho_1, \dots, \varrho_n\), the joint state is \(\varrho = \varrho_1 \otimes \varrho_2 \otimes \dots \otimes \varrho_n\).
-\end{enumerate}
-
-\begin{example}[Non-Uniqueness of the Ensemble Decomposition]
-    \label{ex:ensemble_nonuniqueness}
-    Consider the single-qubit density operator
-    \begin{equation}
-        \varrho = \frac{3}{4}\ket{0}\bra{0} + \frac{1}{4}\ket{1}\bra{1} \, .
-        \label{eq:nonunique_rho}
-    \end{equation}
-    An immediate preparation yielding \eqref{eq:nonunique_rho} is the ensemble \(\left\{\left(\frac{3}{4}, \ket{0}\right), \left(\frac{1}{4}, \ket{1}\right)\right\}\). However, defining the two normalized non-orthogonal states
-    \[\ket{a} = \sqrt{\frac{3}{4}}\ket{0} + \sqrt{\frac{1}{4}}\ket{1} \, , \qquad \ket{b} = \sqrt{\frac{3}{4}}\ket{0} - \sqrt{\frac{1}{4}}\ket{1} \, ,\]
-    and forming their equal mixture gives
-    \[\begin{aligned} \frac{1}{2}\ket{a}\bra{a} + \frac{1}{2}\ket{b}\bra{b} &= \frac{1}{2}\left(\frac{3}{4}\ket{0}\bra{0} + \frac{\sqrt{3}}{4}\ket{0}\bra{1} + \frac{\sqrt{3}}{4}\ket{1}\bra{0} + \frac{1}{4}\ket{1}\bra{1}\right) \\ &\quad + \frac{1}{2}\left(\frac{3}{4}\ket{0}\bra{0} - \frac{\sqrt{3}}{4}\ket{0}\bra{1} - \frac{\sqrt{3}}{4}\ket{1}\bra{0} + \frac{1}{4}\ket{1}\bra{1}\right) \\ &= \frac{3}{4}\ket{0}\bra{0} + \frac{1}{4}\ket{1}\bra{1} = \varrho \, . \end{aligned}\]
-    Both distinct ensembles produce the exact same density operator \(\varrho\). Therefore, \textbf{a density operator does not uniquely identify the ensemble from which it was prepared}, and no physical measurement can distinguish between different ensembles sharing the same \(\varrho\). \hfill \(\diamond\)
-\end{example}
-
-\section{Reduced Density Operators}
-\label{sec:reduced_density_operators}
-
-A central strength of the density-operator formalism is its ability to describe a single subsystem \(A\) embedded within a larger composite quantum system \(AB\), even when \(A\) and \(B\) are entangled and subsystem \(A\) cannot be assigned a pure state vector of its own.
-
-\subsection{Partial Trace and Product States}
-\label{subsec:partial_trace}
-
-Let \(\varrho^{AB}\) denote the joint density operator of a composite system composed of subsystems \(A\) and \(B\). The \textbf{reduced density operator} describing subsystem \(A\) alone is defined by taking the \textbf{partial trace} over subsystem \(B\):
-\begin{equation}
-    \varrho^A = \mathrm{Tr}_B\left(\varrho^{AB}\right) \, .
-    \label{eq:reduced_density_def}
-\end{equation}
-Conceptually, tracing out subsystem \(B\) corresponds to averaging over all inaccessible degrees of freedom of \(B\), yielding the optimal statistical description of subsystem \(A\) when one has no information about \(B\).
-
-\begin{definition}[Partial Trace]
-    \label{def:partial_trace}
-    For any vectors \(\ket{a_1}, \ket{a_2} \in \mathcal{H}_A\) and \(\ket{b_1}, \ket{b_2} \in \mathcal{H}_B\), the partial trace over subsystem \(B\) is defined on elementary tensor products by
-    \begin{equation}
-        \mathrm{Tr}_B\left( \ket{a_1}\bra{a_2} \otimes \ket{b_1}\bra{b_2} \right)
-        = \ket{a_1}\bra{a_2} \, \mathrm{Tr}_B\left( \ket{b_1}\bra{b_2} \right)
-        = \ket{a_1}\bra{a_2} \langle b_2 | b_1 \rangle \, ,
-        \label{eq:partial_trace_def}
-    \end{equation}
-    and extended to arbitrary operators on \(\mathcal{H}_A \otimes \mathcal{H}_B\) by linearity. \hfill \(\diamond\)
-\end{definition}
-
-As an immediate consistency check, consider an uncorrelated product state \(\varrho^{AB} = \varrho \otimes \sigma\) (with \(\mathrm{Tr}\,\varrho = \mathrm{Tr}\,\sigma = 1\)). Applying definition~\ref{def:partial_trace} recovers the individual subsystem states:
-\[
-    \varrho^A = \mathrm{Tr}_B\left(\varrho \otimes \sigma\right) = \varrho \, \mathrm{Tr}(\sigma) = \varrho \, ,
-    \qquad
-    \varrho^B = \mathrm{Tr}_A\left(\varrho \otimes \sigma\right) = \mathrm{Tr}(\varrho) \, \sigma = \sigma \, .
-\]
-
-\subsection{Reduced State of a Bell Pair}
-\label{subsec:reduced_bell_state}
-
-Consider the composite system \(AB\) prepared in the pure maximally entangled Bell state \(\ket{\Phi^+} = \frac{1}{\sqrt{2}}\left(\ket{00} + \ket{11}\right)\), where \(\ket{00} = \ket{0}_A \otimes \ket{0}_B\). Its joint density operator is
-\[
-    \begin{aligned}
-        \varrho^{AB}
-         & = \ket{\Phi^+}\bra{\Phi^+}
-        = \frac{\ket{00} + \ket{11}}{\sqrt{2}} \frac{\bra{00} + \bra{11}}{\sqrt{2}}                                    \\
-         & = \frac{1}{2} \left( \ket{00}\bra{00} + \ket{00}\bra{11} + \ket{11}\bra{00} + \ket{11}\bra{11} \right) \, .
-    \end{aligned}
-\]
-Tracing out subsystem \(B\) via \eqref{eq:partial_trace_def} yields
-\begin{equation}
-    \begin{aligned}
-        \varrho^A = \mathrm{Tr}_B\left(\varrho^{AB}\right)
-         & = \frac{1}{2} \left( \ket{0}\bra{0}\langle 0 | 0 \rangle + \ket{0}\bra{1}\langle 1 | 0 \rangle + \ket{1}\bra{0}\langle 0 | 1 \rangle + \ket{1}\bra{1}\langle 1 | 1 \rangle \right) \\
-         & = \frac{1}{2} \left( \ket{0}\bra{0} + \ket{1}\bra{1} \right)
-        = \frac{\mathbb{I}}{2} \, .
-    \end{aligned}
-    \label{eq:bell_reduced_state}
-\end{equation}
-Thus, even though the joint two-qubit state \(\varrho^{AB} = \ket{\Phi^+}\bra{\Phi^+}\) is completely pure and well defined, each individual subsystem is in the maximally mixed state \(\varrho^A = \varrho^B = \frac{\mathbb{I}}{2}\), representing complete local ignorance.
-
-\subsection{Density-Operator Analysis of Quantum Teleportation}
-\label{subsec:teleportation_density}
-
-The partial trace directly resolves the question posed at the end of section~\ref{subsec:teleportation_protocol}: what is the state of Bob's qubit in quantum teleportation \emph{after} Alice performs her Bell-basis measurement, but \emph{before} she sends him the two classical bits?
-
-Following table~\ref{tab:teleportation_corrections}, after Alice measures her two qubits (subsystem \(A\)) without communicating the outcome to Bob (subsystem \(B\)), the unconditional joint state of the three qubits is the equal statistical mixture of the four conditional branches:
-\begin{equation}
-    \begin{aligned}
-        \varrho^{AB}
-         & = \frac{1}{4}\ket{00}\bra{00} \otimes \left(\alpha\ket{0} + \beta\ket{1}\right)\left(\bar{\alpha}\bra{0} + \bar{\beta}\bra{1}\right)            \\
-         & \quad + \frac{1}{4}\ket{01}\bra{01} \otimes \left(\alpha\ket{1} + \beta\ket{0}\right)\left(\bar{\alpha}\bra{1} + \bar{\beta}\bra{0}\right)      \\
-         & \quad + \frac{1}{4}\ket{10}\bra{10} \otimes \left(\alpha\ket{0} - \beta\ket{1}\right)\left(\bar{\alpha}\bra{0} - \bar{\beta}\bra{1}\right)      \\
-         & \quad + \frac{1}{4}\ket{11}\bra{11} \otimes \left(\alpha\ket{1} - \beta\ket{0}\right)\left(\bar{\alpha}\bra{1} - \bar{\beta}\bra{0}\right) \, .
-    \end{aligned}
-    \label{eq:teleport_joint_uncond}
-\end{equation}
-Taking the partial trace over Alice's two qubits yields Bob's reduced density operator:
-\begin{equation}
-    \begin{aligned}
-        \varrho^B = \mathrm{Tr}_A\left(\varrho^{AB}\right)
-         & = \frac{1}{4} \Big[ 2\left(|\alpha|^2 + |\beta|^2\right)\ket{0}\bra{0} + 2\left(|\beta|^2 + |\alpha|^2\right)\ket{1}\bra{1} \\
-         & \qquad + \left(\alpha\bar{\beta} + \beta\bar{\alpha} - \alpha\bar{\beta} - \beta\bar{\alpha}\right)\ket{0}\bra{1}           \\
-         & \qquad + \left(\beta\bar{\alpha} + \alpha\bar{\beta} - \beta\bar{\alpha} - \alpha\bar{\beta}\right)\ket{1}\bra{0} \Big]     \\
-         & = \frac{1}{2}\left(\ket{0}\bra{0} + \ket{1}\bra{1}\right) = \frac{\mathbb{I}}{2} \, ,
-    \end{aligned}
-    \label{eq:teleport_bob_reduced}
-\end{equation}
-where we used \(|\alpha|^2 + |\beta|^2 = 1\).
-
-\begin{remark}[Entanglement vs. Classical Ignorance in Teleportation]
-    \label{rem:teleport_entanglement_ignorance}
-    Equation~\eqref{eq:teleport_bob_reduced} reveals a subtle physical transition across the three stages of teleportation:
-    \begin{enumerate}
-        \item \textbf{Before Alice's measurement:} Bob's reduced state is \(\varrho^B = \frac{\mathbb{I}}{2}\) strictly because his qubit is \textbf{entangled} with Alice's half of \(\ket{\Phi^+}\) (not because of classical ignorance).
-        \item \textbf{After Alice's measurement, before classical communication:} The joint state collapses into one of the four branches, yet Bob's reduced state remains identically \(\varrho^B = \frac{\mathbb{I}}{2}\) — now because of \textbf{classical ignorance} regarding Alice's outcome. Because \(\varrho^B\) is independent of \(\alpha\) and \(\beta\), Bob can extract no information about \(\ket{\psi}\) prior to receiving Alice's message, preserving relativistic causality.
-        \item \textbf{After Alice's classical communication:} Bob learns which branch of \eqref{eq:teleport_joint_uncond} occurred, updating his description to the corresponding pure conditional state, and applies the required Pauli correction to recover \(\ket{\psi}\).
-    \end{enumerate} \hfill \(\diamond\)
-\end{remark}

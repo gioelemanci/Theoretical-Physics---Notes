@@ -17,7 +17,28 @@ Consider a central source Charlie (\(C\)) preparing pairs of particles and sendi
 
 \begin{figure}[htbp]
     \centering
-    % TODO [TIKZ]: Draw the bipartite Bell-test setup: a central node C with a downward annotation "prepares pairs and gives one to A and one to B", connected by two horizontal arrows pointing left to node A and right to node B.
+    \begin{tikzpicture}[>=Stealth, font=\small]
+        % Source and observer nodes
+        \node[draw, circle, thick, fill=gray!8, minimum size=0.80cm] (C) at (0, 0) {\(C\)};
+        \node[draw, circle, thick, fill=white, minimum size=0.80cm] (A) at (-4.2, 0) {\(A\)};
+        \node[draw, circle, thick, fill=white, minimum size=0.80cm] (B) at (4.2, 0) {\(B\)};
+
+        % Observer labels above
+        \node[above=4pt, font=\footnotesize] at (A.north) {Alice};
+        \node[above=4pt, font=\footnotesize] at (C.north) {source};
+        \node[above=4pt, font=\footnotesize] at (B.north) {Bob};
+
+        % Transmission arrows with particle markers
+        \draw[->, thick] (C.west) -- (A.east);
+        \draw[->, thick] (C.east) -- (B.west);
+        \fill[blue!70!black] (-2.1, 0) circle[radius=2.3pt];
+        \fill[blue!70!black] (2.1, 0) circle[radius=2.3pt];
+
+        % Downward annotation on source C
+        \draw[->, semithick, gray!65!black] (C.south) -- (0, -1.05);
+        \node[below, align=center, font=\footnotesize] at (0, -1.10)
+        {prepares particle pairs and sends\\one particle to \(A\) and one to \(B\)};
+    \end{tikzpicture}
     \caption{Bipartite Bell-test configuration: source \(C\) distributes particle pairs to spatially separated observers \(A\) and \(B\).}
     \label{fig:bell_source_setup}
 \end{figure}
@@ -104,7 +125,48 @@ Each observable has eigenvalues \(\pm 1\).
 
 \begin{figure}[htbp]
     \centering
-    % TODO [TIKZ]: Draw the 2D measurement axes diagram in the x--z plane for the CHSH test: from a common origin, draw orthogonal arrows Q pointing vertically up (+z) and R pointing horizontally right (+x), and rotated diagonal arrows S = (-Z_2 - X_2)/\sqrt{2} pointing down-left (-z, -x, at 225 degrees) and T = (Z_2 - X_2)/\sqrt{2} pointing up-left (+z, -x, at 135 degrees). Note: in the handwritten notes (p. 15 back), T was sketched pointing down-right, while the algebra uses T = (Z_2 - X_2)/\sqrt{2} (up-left).
+    \begin{tikzpicture}[
+            >=Stealth,
+            font=\small,
+            alice/.style={->, very thick, blue!70!black},
+            bob/.style={->, very thick, red!75!black}
+        ]
+        % Subtle reference axes and unit circle in the x--z plane
+        \draw[->, semithick, gray!55!black] (-2.75, 0) -- (2.95, 0) node[right, black, font=\footnotesize] {\(x\)};
+        \draw[->, semithick, gray!55!black] (0, -2.75) -- (0, 2.95) node[above, black, font=\footnotesize] {\(z\)};
+        \draw[dashed, semithick, gray!40] (0, 0) circle[radius=2.2];
+
+        % Right-angle marker between Q and R
+        \draw[semithick, gray!65!black] (0, 0.36) -- (0.36, 0.36) -- (0.36, 0);
+
+        % 45-degree angle arc between Q (+z) and T (135 deg)
+        \draw[semithick, gray!75!black] (90:0.85) arc[start angle=90, end angle=135, radius=0.85];
+        \node[font=\footnotesize, gray!80!black] at (112.5:1.18) {\(45^\circ\)};
+
+        % Alice's observables: Q = Z_1 (90 deg) and R = X_1 (0 deg)
+        \draw[alice] (0, 0) -- (0, 2.20);
+        \node[blue!70!black, anchor=south west] at (0.14, 2.22) {\(Q = Z_1\)};
+
+        \draw[alice] (0, 0) -- (2.20, 0);
+        \node[blue!70!black, anchor=south west] at (2.24, 0.14) {\(R = X_1\)};
+
+        % Bob's rotated observables: T (135 deg) and S (225 deg)
+        \draw[bob] (0, 0) -- (135:2.20);
+        \node[red!75!black, anchor=south east] at (135:2.28) {\(T = \dfrac{Z_2 - X_2}{\sqrt{2}}\)};
+
+        \draw[bob] (0, 0) -- (225:2.20);
+        \node[red!75!black, anchor=north east] at (225:2.28) {\(S = \dfrac{-Z_2 - X_2}{\sqrt{2}}\)};
+
+        % Origin dot
+        \fill[black] (0, 0) circle[radius=1.8pt];
+
+        % Compact legend
+        \draw[alice] (4.05, 1.35) -- (4.75, 1.35);
+        \node[right, font=\footnotesize] at (4.82, 1.35) {Alice \((Q, R)\)};
+
+        \draw[bob] (4.05, 0.85) -- (4.75, 0.85);
+        \node[right, font=\footnotesize] at (4.82, 0.85) {Bob \((S, T)\)};
+    \end{tikzpicture}
     \caption{Relative orientation of Alice's observables \((Q, R)\) and Bob's rotated observables \((S, T)\) in the \(x\)--\(z\) plane.}
     \label{fig:chsh_measurement_axes}
 \end{figure}
@@ -159,8 +221,62 @@ The \textbf{Ekert 91 (E91) protocol} uses the isotropy of the singlet state \(\k
 
 \begin{figure}[htbp]
     \centering
-    % TODO [TIKZ]: Draw the 2D planar diagram of the measurement directions for the Ekert 91 protocol: four rays radiating from a common origin separated by 45-degree increments (e.g., at angles 135 deg, 90 deg, 45 deg, and 0 deg), representing Alice's three directions {\vec{a}_1, \vec{a}_2, \vec{a}_3} and Bob's three directions {\vec{b}_1, \vec{b}_2, \vec{b}_3} sharing two common axes and two non-aligned axes for the CHSH test.
-    % TODO: verificare etichette esatte degli indici di \vec{a}_1, \vec{a}_2, \vec{a}_3 e \vec{b}_1, \vec{b}_2, \vec{b}_3 sui 4 raggi del disegno a pag. 16 (16.jpeg destra).
+    \begin{tikzpicture}[
+            >=Stealth,
+            font=\small,
+            alice/.style={->, very thick, blue!70!black},
+            bob/.style={->, very thick, red!75!black}
+        ]
+        % Reference semicircle and baseline
+        \draw[dashed, semithick, gray!40] (2.6, 0) arc[start angle=0, end angle=180, radius=2.6];
+        \draw[semithick, gray!45] (-2.9, 0) -- (2.9, 0);
+
+        % 45-degree sector arcs
+        \draw[semithick, gray!70!black] (0:0.95) arc[start angle=0, end angle=45, radius=0.95];
+        \node[font=\footnotesize, gray!80!black] at (22.5:1.28) {\(45^\circ\)};
+
+        \draw[semithick, gray!70!black] (45:0.95) arc[start angle=45, end angle=90, radius=0.95];
+        \node[font=\footnotesize, gray!80!black] at (67.5:1.28) {\(45^\circ\)};
+
+        \draw[semithick, gray!70!black] (90:0.95) arc[start angle=90, end angle=135, radius=0.95];
+        \node[font=\footnotesize, gray!80!black] at (112.5:1.28) {\(45^\circ\)};
+
+        % Ray at 0 deg: a_1 (Alice only)
+        \draw[alice] (0, 0) -- (2.60, 0);
+        \node[blue!70!black, anchor=west] at (2.68, 0.22) {\(\vec{a}_1\)};
+
+        % Ray at 45 deg: shared axis a_2 (Alice) and b_1 (Bob), slightly offset for clarity
+        \draw[alice] (0.035, -0.035) -- (1.873, 1.803);
+        \node[blue!70!black, anchor=west] at (1.94, 1.72) {\(\vec{a}_2\)};
+
+        \draw[bob] (-0.035, 0.035) -- (1.803, 1.873);
+        \node[red!75!black, anchor=south west] at (1.68, 1.96) {\(\vec{b}_1\)};
+
+        % Ray at 90 deg: shared axis a_3 (Alice) and b_2 (Bob), slightly offset for clarity
+        \draw[alice] (0.045, 0) -- (0.045, 2.60);
+        \node[blue!70!black, anchor=south west] at (0.10, 2.60) {\(\vec{a}_3\)};
+
+        \draw[bob] (-0.045, 0) -- (-0.045, 2.60);
+        \node[red!75!black, anchor=south east] at (-0.10, 2.60) {\(\vec{b}_2\)};
+
+        % Ray at 135 deg: b_3 (Bob only)
+        \draw[bob] (0, 0) -- (-1.838, 1.838);
+        \node[red!75!black, anchor=south east] at (-1.90, 1.90) {\(\vec{b}_3\)};
+
+        % Origin dot covering small parallel offsets
+        \fill[black] (0, 0) circle[radius=2.0pt];
+
+        % Compact legend on the right
+        \draw[alice] (3.95, 2.25) -- (4.65, 2.25);
+        \node[right, font=\footnotesize] at (4.72, 2.25) {Alice: \(\{\vec{a}_1, \vec{a}_2, \vec{a}_3\}\)};
+
+        \draw[bob] (3.95, 1.75) -- (4.65, 1.75);
+        \node[right, font=\footnotesize] at (4.72, 1.75) {Bob: \(\{\vec{b}_1, \vec{b}_2, \vec{b}_3\}\)};
+
+        \node[right, align=left, font=\footnotesize, gray!80!black] at (3.95, 0.85)
+        {aligned (\(\vec{a}_2 = \vec{b}_1\), \(\vec{a}_3 = \vec{b}_2\)): key\\[2pt]
+            non-aligned pairs: CHSH test};
+    \end{tikzpicture}
     \caption{Planar configuration of Alice's three measurement directions \(\{\vec{a}_i\}_{i=1,2,3}\) and Bob's three measurement directions \(\{\vec{b}_i\}_{i=1,2,3}\) in the Ekert 91 protocol.}
     \label{fig:e91_measurement_directions}
 \end{figure}
@@ -234,7 +350,62 @@ where we used the rotational invariance of the singlet to evaluate \(\bra{\Psi^-
 
 \begin{figure}[htbp]
     \centering
-    % TODO [TIKZ]: Draw two compact diagrams for the Werner-state Bell test: (top) Alice (A) and Bob (B) sharing a noisy pair labeled F < 1, with local measurement direction vectors \vec{a} at A and \vec{b} at B; (bottom) 2D vector diagram showing \vec{a}_1 (vertical up, Q), \vec{a}_2 (horizontal right, R), \vec{b}_1 (diagonal down-left, S), and \vec{b}_2 (diagonal up-left, T) rotated by 45 degrees.
+    \begin{tikzpicture}[
+            >=Stealth,
+            font=\small,
+            alice/.style={->, very thick, blue!70!black},
+            bob/.style={->, very thick, red!75!black}
+        ]
+        % ==============================================================
+        % TOP PANEL: Shared noisy Werner pair (F < 1) with local axes
+        % ==============================================================
+        \draw[thick, gray!75!black] (-3.1, 3.85) -- (3.1, 3.85);
+        \node[above=4pt, font=\footnotesize] at (0, 3.85) {Werner state \(\varrho\) (\(F < 1\))};
+
+        % Station A and local vector \vec{a}
+        \fill[black] (-3.1, 3.85) circle[radius=2.6pt];
+        \node[below=5pt] at (-3.1, 3.85) {\(A\)};
+        \draw[alice] (-3.1, 3.85) -- (-2.45, 4.70);
+        \node[blue!70!black, above left] at (-2.45, 4.65) {\(\vec{a}\)};
+
+        % Station B and local vector \vec{b}
+        \fill[black] (3.1, 3.85) circle[radius=2.6pt];
+        \node[below=5pt] at (3.1, 3.85) {\(B\)};
+        \draw[bob] (3.1, 3.85) -- (3.85, 4.55);
+        \node[red!75!black, above right] at (3.80, 4.50) {\(\vec{b}\)};
+
+        % Subtle horizontal separator between top and bottom panels
+        \draw[dashed, semithick, gray!45] (-3.8, 2.95) -- (3.8, 2.95);
+
+        % ==============================================================
+        % BOTTOM PANEL: Optimal 2D CHSH measurement vectors
+        % ==============================================================
+        \draw[->, semithick, gray!55!black] (-2.45, 0) -- (2.65, 0) node[right, black, font=\footnotesize] {\(x\)};
+        \draw[->, semithick, gray!55!black] (0, -2.25) -- (0, 2.45) node[above, black, font=\footnotesize] {\(z\)};
+        \draw[dashed, semithick, gray!40] (0, 0) circle[radius=1.85];
+
+        % Right-angle marker and 45-degree angle arc
+        \draw[semithick, gray!65!black] (0, 0.32) -- (0.32, 0.32) -- (0.32, 0);
+        \draw[semithick, gray!75!black] (90:0.75) arc[start angle=90, end angle=135, radius=0.75];
+        \node[font=\footnotesize, gray!80!black] at (112.5:1.05) {\(45^\circ\)};
+
+        % Alice's vectors: \vec{a}_1 (Q) and \vec{a}_2 (R)
+        \draw[alice] (0, 0) -- (0, 1.85);
+        \node[blue!70!black, anchor=south west] at (0.14, 1.88) {\(\vec{a}_1\;(Q)\)};
+
+        \draw[alice] (0, 0) -- (1.85, 0);
+        \node[blue!70!black, anchor=south west] at (1.90, 0.12) {\(\vec{a}_2\;(R)\)};
+
+        % Bob's vectors: \vec{b}_1 (S, 225 deg) and \vec{b}_2 (T, 135 deg)
+        \draw[bob] (0, 0) -- (225:1.85);
+        \node[red!75!black, anchor=north east] at (225:1.92) {\(\vec{b}_1\;(S)\)};
+
+        \draw[bob] (0, 0) -- (135:1.85);
+        \node[red!75!black, anchor=south east] at (135:1.92) {\(\vec{b}_2\;(T)\)};
+
+        % Origin dot
+        \fill[black] (0, 0) circle[radius=1.8pt];
+    \end{tikzpicture}
     \caption{Measurement geometry for evaluating the CHSH correlator on a shared Werner state with fidelity \(F < 1\).}
     \label{fig:werner_chsh_setup}
 \end{figure}
@@ -260,7 +431,40 @@ To overcome channel degradation, \textbf{entanglement purification} (also known 
 
 \begin{figure}[htbp]
     \centering
-    % TODO [TIKZ]: Draw the entanglement purification schematic: on the left, a vertical stack of N horizontal lines connecting stations A and B, braced and labeled "N pairs" with "F < 1" above; an arrow pointing right to a single horizontal link between A and B labeled "F' -> 1".
+    \begin{tikzpicture}[>=Stealth, font=\small]
+        % --- Left side: N noisy shared pairs (F < 1) ---
+        \node[font=\footnotesize] at (0.0, 2.25) {\textbf{\(A\)}};
+        \node[font=\footnotesize] at (3.2, 2.25) {\textbf{\(B\)}};
+        \node[font=\footnotesize, red!75!black] at (1.6, 2.25) {\(F < 1\)};
+
+        % Stack of noisy horizontal links
+        \foreach \y in {1.75, 1.30, 0.85, -0.15} {
+                \draw[semithick, gray!75!black] (0.0, \y) -- (3.2, \y);
+                \fill[black] (0.0, \y) circle[radius=2.0pt];
+                \fill[black] (3.2, \y) circle[radius=2.0pt];
+            }
+        \node at (1.6, 0.42) {\(\vdots\)};
+
+        % Left curly brace for N pairs
+        \draw[semithick, decorate, decoration={brace, amplitude=5pt, mirror}]
+        (-0.35, 1.88) -- (-0.35, -0.28);
+        \node[anchor=east, align=right, font=\footnotesize] at (-0.55, 0.80) {\(N\) noisy\\pairs};
+
+        % --- Middle transition arrow ---
+        \draw[->, very thick] (3.95, 0.80) -- (6.35, 0.80);
+        \node[above=4pt, font=\footnotesize] at (5.15, 0.80) {purification};
+        \node[below=4pt, font=\footnotesize, gray!75!black] at (5.15, 0.80) {(LOCC)};
+
+        % --- Right side: distilled high-fidelity link (F' -> 1) ---
+        \node[font=\footnotesize] at (7.1, 1.40) {\textbf{\(A\)}};
+        \node[font=\footnotesize] at (10.3, 1.40) {\textbf{\(B\)}};
+        \draw[very thick, blue!70!black] (7.1, 0.80) -- (10.3, 0.80);
+        \fill[black] (7.1, 0.80) circle[radius=2.4pt];
+        \fill[black] (10.3, 0.80) circle[radius=2.4pt];
+
+        \node[above=4pt, blue!70!black, font=\footnotesize] at (8.7, 0.80) {\(F' \to 1\)};
+        \node[below=6pt, font=\footnotesize, gray!75!black] at (8.7, 0.80) {fewer pairs};
+    \end{tikzpicture}
     \caption{Conceptual objective of entanglement purification: distilling fewer high-fidelity pairs (\(F' \to 1\)) from \(N\) noisy pairs (\(F < 1\)) via local operations and classical communication.}
     \label{fig:purification_overview}
 \end{figure}
@@ -293,7 +497,53 @@ One round of the recurrence purification protocol proceeds in five steps:
 
 \begin{figure}[htbp]
     \centering
-    % TODO [TIKZ]: Draw the bilateral CNOT (BCNOT) purification step: two parallel horizontal entangled pairs (A_1--B_1 on top labeled "F" as control/source pair, A_2--B_2 on bottom labeled "F" as target pair). On Alice's side, draw a vertical CNOT connecting control dot at A_1 to target \oplus at A_2; on Bob's side, draw a vertical CNOT connecting control dot at B_1 to target \oplus at B_2. Annotate with CNOT_{A_1 -> A_2} \otimes CNOT_{B_1 -> B_2}.
+    \begin{tikzpicture}[font=\small]
+        % Station headers
+        \node[font=\footnotesize] at (0.0, 2.35) {\textbf{Alice}};
+        \node[font=\footnotesize] at (5.2, 2.35) {\textbf{Bob}};
+
+        % Subtle local-station dashed frames
+        \draw[dashed, semithick, gray!55!black, rounded corners=4pt]
+        (-0.95, -0.45) rectangle (0.55, 2.05);
+        \draw[dashed, semithick, gray!55!black, rounded corners=4pt]
+        (4.65, -0.45) rectangle (6.15, 2.05);
+
+        % Top entangled pair: source / control pair (A_1 -- B_1)
+        \draw[thick, blue!70!black] (0.0, 1.55) -- (5.2, 1.55);
+        \node[above=3pt, font=\footnotesize, blue!70!black] at (2.6, 1.55) {\(F\)};
+
+        % Bottom entangled pair: target pair (A_2 -- B_2)
+        \draw[thick, blue!70!black] (0.20, 0.00) -- (5.00, 0.00);
+        \node[below=3pt, font=\footnotesize, blue!70!black] at (2.6, 0.00) {\(F\)};
+
+        % Local CNOT on Alice's side (control A_1 -> target A_2)
+        \draw[thick] (0.0, 1.55) -- (0.0, -0.20);
+        \fill[black] (0.0, 1.55) circle[radius=2.6pt];
+        \draw[thick, fill=white] (0.0, 0.00) circle[radius=0.20];
+        \draw[thick] (-0.20, 0.00) -- (0.20, 0.00);
+        \draw[thick] (0.0, -0.20) -- (0.0, 0.20);
+
+        % Local CNOT on Bob's side (control B_1 -> target B_2)
+        \draw[thick] (5.2, 1.55) -- (5.2, -0.20);
+        \fill[black] (5.2, 1.55) circle[radius=2.6pt];
+        \draw[thick, fill=white] (5.2, 0.00) circle[radius=0.20];
+        \draw[thick] (5.00, 0.00) -- (5.40, 0.00);
+        \draw[thick] (5.2, -0.20) -- (5.2, 0.20);
+
+        % Qubit labels
+        \node[anchor=east] at (-0.28, 1.55) {\(A_1\)};
+        \node[anchor=east] at (-0.28, 0.00) {\(A_2\)};
+        \node[anchor=west] at (5.48, 1.55) {\(B_1\)};
+        \node[anchor=west] at (5.48, 0.00) {\(B_2\)};
+
+        % Right-side role annotations
+        \node[anchor=west, font=\footnotesize] at (6.45, 1.55) {source (control) pair};
+        \node[anchor=west, font=\footnotesize] at (6.45, 0.00) {target pair};
+
+        % Bottom operator equation
+        \node[font=\small] at (2.6, -1.05)
+        {\(\mathrm{BCNOT} = \mathrm{CNOT}_{A_1 \to A_2} \otimes \mathrm{CNOT}_{B_1 \to B_2}\)};
+    \end{tikzpicture}
     \caption{Bilateral CNOT operation acting locally on a source pair \((A_1, B_1)\) and a target pair \((A_2, B_2)\).}
     \label{fig:bcnot_purification}
 \end{figure}
@@ -340,7 +590,62 @@ This fidelity gain comes at a steep resource cost: half of the initial pairs are
 
 \begin{figure}[htbp]
     \centering
-    % TODO [TIKZ]: Plot the purification fidelity map F'(F) vs. F on [0, 1] x [0, 1]: draw the dashed diagonal reference line F' = F, mark F = 1/2 and F = 1 on both axes, and plot the smooth S-shaped curve F'(F) = (F^2 + (1-F)^2/9) / (F^2 + 2F(1-F)/3 + 5(1-F)^2/9) lying below the diagonal for 1/4 < F < 1/2, crossing at (1/2, 1/2), lying strictly above the diagonal for 1/2 < F < 1, and reaching the attractive fixed point at (1, 1).
+    \begin{tikzpicture}[>=Stealth, font=\small]
+        % Coordinate scale: 1 unit in F corresponds to 5.0 cm
+        % Light bounding grid for [0, 1] x [0, 1]
+        \draw[dashed, semithick, gray!35] (5.0, 0.0) -- (5.0, 5.0) -- (0.0, 5.0);
+        \draw[dashed, semithick, gray!45] (2.5, 0.0) -- (2.5, 2.5) -- (0.0, 2.5);
+
+        % Axes
+        \draw[->, thick] (0.0, 0.0) -- (5.75, 0.0) node[right] {\(F\)};
+        \draw[->, thick] (0.0, 0.0) -- (0.0, 5.75) node[above] {\(F'\)};
+
+        % Axis ticks and labels
+        \node[below left, font=\footnotesize] at (0.0, 0.0) {\(0\)};
+
+        \draw[thick] (1.25, -0.08) -- (1.25, 0.08);
+        \node[below, font=\footnotesize] at (1.25, -0.10) {\(\frac{1}{4}\)};
+
+        \draw[thick] (2.50, -0.08) -- (2.50, 0.08);
+        \node[below, font=\footnotesize] at (2.50, -0.10) {\(\frac{1}{2}\)};
+
+        \draw[thick] (5.00, -0.08) -- (5.00, 0.08);
+        \node[below, font=\footnotesize] at (5.00, -0.10) {\(1\)};
+
+        \draw[thick] (-0.08, 1.25) -- (0.08, 1.25);
+        \node[left, font=\footnotesize] at (-0.10, 1.25) {\(\frac{1}{4}\)};
+
+        \draw[thick] (-0.08, 2.50) -- (0.08, 2.50);
+        \node[left, font=\footnotesize] at (-0.10, 2.50) {\(\frac{1}{2}\)};
+
+        \draw[thick] (-0.08, 5.00) -- (0.08, 5.00);
+        \node[left, font=\footnotesize] at (-0.10, 5.00) {\(1\)};
+
+        % Dashed reference diagonal F' = F
+        \draw[dashed, thick, gray!65!black] (0.0, 0.0) -- (5.0, 5.0);
+        \node[font=\footnotesize, gray!70!black, rotate=45] at (3.75, 3.45) {\(F' = F\)};
+
+        % Exact purification map: F'(F) = (10F^2 - 2F + 1) / (8F^2 - 4F + 5)
+        \draw[very thick, blue!70!black, domain=0:1, samples=100, smooth]
+        plot ({5.0*\x}, {5.0*(10*\x*\x - 2*\x + 1)/(8*\x*\x - 4*\x + 5)});
+
+        % Fixed points at F = 1/4, 1/2, 1
+        \fill[black] (1.25, 1.25) circle[radius=2.0pt];
+        \fill[black] (2.50, 2.50) circle[radius=2.2pt];
+        \fill[blue!70!black] (5.00, 5.00) circle[radius=2.4pt];
+
+        % Annotations on regimes
+        \draw[<-, semithick, blue!70!black] (3.55, 3.72) -- (2.25, 4.35);
+        \node[left, align=right, font=\footnotesize, blue!70!black] at (2.20, 4.35)
+        {\(F' > F\) for \(F > \frac{1}{2}\)\\(purification succeeds)};
+
+        \node[right, align=left, font=\footnotesize] at (5.45, 5.00)
+        {attractive fixed point\\at \((1, 1)\)};
+
+        \draw[<-, semithick, red!75!black] (1.85, 1.72) -- (3.15, 1.05);
+        \node[right, align=left, font=\footnotesize, red!75!black] at (3.20, 1.05)
+        {\(F' < F\) for \(\frac{1}{4} < F < \frac{1}{2}\)\\(no enhancement)};
+    \end{tikzpicture}
     \caption{Output fidelity \(F'\) as a function of input fidelity \(F\) under one round of entanglement purification \eqref{eq:purification_fidelity_map}, showing fidelity enhancement for all \(F > 1/2\).}
     \label{fig:purification_map}
 \end{figure}
@@ -360,7 +665,97 @@ Iterating this nested hierarchy of purification and swapping builds high-fidelit
 
 \begin{figure}[htbp]
     \centering
-    % TODO [TIKZ]: Draw the nested quantum repeater diagram in two parts. Top: horizontal line of 8 dots labeled A, B, C, D, E, F, G, H with solid links connecting (A,B), (C,D), (E,F), (G,H) and dashed ovals enclosing adjacent intermediate nodes (B,C), (D,E), (F,G) labeled "teleportation / entanglement swapping". Bottom (four stacked rows showing the nested hierarchy): Row 1: short noisy links (F < 1) on adjacent segments; arrow down labeled "purification" -> Row 2: purified short links (F' \approx 1); arrow down labeled "quantum swap" -> Row 3: doubled-length links with reduced fidelity (F'' < 1); arrow down labeled "purification" -> Row 4: purified doubled-length links (F''' \approx 1).
+    \begin{tikzpicture}[
+            >=Stealth,
+            scale=0.88,
+            transform shape,
+            font=\small
+        ]
+        % ==============================================================
+        % TOP PART: Linear repeater chain A--H with swapping stations
+        % ==============================================================
+        % Elementary links (A,B), (C,D), (E,F), (G,H)
+        \draw[thick, blue!70!black] (0.0, 2.15) -- (2.6, 2.15);
+        \draw[thick, blue!70!black] (3.4, 2.15) -- (6.0, 2.15);
+        \draw[thick, blue!70!black] (6.8, 2.15) -- (9.4, 2.15);
+        \draw[thick, blue!70!black] (10.2, 2.15) -- (12.8, 2.15);
+
+        % Dashed ovals at intermediate repeater stations (B,C), (D,E), (F,G)
+        \draw[dashed, semithick, red!75!black] (3.0, 2.15) ellipse[x radius=0.68, y radius=0.38];
+        \draw[dashed, semithick, red!75!black] (6.4, 2.15) ellipse[x radius=0.68, y radius=0.38];
+        \draw[dashed, semithick, red!75!black] (9.8, 2.15) ellipse[x radius=0.68, y radius=0.38];
+
+        % Station nodes and labels A..H
+        \foreach \x/\lbl in {0.0/A, 2.6/B, 3.4/C, 6.0/D, 6.8/E, 9.4/F, 10.2/G, 12.8/H} {
+                \fill[black] (\x, 2.15) circle[radius=2.3pt];
+                \node[below=6pt, font=\footnotesize] at (\x, 2.15) {\(\lbl\)};
+            }
+
+        % Annotation for teleportation / entanglement swapping
+        \draw[<-, semithick, red!75!black] (6.4, 2.58) -- (6.4, 3.05);
+        \draw[<-, semithick, red!75!black] (9.8, 2.58) -- (8.8, 3.05);
+        \node[above, font=\footnotesize, red!75!black] at (7.6, 3.05)
+        {teleportation / entanglement swapping};
+
+        % Subtle separator between top overview and nested hierarchy
+        \draw[dashed, semithick, gray!40] (-2.4, 1.15) -- (13.2, 1.15);
+
+        % ==============================================================
+        % BOTTOM PART: Four-row nested purification & swapping hierarchy
+        % ==============================================================
+        % --- Row 1: Short noisy links (F < 1) ---
+        \foreach \xa/\xb in {0.0/2.6, 3.4/6.0, 6.8/9.4, 10.2/12.8} {
+                \draw[semithick, gray!75!black] (\xa, 0.30) -- (\xb, 0.30);
+                \draw[semithick, gray!75!black] (\xa, 0.14) -- (\xb, 0.14);
+                \fill[black] (\xa, 0.22) circle[radius=2.0pt];
+                \fill[black] (\xb, 0.22) circle[radius=2.0pt];
+                \node[above=4pt, font=\footnotesize, red!75!black] at ({(\xa+\xb)/2}, 0.30) {\(F < 1\)};
+            }
+
+        % Step arrow 1 -> 2: purification
+        \draw[->, thick] (-0.55, 0.05) -- (-0.55, -0.95);
+        \node[anchor=east, font=\footnotesize] at (-0.70, -0.45) {purification};
+
+        % --- Row 2: Purified short links (F' \approx 1) ---
+        \foreach \xa/\xb in {0.0/2.6, 3.4/6.0, 6.8/9.4, 10.2/12.8} {
+                \draw[very thick, blue!70!black] (\xa, -1.10) -- (\xb, -1.10);
+                \fill[black] (\xa, -1.10) circle[radius=2.2pt];
+                \fill[black] (\xb, -1.10) circle[radius=2.2pt];
+                \node[above=4pt, font=\footnotesize, blue!70!black] at ({(\xa+\xb)/2}, -1.10) {\(F' \approx 1\)};
+            }
+
+        % Step arrow 2 -> 3: quantum swap
+        \draw[->, thick] (-0.55, -1.28) -- (-0.55, -2.28);
+        \node[anchor=east, font=\footnotesize] at (-0.70, -1.78) {quantum swap};
+
+        % --- Row 3: Doubled-length links with reduced fidelity (F'' < 1) ---
+        \foreach \xa/\xb/\xm/\xn in {0.0/6.0/2.6/3.4, 6.8/12.8/9.4/10.2} {
+                \draw[semithick, gray!75!black] (\xa, -2.36) -- (\xb, -2.36);
+                \draw[semithick, gray!75!black] (\xa, -2.52) -- (\xb, -2.52);
+                \fill[black] (\xa, -2.44) circle[radius=2.2pt];
+                \fill[black] (\xb, -2.44) circle[radius=2.2pt];
+                \draw[semithick, gray!65!black, fill=white] (\xm, -2.44) circle[radius=1.8pt];
+                \draw[semithick, gray!65!black, fill=white] (\xn, -2.44) circle[radius=1.8pt];
+                \node[above=4pt, font=\footnotesize, red!75!black] at ({(\xa+\xb)/2}, -2.36) {\(F'' < 1\)};
+            }
+
+        % Step arrow 3 -> 4: purification
+        \draw[->, thick] (-0.55, -2.62) -- (-0.55, -3.62);
+        \node[anchor=east, font=\footnotesize] at (-0.70, -3.12) {purification};
+
+        % --- Row 4: Purified doubled-length links (F''' \approx 1) ---
+        \foreach \xa/\xb in {0.0/6.0, 6.8/12.8} {
+                \draw[very thick, blue!70!black] (\xa, -3.78) -- (\xb, -3.78);
+                \fill[black] (\xa, -3.78) circle[radius=2.4pt];
+                \fill[black] (\xb, -3.78) circle[radius=2.4pt];
+                \node[above=4pt, font=\footnotesize, blue!70!black] at ({(\xa+\xb)/2}, -3.78) {\(F''' \approx 1\)};
+            }
+
+        % Bottom endpoint labels A, D, E, H
+        \foreach \x/\lbl in {0.0/A, 6.0/D, 6.8/E, 12.8/H} {
+                \node[below=5pt, font=\footnotesize] at (\x, -3.78) {\(\lbl\)};
+            }
+    \end{tikzpicture}
     \caption{Architecture of a nested quantum repeater combining elementary-link purification with entanglement swapping to establish long-distance entanglement from \(A\) to \(H\).}
     \label{fig:quantum_repeater_nested}
 \end{figure}

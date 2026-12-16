@@ -8,7 +8,23 @@ A quantum processor must be well isolated from external noise to preserve cohere
 
 \begin{figure}[htbp]
     \centering
-    % TODO [TIKZ]: Draw a simple nested schematic: a small circle labeled S (system) enclosed inside a larger oval labeled E (environment).
+    \begin{tikzpicture}[>=Stealth, font=\small]
+        % Outer oval representing the inaccessible environment E
+        \draw[thick, fill=gray!7] (0.0, 0.0) ellipse[x radius=2.85, y radius=1.45];
+
+        % Inner circle representing the open quantum system S
+        \draw[thick, fill=white, draw=blue!70!black] (-1.05, 0.0) circle[radius=0.72];
+        \node[blue!70!black] at (-1.05, 0.16) {\textbf{\(S\)}};
+        \node[font=\footnotesize, blue!70!black] at (-1.05, -0.22) {system};
+
+        % Environment label
+        \node at (1.35, 0.16) {\textbf{\(E\)}};
+        \node[font=\footnotesize] at (1.35, -0.22) {environment};
+
+        % Bidirectional interaction arrow between S and E
+        \draw[<->, semithick, gray!70!black] (-0.28, 0.0) -- (0.58, 0.0);
+        \node[above=3pt, font=\footnotesize, gray!75!black] at (0.15, 0.0) {coupling};
+    \end{tikzpicture}
     \caption{Open quantum system \(S\) interacting with an inaccessible environment \(E\).}
     \label{fig:system_environment}
 \end{figure}
@@ -98,7 +114,36 @@ a stabilization analogous to the \textbf{quantum Zeno effect}. Without correctio
 
 \begin{figure}[htbp]
     \centering
-    % TODO [TIKZ]: Draw a horizontal time axis from 0 to t divided into N equal subintervals by vertical tick marks, with one subinterval bracketed and labeled \tau = t / N.
+    \begin{tikzpicture}[>=Stealth, font=\small]
+        % Horizontal time axis (broken cleanly around ellipsis)
+        \draw[thick] (0.0, 0.0) -- (4.45, 0.0);
+        \node at (5.15, 0.0) {\(\cdots\)};
+        \draw[->, thick] (5.85, 0.0) -- (10.55, 0.0);
+        \node[right, font=\footnotesize] at (10.60, 0.0) {time};
+
+        % Equal-spacing vertical tick marks
+        \foreach \x in {0.0, 1.0, 2.0, 3.0, 4.0, 6.4, 7.4, 8.4, 9.4} {
+                \draw[thick] (\x, -0.14) -- (\x, 0.14);
+            }
+
+        % Time tick labels
+        \node[below=4pt, font=\footnotesize] at (0.0, -0.14) {\(0\)};
+        \node[below=4pt, font=\footnotesize] at (1.0, -0.14) {\(\tau\)};
+        \node[below=4pt, font=\footnotesize] at (2.0, -0.14) {\(2\tau\)};
+        \node[below=4pt, font=\footnotesize] at (3.0, -0.14) {\(3\tau\)};
+        \node[below=4pt, font=\footnotesize] at (9.4, -0.14) {\(t = N\tau\)};
+
+        % Top curly brace highlighting one single subinterval \tau = t/N
+        \draw[semithick, blue!70!black, decorate, decoration={brace, amplitude=4pt}]
+        (1.02, 0.28) -- (1.98, 0.28);
+        \node[above=5pt, font=\footnotesize, blue!70!black] at (1.50, 0.28) {\(\tau = \dfrac{t}{N}\)};
+
+        % Bottom curly brace spanning total time t
+        \draw[semithick, gray!75!black, decorate, decoration={brace, amplitude=5pt, mirror}]
+        (0.02, -0.78) -- (9.38, -0.78);
+        \node[below=6pt, font=\footnotesize, gray!80!black] at (4.70, -0.78)
+        {\(N\) error-correction cycles over total storage time \(t\)};
+    \end{tikzpicture}
     \caption{Subdivision of total storage time \(t\) into \(N\) short error-correction cycles of duration \(\tau = t/N\).}
     \label{fig:zeno_time_slicing}
 \end{figure}
@@ -173,7 +218,132 @@ In hardware, the parity syndrome \eqref{eq:bit_flip_syndrome_def} is extracted u
 
 \begin{figure}[htbp]
     \centering
-    % TODO [TIKZ]: Draw the complete 5-wire circuit for the 3-qubit bit-flip code (top three wires are data qubits x, y, z initialized in |\psi>, |0>, |0>; bottom two wires are auxiliary/ancilla qubits initialized in |0>, |0>). Divide horizontally with vertical dashed barriers into four stages: (1) "encode": CNOT(1->2) and CNOT(1->3); (2) "coherence / noise": idle region where bit-flip errors occur; (3) "syndrome extraction": CNOT(2->4) and CNOT(3->4) followed by a Z-measurement meter on wire 4 labeled y \oplus z, then CNOT(1->5) and CNOT(3->5) followed by a Z-measurement meter on wire 5 labeled x \oplus z (followed by conditional recovery X_k on the data wires based on the syndrome); (4) "decode": CNOT(1->2) and CNOT(1->3) returning the top three wires to |\psi>, |0>, |0>.
+    \begin{tikzpicture}[
+            >=Stealth,
+            scale=0.84,
+            transform shape,
+            font=\small
+        ]
+        % ==============================================================
+        % Left register braces and initial state labels
+        % ==============================================================
+        \draw[semithick, decorate, decoration={brace, amplitude=5pt, mirror}]
+        (-0.85, 4.18) -- (-0.85, 1.82);
+        \node[anchor=east, align=right, font=\footnotesize] at (-1.05, 3.00)
+        {data qubits\\\((x, y, z)\)};
+
+        \draw[semithick, decorate, decoration={brace, amplitude=5pt, mirror}]
+        (-0.85, 1.08) -- (-0.85, -0.18);
+        \node[anchor=east, align=right, font=\footnotesize] at (-1.05, 0.45)
+        {ancilla\\qubits};
+
+        \node[anchor=east] at (-0.10, 4.0) {\(\ket{\psi}\)};
+        \node[anchor=east] at (-0.10, 3.0) {\(\ket{0}\)};
+        \node[anchor=east] at (-0.10, 2.0) {\(\ket{0}\)};
+        \node[anchor=east] at (-0.10, 0.9) {\(\ket{0}\)};
+        \node[anchor=east] at (-0.10, 0.0) {\(\ket{0}\)};
+
+        % Subtle noise-channel shading in Stage 2 on data wires
+        \draw[dashed, semithick, red!45, fill=red!5, rounded corners=2pt]
+        (2.55, 1.72) rectangle (3.95, 4.28);
+        \node[font=\footnotesize, red!75!black] at (3.25, 1.44) {bit-flip noise (\(\varepsilon_\tau\))};
+
+        % ==============================================================
+        % Horizontal quantum wires
+        % ==============================================================
+        % Data wires (1, 2, 3)
+        \draw[thick] (0.0, 4.0) -- (14.05, 4.0);
+        \draw[thick] (0.0, 3.0) -- (14.05, 3.0);
+        \draw[thick] (0.0, 2.0) -- (14.05, 2.0);
+
+        % Ancilla wires (4, 5) terminating at measurement meters
+        \draw[thick] (0.0, 0.9) -- (6.30, 0.9);
+        \draw[thick] (0.0, 0.0) -- (8.95, 0.0);
+
+        % ==============================================================
+        % Vertical dashed stage barriers and headers
+        % ==============================================================
+        \foreach \x in {2.25, 4.25, 11.90} {
+                \draw[dashed, semithick, gray!65!black] (\x, -0.55) -- (\x, 4.55);
+            }
+
+        \node[above=3pt, font=\footnotesize] at (1.12, 4.55) {\textbf{Encode}};
+        \node[above=3pt, font=\footnotesize] at (3.25, 4.55) {\textbf{Coherence / noise}};
+        \node[above=3pt, font=\footnotesize] at (8.08, 4.55) {\textbf{Syndrome extraction \& recovery}};
+        \node[above=3pt, font=\footnotesize] at (13.00, 4.55) {\textbf{Decode}};
+
+        % ==============================================================
+        % Stage 1: Encode -- CNOT(1->2) and CNOT(1->3)
+        % ==============================================================
+        \draw[thick] (0.75, 4.0) -- (0.75, 2.82);
+        \fill[black] (0.75, 4.0) circle[radius=2.4pt];
+        \draw[thick] (0.75, 3.0) circle[radius=0.18];
+
+        \draw[thick] (1.55, 4.0) -- (1.55, 1.82);
+        \fill[black] (1.55, 4.0) circle[radius=2.4pt];
+        \draw[thick] (1.55, 2.0) circle[radius=0.18];
+
+        % ==============================================================
+        % Stage 3: Syndrome extraction & conditional recovery
+        % ==============================================================
+        % Parity 1: y \oplus z via CNOT(2->4) and CNOT(3->4)
+        \draw[thick] (4.95, 3.0) -- (4.95, 0.72);
+        \fill[black] (4.95, 3.0) circle[radius=2.4pt];
+        \draw[thick] (4.95, 0.9) circle[radius=0.18];
+
+        \draw[thick] (5.65, 2.0) -- (5.65, 0.72);
+        \fill[black] (5.65, 2.0) circle[radius=2.4pt];
+        \draw[thick] (5.65, 0.9) circle[radius=0.18];
+
+        % Measurement meter on wire 4 (y \oplus z)
+        \draw[thick, fill=white] (6.30, 0.60) rectangle (7.02, 1.20);
+        \draw[semithick] (6.44, 0.78) arc[start angle=160, end angle=20, radius=0.23];
+        \draw[->, semithick] (6.66, 0.75) -- (6.85, 1.09);
+        \node[above=3pt, font=\footnotesize] at (6.66, 1.22) {\(y \oplus z\)};
+
+        % Classical double wire from meter 4 to recovery box
+        \draw[semithick] (7.02, 0.935) -- (10.615, 0.935) -- (10.615, 1.65);
+        \draw[semithick] (7.02, 0.865) -- (10.685, 0.865) -- (10.685, 1.65);
+
+        % Parity 2: x \oplus z via CNOT(1->5) and CNOT(3->5)
+        \draw[thick] (7.60, 4.0) -- (7.60, -0.18);
+        \fill[black] (7.60, 4.0) circle[radius=2.4pt];
+        \draw[thick] (7.60, 0.0) circle[radius=0.18];
+
+        \draw[thick] (8.30, 2.0) -- (8.30, -0.18);
+        \fill[black] (8.30, 2.0) circle[radius=2.4pt];
+        \draw[thick] (8.30, 0.0) circle[radius=0.18];
+
+        % Measurement meter on wire 5 (x \oplus z)
+        \draw[thick, fill=white] (8.95, -0.30) rectangle (9.67, 0.30);
+        \draw[semithick] (9.09, -0.12) arc[start angle=160, end angle=20, radius=0.23];
+        \draw[->, semithick] (9.31, -0.15) -- (9.50, 0.19);
+        \node[below=3pt, font=\footnotesize] at (9.31, -0.32) {\(x \oplus z\)};
+
+        % Classical double wire from meter 5 to recovery box
+        \draw[semithick] (9.67, 0.035) -- (11.015, 0.035) -- (11.015, 1.65);
+        \draw[semithick] (9.67, -0.035) -- (11.085, -0.035) -- (11.085, 1.65);
+
+        % Conditional recovery block X_k spanning data wires 1--3
+        \draw[thick, fill=white] (10.25, 1.65) rectangle (11.45, 4.35);
+        \node[align=center, font=\footnotesize] at (10.85, 3.00) {recovery\\[3pt]\(\large X_k\)};
+
+        % ==============================================================
+        % Stage 4: Decode -- CNOT(1->2) and CNOT(1->3)
+        % ==============================================================
+        \draw[thick] (12.55, 4.0) -- (12.55, 2.82);
+        \fill[black] (12.55, 4.0) circle[radius=2.4pt];
+        \draw[thick] (12.55, 3.0) circle[radius=0.18];
+
+        \draw[thick] (13.35, 4.0) -- (13.35, 1.82);
+        \fill[black] (13.35, 4.0) circle[radius=2.4pt];
+        \draw[thick] (13.35, 2.0) circle[radius=0.18];
+
+        % Output state labels on data wires
+        \node[anchor=west] at (14.15, 4.0) {\(\ket{\psi}\)};
+        \node[anchor=west] at (14.15, 3.0) {\(\ket{0}\)};
+        \node[anchor=west] at (14.15, 2.0) {\(\ket{0}\)};
+    \end{tikzpicture}
     \caption{Complete five-qubit circuit for the three-qubit bit-flip code: encoding, noisy storage, ancilla-assisted parity syndrome extraction \((y \oplus z, x \oplus z)\) with conditional recovery, and decoding back to \(\ket{\psi}\ket{0}\ket{0}\).}
     \label{fig:bit_flip_full_circuit}
 \end{figure}
@@ -252,192 +422,3 @@ To realize a scalable, fault-tolerant quantum computer, a candidate physical pla
     \item \textbf{Qubit-specific measurement:} the ability to measure individual qubits reliably.
 \end{enumerate}
 Satisfying these five criteria guarantees the operational window needed to execute fault-tolerant redundancy protocols and sustain quantum advantage.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-\chapter{Quantum Algorithms}
-\label{ch:quantum_computation_deutsch}
-
-Assuming fault-tolerant quantum hardware satisfying the criteria of chapter~\ref{ch:decoherence_qec}, we now formalize the circuit model of quantum computation and analyze its foundational algorithms: Deutsch's algorithm, Grover's search algorithm, and Shor's factoring algorithm.
-
-\section{The Quantum Circuit Model and Complexity}
-\label{sec:quantum_computer_complexity}
-
-Abstractly, a \textbf{quantum computer} can be modeled as a physical box accepting an \(N\)-qubit register initialized in a computational basis state \(\ket{x}\) (for example, \(\ket{0\cdots 0}\)), applying a programmed unitary transformation \(U\) composed of elementary gates, and performing a readout measurement on the \(N\) output qubits (figure~\ref{fig:quantum_computer_box}).
-
-\begin{figure}[htbp]
-    \centering
-    % TODO [TIKZ]: Draw a schematic quantum computer box: N parallel horizontal input wires (indicated by vertical dots) initialized in |x> = |0...0> (braced as N qubits), entering a large rectangular unitary block labeled U, and exiting as N output wires in state |\psi> = \sum_{x=0}^{2^N-1} a_x |x> entering measurement meter boxes at the right end.
-    \caption{Circuit abstraction of an \(N\)-qubit quantum computer implementing a unitary evolution \(U\) followed by computational-basis readout.}
-    \label{fig:quantum_computer_box}
-\end{figure}
-
-Using the binary-to-decimal encoding of computational basis states (for example, \(\ket{2} = \ket{010}\) and \(\ket{9} = \ket{1001}\)), the state immediately prior to readout is a normalized superposition over all \(2^N\) basis strings:
-\begin{equation}
-    \ket{\psi} = \sum_{x=0}^{2^N - 1} a_x \ket{x} \, ,
-    \qquad
-    \sum_{x=0}^{2^N - 1} |a_x|^2 = 1 \, .
-    \label{eq:n_qubit_superposition}
-\end{equation}
-
-\paragraph{Quantum Complexity.}
-In terms of computability, a classical computer and a quantum computer can solve the same class of decidable problems (a classical machine can always simulate \eqref{eq:n_qubit_superposition} by storing and multiplying \(2^N\)-dimensional complex vectors). However, for certain problems a quantum computer achieves a substantial speedup. Representing a generic state of \(N = 100\) qubits already requires specifying \(2^{100} \approx 10^{30}\) complex amplitudes. Crucially, one cannot bypass this exponential scaling simply by linking \(100\) classical computers in parallel: as demonstrated by Bell's theorem (section~\ref{sec:bell_chsh}), entangled quantum states generate non-local correlations that cannot be reproduced by independent local classical devices.
-
-\section{Reversible Logic and the Toffoli Gate}
-\label{sec:reversible_toffoli}
-
-Before implementing a classical Boolean function \(f\) inside a quantum circuit, we must understand how arbitrary classical logic can be expressed in strictly reversible form (preserving the number of input and output wires).
-
-\subsection{Algebraic Universality of NAND}
-\label{subsec:nand_universality}
-
-Recall from section~\ref{subsec:classical_two_bit_gates} that NAND is universal for classical Boolean logic. Representing logical variables \(x, y \in \{0, 1\}\) arithmetically (using the idempotence identity \(b^2 = b\) for \(b \in \{0, 1\}\)), the elementary Boolean operations are written as
-\[
-    \mathrm{NOT}\,x = 1 - x \, , \qquad
-    x\,\mathrm{AND}\,y = xy \, , \qquad
-    x\,\mathrm{OR}\,y = x + y - xy \, , \qquad
-    x\,\mathrm{XOR}\,y = x \oplus y \, , \qquad
-    x\,\mathrm{NAND}\,y = 1 - xy \, .
-\]
-All basic Boolean connectives follow directly from composing NAND gates:
-\begin{equation}
-    \begin{aligned}
-        x\,\mathrm{NAND}\,x                                                               & = 1 - x^2 = 1 - x = \mathrm{NOT}\,x \, ,                       \\
-        x\,\mathrm{NAND}\,1                                                               & = 1 - x = \mathrm{NOT}\,x \, ,                                 \\
-        \left(x\,\mathrm{NAND}\,y\right)\,\mathrm{NAND}\,\left(x\,\mathrm{NAND}\,y\right) & = 1 - (1 - xy)^2 = 1 - (1 - xy) = xy = x\,\mathrm{AND}\,y \, , \\
-        \left(x\,\mathrm{NAND}\,x\right)\,\mathrm{NAND}\,\left(y\,\mathrm{NAND}\,y\right) & = (\mathrm{NOT}\,x)\,\mathrm{NAND}\,(\mathrm{NOT}\,y)          \\
-                                                                                          & = 1 - (1 - x)(1 - y) = x + y - xy = x\,\mathrm{OR}\,y \, .
-    \end{aligned}
-    \label{eq:nand_algebraic_universality}
-\end{equation}
-Composing NOT, AND, and OR (together with wire fanout) suffices to construct any classical Boolean function, including XOR via \(x\,\mathrm{XOR}\,y = (x\,\mathrm{OR}\,y)\,\mathrm{AND}\,\mathrm{NOT}(x\,\mathrm{AND}\,y)\).
-
-\subsection{The Toffoli Gate}
-\label{subsec:toffoli_gate}
-
-Because NAND maps two bits to one bit, it is irreversible and cannot be executed directly as a quantum gate. Reversible classical universality is achieved instead by the three-bit \textbf{Toffoli gate} (controlled-controlled-NOT, CCNOT), which maps three input bits \((a, b, c)\) to three output bits:
-\begin{equation}
-    \mathrm{Toffoli}: (a, b, c) \longmapsto (a, b, c \oplus ab) \, .
-    \label{eq:toffoli_def}
-\end{equation}
-As shown in its full truth table (table~\ref{tab:toffoli_truth_table}), the Toffoli gate flips the target bit \(c\) if and only if both control bits satisfy \(a = b = 1\), leaving all other six basis states unchanged. Because applying the Toffoli gate twice returns \((a, b, c \oplus ab \oplus ab) = (a, b, c)\), it is its own inverse and corresponds to a valid \(8 \times 8\) unitary permutation matrix on three qubits.
-
-\begin{table}[htbp]
-    \centering
-    \caption{Truth table of the three-bit Toffoli (CCNOT) gate \((a, b, c) \mapsto (a, b, c \oplus ab)\). Only the last two rows are modified.}
-    \label{tab:toffoli_truth_table}
-    \begin{tabular}{cc c cc}
-        \toprule
-        \textbf{Input \((a, b, c)\)} & \textbf{Output} &  & \textbf{Input \((a, b, c)\)} & \textbf{Output} \\
-        \midrule
-        \(000\)                      & \(000\)         &  & \(100\)                      & \(100\)         \\
-        \(001\)                      & \(001\)         &  & \(101\)                      & \(101\)         \\
-        \(010\)                      & \(010\)         &  & \(110\)                      & \(111\)         \\
-        \(011\)                      & \(011\)         &  & \(111\)                      & \(110\)         \\
-        \bottomrule
-    \end{tabular}
-\end{table}
-
-Crucially, the Toffoli gate simulates both classical primitives needed for universal Boolean circuits (figure~\ref{fig:toffoli_simulations}):
-\begin{itemize}
-    \item \textbf{Simulating NAND:} setting the target ancilla to \(c = 1\) produces
-          \[
-              (a, b, 1) \longmapsto (a, b, 1 \oplus ab) = \left(a, b, \mathrm{NOT}(ab)\right) = \left(a, b, a\,\mathrm{NAND}\,b\right) \, .
-          \]
-    \item \textbf{Simulating FANOUT (classical copying):} setting \(a = 1\), feeding the input bit into the second wire \(b\), and setting \(c = 0\) produces
-          \[
-              (1, b, 0) \longmapsto (1, b, 0 \oplus 1 \cdot b) = (1, b, b) \, .
-          \]
-\end{itemize}
-Consequently, any classical Boolean function \(f\) can be compiled reversibly out of Toffoli gates and executed unitarily on a quantum computer.
-
-\begin{figure}[htbp]
-    \centering
-    % TODO [TIKZ]: Draw three 3-wire Toffoli circuits side by side: (1) generic Toffoli gate with inputs a, b, c, control dots on top two wires and target \oplus on bottom wire, outputs a, b, c \oplus ab; (2) NAND simulation with inputs a, b, 1 and outputs a, b, 1 \oplus ab = a NAND b; (3) FANOUT simulation with inputs 1, a, 0 and outputs 1, a, a.
-    \caption{The Toffoli gate and its use to simulate classical NAND and FANOUT operations reversibly.}
-    \label{fig:toffoli_simulations}
-\end{figure}
-
-\section{Quantum Parallelism and Deutsch's Algorithm}
-\label{sec:deutsch_algorithm}
-
-Consider a single-bit Boolean function \(f: \{0, 1\} \to \{0, 1\}\) provided as an oracle (black box). There are exactly four such functions, grouped into two classes:
-\begin{itemize}
-    \item \textbf{Constant functions:} \(f(0) = f(1) = 0\) or \(f(0) = f(1) = 1\);
-    \item \textbf{Balanced functions:} \(f(0) = 0, f(1) = 1\) or \(f(0) = 1, f(1) = 0\).
-\end{itemize}
-The problem is to decide whether a given unknown function \(f\) is constant or balanced. Suppose each evaluation of \(f\) is computationally expensive (for illustration, taking \(12\,\mathrm{h}\)). Classically, knowing a global property comparing \(f(0)\) and \(f(1)\) strictly requires evaluating \(f\) twice (once on \(0\) and once on \(1\), taking \(24\,\mathrm{h}\)). \textbf{Deutsch's algorithm} solves the problem with certainty using only a \textbf{single} quantum query (\(12\,\mathrm{h}\)).
-
-Using reversible logic (section~\ref{sec:reversible_toffoli}), \(f\) is embedded into a two-qubit unitary oracle \(U_f\) defined on computational basis states by
-\begin{equation}
-    U_f \ket{x}\ket{y} = \ket{x}\ket{y \oplus f(x)} \, .
-    \label{eq:deutsch_oracle}
-\end{equation}
-Preparing the target (second) qubit in the eigenstate \(\ket{-} = \frac{\ket{0} - \ket{1}}{\sqrt{2}}\) of \(X\) induces \textbf{phase kickback}: for any basis state \(\ket{x} \in \{\ket{0}, \ket{1}\}\),
-\begin{equation}
-    \begin{aligned}
-        U_f \left( \ket{x} \frac{\ket{0} - \ket{1}}{\sqrt{2}} \right)
-         & = \ket{x} \frac{\ket{f(x)} - \ket{1 \oplus f(x)}}{\sqrt{2}}   \\
-         & = (-1)^{f(x)} \ket{x} \frac{\ket{0} - \ket{1}}{\sqrt{2}} \, .
-    \end{aligned}
-    \label{eq:deutsch_phase_kickback}
-\end{equation}
-For a single basis input \(\ket{x}\), the factor \((-1)^{f(x)}\) is merely an unobservable global phase. However, preparing the query (first) qubit in the coherent superposition \(\ket{+} = \frac{\ket{0} + \ket{1}}{\sqrt{2}}\) and applying \(U_f\) once evaluates both branches simultaneously (\textbf{quantum parallelism}) and converts the function values into a \emph{relative} phase on the first qubit:
-\begin{equation}
-    U_f \left( \frac{\ket{0} + \ket{1}}{\sqrt{2}} \frac{\ket{0} - \ket{1}}{\sqrt{2}} \right)
-    = \left( \frac{(-1)^{f(0)}\ket{0} + (-1)^{f(1)}\ket{1}}{\sqrt{2}} \right) \frac{\ket{0} - \ket{1}}{\sqrt{2}} \, .
-    \label{eq:deutsch_superposition_output}
-\end{equation}
-Factoring out the global sign \((-1)^{f(0)}\), the state of the first qubit separates into two orthogonal cases:
-\begin{equation}
-    \frac{(-1)^{f(0)}\ket{0} + (-1)^{f(1)}\ket{1}}{\sqrt{2}} =
-    \begin{cases}
-        \pm \frac{\ket{0} + \ket{1}}{\sqrt{2}} = \pm \ket{+} & \text{if } f(0) = f(1) \quad (\text{constant}) \, ,    \\[6pt]
-        \pm \frac{\ket{0} - \ket{1}}{\sqrt{2}} = \pm \ket{-} & \text{if } f(0) \neq f(1) \quad (\text{balanced}) \, .
-    \end{cases}
-    \label{eq:deutsch_cases}
-\end{equation}
-Measuring the first qubit in the Hadamard basis \(\{\ket{+}, \ket{-}\}\) (equivalently, applying a Hadamard gate and measuring in the computational basis) deterministically yields \(\ket{+}\) if \(f\) is constant and \(\ket{-}\) if \(f\) is balanced, extracting the global property \(f(0) \oplus f(1)\) in one evaluation of \(U_f\).
-
-\begin{figure}[htbp]
-    \centering
-    % TODO [TIKZ]: Draw two compact diagrams for Deutsch's algorithm: (left) classical black box with single input x entering box [f] and exiting as f(x); (right) quantum oracle box [U_f] acting on two horizontal wires, top wire labeled |x> -> |x> and bottom wire labeled |y> -> |y \oplus f(x)>.
-    \caption{Classical evaluation box \(f\) and its reversible two-qubit quantum oracle \(U_f\) used in Deutsch's algorithm.}
-    \label{fig:deutsch_oracle}
-\end{figure}
-

@@ -1,3 +1,315 @@
+\chapter{Quantum Algorithms}
+\label{ch:quantum_computation_deutsch}
+
+Assuming fault-tolerant quantum hardware satisfying the criteria of chapter~\ref{ch:decoherence_qec}, we now formalize the circuit model of quantum computation and analyze its foundational algorithms: Deutsch's algorithm, Grover's search algorithm, and Shor's factoring algorithm.
+
+\section{The Quantum Circuit Model and Complexity}
+\label{sec:quantum_computer_complexity}
+
+Abstractly, a \textbf{quantum computer} can be modeled as a physical box accepting an \(N\)-qubit register initialized in a computational basis state \(\ket{x}\) (for example, \(\ket{0\cdots 0}\)), applying a programmed unitary transformation \(U\) composed of elementary gates, and performing a readout measurement on the \(N\) output qubits (figure~\ref{fig:quantum_computer_box}).
+
+\begin{figure}[htbp]
+    \centering
+    \begin{tikzpicture}[
+            >=Stealth,
+            font=\small
+        ]
+        % Left brace and register size label (N qubits)
+        \draw[semithick, decorate, decoration={brace, amplitude=5pt, mirror}]
+        (-0.78, 2.55) -- (-0.78, -0.15);
+        \node[anchor=east, align=right, font=\footnotesize] at (-0.98, 1.20)
+        {\(N\)\\qubits};
+
+        % Input wire labels |0>
+        \foreach \y in {2.40, 1.70, 0.70, 0.00} {
+                \node[anchor=east] at (-0.10, \y) {\(\ket{0}\)};
+            }
+        \node at (-0.34, 1.25) {\(\vdots\)};
+
+        % Input wires (x = 0.0 to 2.2) and output wires (x = 4.6 to 7.2)
+        \foreach \y in {2.40, 1.70, 0.70, 0.00} {
+                \draw[thick] (0.00, \y) -- (2.20, \y);
+                \draw[thick] (4.60, \y) -- (7.20, \y);
+            }
+
+        % Vertical dots along wire bundles
+        \node at (0.55, 1.25) {\(\vdots\)};
+        \node at (5.25, 1.25) {\(\vdots\)};
+        \node at (7.53, 1.25) {\(\vdots\)};
+
+        % Vertical dashed state slice for initial state |x> = |0...0>
+        \draw[dashed, semithick, gray!65!black] (1.35, -0.42) -- (1.35, 2.82);
+        \node[below=3pt, font=\footnotesize] at (1.35, -0.42) {\(\ket{x} = \ket{0\cdots 0}\)};
+
+        % Unitary quantum computer block U
+        \draw[thick, fill=white] (2.20, -0.35) rectangle (4.60, 2.75);
+        \node at (3.40, 1.20) {\Large \(U\)};
+
+        % Vertical dashed state slice for output superposition |\psi>
+        \draw[dashed, semithick, gray!65!black] (6.10, -0.42) -- (6.10, 2.82);
+        \node[below=3pt, font=\footnotesize] at (6.10, -0.42)
+        {\(\ket{\psi} = \sum_{x=0}^{2^N - 1} a_x \ket{x}\)};
+
+        % Measurement meter boxes and classical double output wires
+        \foreach \y in {2.40, 1.70, 0.70, 0.00} {
+                \draw[thick, fill=white] (7.20, \y - 0.24) rectangle (7.86, \y + 0.24);
+                \draw[semithick] (7.33, \y - 0.09) arc[start angle=160, end angle=20, radius=0.21];
+                \draw[->, semithick] (7.53, \y - 0.12) -- (7.70, \y + 0.15);
+                \draw[semithick] (7.86, \y + 0.035) -- (8.55, \y + 0.035);
+                \draw[semithick] (7.86, \y - 0.035) -- (8.55, \y - 0.035);
+            }
+
+        % Right curly brace and readout annotation
+        \draw[semithick, decorate, decoration={brace, amplitude=5pt}]
+        (8.75, 2.55) -- (8.75, -0.15);
+        \node[anchor=west, align=left, font=\footnotesize] at (8.98, 1.20)
+        {readout\\(classical bits)};
+    \end{tikzpicture}
+    \caption{Circuit abstraction of an \(N\)-qubit quantum computer implementing a unitary evolution \(U\) followed by computational-basis readout.}
+    \label{fig:quantum_computer_box}
+\end{figure}
+
+Using the binary-to-decimal encoding of computational basis states (for example, \(\ket{2} = \ket{010}\) and \(\ket{9} = \ket{1001}\)), the state immediately prior to readout is a normalized superposition over all \(2^N\) basis strings:
+\begin{equation}
+    \ket{\psi} = \sum_{x=0}^{2^N - 1} a_x \ket{x} \, ,
+    \qquad
+    \sum_{x=0}^{2^N - 1} |a_x|^2 = 1 \, .
+    \label{eq:n_qubit_superposition}
+\end{equation}
+
+\paragraph{Quantum Complexity.}
+In terms of computability, a classical computer and a quantum computer can solve the same class of decidable problems (a classical machine can always simulate \eqref{eq:n_qubit_superposition} by storing and multiplying \(2^N\)-dimensional complex vectors). However, for certain problems a quantum computer achieves a substantial speedup. Representing a generic state of \(N = 100\) qubits already requires specifying \(2^{100} \approx 10^{30}\) complex amplitudes. Crucially, one cannot bypass this exponential scaling simply by linking \(100\) classical computers in parallel: as demonstrated by Bell's theorem (section~\ref{sec:bell_chsh}), entangled quantum states generate non-local correlations that cannot be reproduced by independent local classical devices.
+
+\section{Reversible Logic and the Toffoli Gate}
+\label{sec:reversible_toffoli}
+
+Before implementing a classical Boolean function \(f\) inside a quantum circuit, we must understand how arbitrary classical logic can be expressed in strictly reversible form (preserving the number of input and output wires).
+
+\subsection{Algebraic Universality of NAND}
+\label{subsec:nand_universality}
+
+Recall from section~\ref{subsec:classical_two_bit_gates} that NAND is universal for classical Boolean logic. Representing logical variables \(x, y \in \{0, 1\}\) arithmetically (using the idempotence identity \(b^2 = b\) for \(b \in \{0, 1\}\)), the elementary Boolean operations are written as
+\[
+    \mathrm{NOT}\,x = 1 - x \, , \qquad
+    x\,\mathrm{AND}\,y = xy \, , \qquad
+    x\,\mathrm{OR}\,y = x + y - xy \, , \qquad
+    x\,\mathrm{XOR}\,y = x \oplus y \, , \qquad
+    x\,\mathrm{NAND}\,y = 1 - xy \, .
+\]
+All basic Boolean connectives follow directly from composing NAND gates:
+\begin{equation}
+    \begin{aligned}
+        x\,\mathrm{NAND}\,x                                                               & = 1 - x^2 = 1 - x = \mathrm{NOT}\,x \, ,                       \\
+        x\,\mathrm{NAND}\,1                                                               & = 1 - x = \mathrm{NOT}\,x \, ,                                 \\
+        \left(x\,\mathrm{NAND}\,y\right)\,\mathrm{NAND}\,\left(x\,\mathrm{NAND}\,y\right) & = 1 - (1 - xy)^2 = 1 - (1 - xy) = xy = x\,\mathrm{AND}\,y \, , \\
+        \left(x\,\mathrm{NAND}\,x\right)\,\mathrm{NAND}\,\left(y\,\mathrm{NAND}\,y\right) & = (\mathrm{NOT}\,x)\,\mathrm{NAND}\,(\mathrm{NOT}\,y)          \\
+                                                                                          & = 1 - (1 - x)(1 - y) = x + y - xy = x\,\mathrm{OR}\,y \, .
+    \end{aligned}
+    \label{eq:nand_algebraic_universality}
+\end{equation}
+Composing NOT, AND, and OR (together with wire fanout) suffices to construct any classical Boolean function, including XOR via \(x\,\mathrm{XOR}\,y = (x\,\mathrm{OR}\,y)\,\mathrm{AND}\,\mathrm{NOT}(x\,\mathrm{AND}\,y)\).
+
+\subsection{The Toffoli Gate}
+\label{subsec:toffoli_gate}
+
+Because NAND maps two bits to one bit, it is irreversible and cannot be executed directly as a quantum gate. Reversible classical universality is achieved instead by the three-bit \textbf{Toffoli gate} (controlled-controlled-NOT, CCNOT), which maps three input bits \((a, b, c)\) to three output bits:
+\begin{equation}
+    \mathrm{Toffoli}: (a, b, c) \longmapsto (a, b, c \oplus ab) \, .
+    \label{eq:toffoli_def}
+\end{equation}
+As shown in its full truth table (table~\ref{tab:toffoli_truth_table}), the Toffoli gate flips the target bit \(c\) if and only if both control bits satisfy \(a = b = 1\), leaving all other six basis states unchanged. Because applying the Toffoli gate twice returns \((a, b, c \oplus ab \oplus ab) = (a, b, c)\), it is its own inverse and corresponds to a valid \(8 \times 8\) unitary permutation matrix on three qubits.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Truth table of the three-bit Toffoli (CCNOT) gate \((a, b, c) \mapsto (a, b, c \oplus ab)\). Only the last two rows are modified.}
+    \label{tab:toffoli_truth_table}
+    \begin{tabular}{cc c cc}
+        \toprule
+        \textbf{Input \((a, b, c)\)} & \textbf{Output} &  & \textbf{Input \((a, b, c)\)} & \textbf{Output} \\
+        \midrule
+        \(000\)                      & \(000\)         &  & \(100\)                      & \(100\)         \\
+        \(001\)                      & \(001\)         &  & \(101\)                      & \(101\)         \\
+        \(010\)                      & \(010\)         &  & \(110\)                      & \(111\)         \\
+        \(011\)                      & \(011\)         &  & \(111\)                      & \(110\)         \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Crucially, the Toffoli gate simulates both classical primitives needed for universal Boolean circuits (figure~\ref{fig:toffoli_simulations}):
+\begin{itemize}
+    \item \textbf{Simulating NAND:} setting the target ancilla to \(c = 1\) produces
+          \[
+              (a, b, 1) \longmapsto (a, b, 1 \oplus ab) = \left(a, b, \mathrm{NOT}(ab)\right) = \left(a, b, a\,\mathrm{NAND}\,b\right) \, .
+          \]
+    \item \textbf{Simulating FANOUT (classical copying):} setting \(a = 1\), feeding the input bit into the second wire \(b\), and setting \(c = 0\) produces
+          \[
+              (1, b, 0) \longmapsto (1, b, 0 \oplus 1 \cdot b) = (1, b, b) \, .
+          \]
+\end{itemize}
+Consequently, any classical Boolean function \(f\) can be compiled reversibly out of Toffoli gates and executed unitarily on a quantum computer.
+
+\begin{figure}[htbp]
+    \centering
+    \begin{tikzpicture}[
+            scale=0.92,
+            transform shape,
+            font=\small
+        ]
+        % ==============================================================
+        % (1) Generic Toffoli (CCNOT) gate
+        % ==============================================================
+        \node[font=\footnotesize] at (1.00, 2.25) {\textbf{Toffoli (CCNOT)}};
+
+        \node[anchor=east] at (-0.10, 1.60) {\(a\)};
+        \node[anchor=east] at (-0.10, 0.80) {\(b\)};
+        \node[anchor=east] at (-0.10, 0.00) {\(c\)};
+
+        \draw[thick] (0.00, 1.60) -- (2.00, 1.60);
+        \draw[thick] (0.00, 0.80) -- (2.00, 0.80);
+        \draw[thick] (0.00, 0.00) -- (2.00, 0.00);
+
+        \draw[thick] (1.00, 1.60) -- (1.00, -0.18);
+        \fill[black] (1.00, 1.60) circle[radius=2.4pt];
+        \fill[black] (1.00, 0.80) circle[radius=2.4pt];
+        \draw[thick] (1.00, 0.00) circle[radius=0.18];
+
+        \node[anchor=west] at (2.10, 1.60) {\(a\)};
+        \node[anchor=west] at (2.10, 0.80) {\(b\)};
+        \node[anchor=west] at (2.10, 0.00) {\(c \oplus ab\)};
+
+        % First vertical separator
+        \draw[dashed, semithick, gray!65!black] (3.85, -0.45) -- (3.85, 2.48);
+
+        % ==============================================================
+        % (2) NAND simulation via Toffoli
+        % ==============================================================
+        \node[font=\footnotesize] at (5.65, 2.25) {\textbf{NAND simulation}};
+
+        \node[anchor=east] at (4.55, 1.60) {\(a\)};
+        \node[anchor=east] at (4.55, 0.80) {\(b\)};
+        \node[anchor=east] at (4.55, 0.00) {\(1\)};
+
+        \draw[thick] (4.65, 1.60) -- (6.65, 1.60);
+        \draw[thick] (4.65, 0.80) -- (6.65, 0.80);
+        \draw[thick] (4.65, 0.00) -- (6.65, 0.00);
+
+        \draw[thick] (5.65, 1.60) -- (5.65, -0.18);
+        \fill[black] (5.65, 1.60) circle[radius=2.4pt];
+        \fill[black] (5.65, 0.80) circle[radius=2.4pt];
+        \draw[thick] (5.65, 0.00) circle[radius=0.18];
+
+        \node[anchor=west] at (6.75, 1.60) {\(a\)};
+        \node[anchor=west] at (6.75, 0.80) {\(b\)};
+        \node[anchor=west] at (6.75, 0.00) {\(1 \oplus ab = a\,\mathrm{NAND}\,b\)};
+
+        % Second vertical separator
+        \draw[dashed, semithick, gray!65!black] (10.35, -0.45) -- (10.35, 2.48);
+
+        % ==============================================================
+        % (3) FANOUT simulation via Toffoli
+        % ==============================================================
+        \node[font=\footnotesize] at (12.15, 2.25) {\textbf{FANOUT simulation}};
+
+        \node[anchor=east] at (11.05, 1.60) {\(1\)};
+        \node[anchor=east] at (11.05, 0.80) {\(a\)};
+        \node[anchor=east] at (11.05, 0.00) {\(0\)};
+
+        \draw[thick] (11.15, 1.60) -- (13.15, 1.60);
+        \draw[thick] (11.15, 0.80) -- (13.15, 0.80);
+        \draw[thick] (11.15, 0.00) -- (13.15, 0.00);
+
+        \draw[thick] (12.15, 1.60) -- (12.15, -0.18);
+        \fill[black] (12.15, 1.60) circle[radius=2.4pt];
+        \fill[black] (12.15, 0.80) circle[radius=2.4pt];
+        \draw[thick] (12.15, 0.00) circle[radius=0.18];
+
+        \node[anchor=west] at (13.25, 1.60) {\(1\)};
+        \node[anchor=west] at (13.25, 0.80) {\(a\)};
+        \node[anchor=west] at (13.25, 0.00) {\(a\)};
+    \end{tikzpicture}
+    \caption{The Toffoli gate and its use to simulate classical NAND and FANOUT operations reversibly.}
+    \label{fig:toffoli_simulations}
+\end{figure}
+
+\section{Quantum Parallelism and Deutsch's Algorithm}
+\label{sec:deutsch_algorithm}
+
+Consider a single-bit Boolean function \(f: \{0, 1\} \to \{0, 1\}\) provided as an oracle (black box). There are exactly four such functions, grouped into two classes:
+\begin{itemize}
+    \item \textbf{Constant functions:} \(f(0) = f(1) = 0\) or \(f(0) = f(1) = 1\);
+    \item \textbf{Balanced functions:} \(f(0) = 0, f(1) = 1\) or \(f(0) = 1, f(1) = 0\).
+\end{itemize}
+The problem is to decide whether a given unknown function \(f\) is constant or balanced. Suppose each evaluation of \(f\) is computationally expensive (for illustration, taking \(12\,\mathrm{h}\)). Classically, knowing a global property comparing \(f(0)\) and \(f(1)\) strictly requires evaluating \(f\) twice (once on \(0\) and once on \(1\), taking \(24\,\mathrm{h}\)). \textbf{Deutsch's algorithm} solves the problem with certainty using only a \textbf{single} quantum query (\(12\,\mathrm{h}\)).
+
+Using reversible logic (section~\ref{sec:reversible_toffoli}), \(f\) is embedded into a two-qubit unitary oracle \(U_f\) defined on computational basis states by
+\begin{equation}
+    U_f \ket{x}\ket{y} = \ket{x}\ket{y \oplus f(x)} \, .
+    \label{eq:deutsch_oracle}
+\end{equation}
+Preparing the target (second) qubit in the eigenstate \(\ket{-} = \frac{\ket{0} - \ket{1}}{\sqrt{2}}\) of \(X\) induces \textbf{phase kickback}: for any basis state \(\ket{x} \in \{\ket{0}, \ket{1}\}\),
+\begin{equation}
+    \begin{aligned}
+        U_f \left( \ket{x} \frac{\ket{0} - \ket{1}}{\sqrt{2}} \right)
+         & = \ket{x} \frac{\ket{f(x)} - \ket{1 \oplus f(x)}}{\sqrt{2}}   \\
+         & = (-1)^{f(x)} \ket{x} \frac{\ket{0} - \ket{1}}{\sqrt{2}} \, .
+    \end{aligned}
+    \label{eq:deutsch_phase_kickback}
+\end{equation}
+For a single basis input \(\ket{x}\), the factor \((-1)^{f(x)}\) is merely an unobservable global phase. However, preparing the query (first) qubit in the coherent superposition \(\ket{+} = \frac{\ket{0} + \ket{1}}{\sqrt{2}}\) and applying \(U_f\) once evaluates both branches simultaneously (\textbf{quantum parallelism}) and converts the function values into a \emph{relative} phase on the first qubit:
+\begin{equation}
+    U_f \left( \frac{\ket{0} + \ket{1}}{\sqrt{2}} \frac{\ket{0} - \ket{1}}{\sqrt{2}} \right)
+    = \left( \frac{(-1)^{f(0)}\ket{0} + (-1)^{f(1)}\ket{1}}{\sqrt{2}} \right) \frac{\ket{0} - \ket{1}}{\sqrt{2}} \, .
+    \label{eq:deutsch_superposition_output}
+\end{equation}
+Factoring out the global sign \((-1)^{f(0)}\), the state of the first qubit separates into two orthogonal cases:
+\begin{equation}
+    \frac{(-1)^{f(0)}\ket{0} + (-1)^{f(1)}\ket{1}}{\sqrt{2}} =
+    \begin{cases}
+        \pm \frac{\ket{0} + \ket{1}}{\sqrt{2}} = \pm \ket{+} & \text{if } f(0) = f(1) \quad (\text{constant}) \, ,    \\[6pt]
+        \pm \frac{\ket{0} - \ket{1}}{\sqrt{2}} = \pm \ket{-} & \text{if } f(0) \neq f(1) \quad (\text{balanced}) \, .
+    \end{cases}
+    \label{eq:deutsch_cases}
+\end{equation}
+Measuring the first qubit in the Hadamard basis \(\{\ket{+}, \ket{-}\}\) (equivalently, applying a Hadamard gate and measuring in the computational basis) deterministically yields \(\ket{+}\) if \(f\) is constant and \(\ket{-}\) if \(f\) is balanced, extracting the global property \(f(0) \oplus f(1)\) in one evaluation of \(U_f\).
+
+\begin{figure}[htbp]
+    \centering
+    \begin{tikzpicture}[font=\small]
+        % --- Left: Classical black box f ---
+        \node[font=\footnotesize] at (1.90, 1.60) {\textbf{Classical evaluation}};
+
+        \node[anchor=east] at (-0.10, 0.475) {\(x\)};
+        \draw[thick] (0.00, 0.475) -- (1.20, 0.475);
+        \draw[thick, fill=white] (1.20, 0.05) rectangle (2.60, 0.90);
+        \node at (1.90, 0.475) {\(f\)};
+        \draw[thick] (2.60, 0.475) -- (3.80, 0.475);
+        \node[anchor=west] at (3.90, 0.475) {\(f(x)\)};
+
+        % Vertical dashed separator
+        \draw[dashed, semithick, gray!65!black] (5.45, -0.45) -- (5.45, 1.85);
+
+        % --- Right: Reversible two-qubit quantum oracle U_f ---
+        \node[font=\footnotesize] at (8.70, 1.60) {\textbf{Quantum oracle}};
+
+        \node[anchor=east] at (6.70, 0.95) {\(\ket{x}\)};
+        \node[anchor=east] at (6.70, 0.00) {\(\ket{y}\)};
+
+        \draw[thick] (6.80, 0.95) -- (7.95, 0.95);
+        \draw[thick] (9.45, 0.95) -- (10.60, 0.95);
+
+        \draw[thick] (6.80, 0.00) -- (7.95, 0.00);
+        \draw[thick] (9.45, 0.00) -- (10.60, 0.00);
+
+        \draw[thick, fill=white] (7.95, -0.32) rectangle (9.45, 1.27);
+        \node at (8.70, 0.475) {\(U_f\)};
+
+        \node[anchor=west] at (10.70, 0.95) {\(\ket{x}\)};
+        \node[anchor=west] at (10.70, 0.00) {\(\ket{y \oplus f(x)}\)};
+    \end{tikzpicture}
+    \caption{Classical evaluation box \(f\) and its reversible two-qubit quantum oracle \(U_f\) used in Deutsch's algorithm.}
+    \label{fig:deutsch_oracle}
+\end{figure}
+
 \section{Grover's Search Algorithm}
 \label{sec:grover_algorithm}
 
@@ -24,30 +336,32 @@ as shown in figure~\ref{fig:grover_oracle}.
 
 \begin{figure}[htbp]
     \centering
-    \begin{tikzpicture}[every node/.style={font=\small}]
+    \begin{tikzpicture}[>=Stealth, font=\small]
         % Top wire |x>
-        \node[left] at (0, 1.8) {\(\ket{x}\)};
-        \draw[thick] (0, 1.8) -- (1.8, 1.8);
-        \draw[thick] (3.6, 1.8) -- (5.4, 1.8);
-        \node[right] at (5.4, 1.8) {\(\ket{x}\)};
+        \node[anchor=east] at (-0.10, 1.60) {\(\ket{x}\)};
+        \draw[thick] (0.00, 1.60) -- (1.80, 1.60);
+        \draw[thick] (3.60, 1.60) -- (5.40, 1.60);
+        \node[anchor=west] at (5.50, 1.60) {\(\ket{x}\)};
 
         % Bottom wire |q>
-        \node[left] at (0, 0.6) {\(\ket{q}\)};
-        \draw[thick] (0, 0.6) -- (1.8, 0.6);
-        \draw[thick] (3.6, 0.6) -- (5.4, 0.6);
-        \node[right] at (5.4, 0.6) {\(\ket{q \oplus f(x)}\)};
+        \node[anchor=east] at (-0.10, 0.40) {\(\ket{q}\)};
+        \draw[thick] (0.00, 0.40) -- (1.80, 0.40);
+        \draw[thick] (3.60, 0.40) -- (5.40, 0.40);
+        \node[anchor=west] at (5.50, 0.40) {\(\ket{q \oplus f(x)}\)};
 
-        % Oracle box
-        \draw[thick, fill=gray!10] (1.8, 0.2) rectangle (3.6, 2.2);
-        \node at (2.7, 1.2) {\(f(x)\)};
+        % Oracle box O
+        \draw[thick, fill=white] (1.80, 0.00) rectangle (3.60, 2.00);
+        \node at (2.70, 1.00) {\Large \(O\)};
 
         % Annotation on |q>
-        \draw[thick, ->] (-0.3, 0.35) -- (-0.3, -1.0) -- (0.2, -1.0);
-        \node[right, align=left] at (0.2, -1.0) {workspace: auxiliary qubit\\encoding the response reversibly};
+        \draw[->, semithick, gray!65!black] (-0.35, 0.12) -- (-0.35, -0.85) -- (0.35, -0.85);
+        \node[right, align=left, font=\footnotesize] at (0.42, -0.85)
+        {workspace: auxiliary qubit\\encoding the response reversibly};
 
         % Annotation on Oracle box
-        \draw[thick, ->] (2.7, 2.2) -- (2.7, 3.2) -- (4.0, 3.2);
-        \node[right, align=left] at (4.0, 3.2) {compiled reversibly using\\Toffoli gates from classical \(f(x)\)};
+        \draw[->, semithick, gray!65!black] (2.70, 2.05) -- (2.70, 2.85) -- (3.80, 2.85);
+        \node[right, align=left, font=\footnotesize] at (3.88, 2.85)
+        {implements \(f(x)\) reversibly\\using Toffoli gates};
     \end{tikzpicture}
     \caption{Reversible quantum oracle circuit implementing \(\ket{x}\ket{q} \mapsto \ket{x}\ket{q \oplus f(x)}\).}
     \label{fig:grover_oracle}
@@ -84,86 +398,97 @@ It then applies a fixed unitary subroutine \(G\), called the \textbf{Grover iter
 
 \begin{figure}[htbp]
     \centering
-    \begin{tikzpicture}[>=stealth, scale=0.92, transform shape]
-        % Left register label: n qubits
-        \node[align=center, font=\small] at (0.55, 2.60) {\(n\)\\qubits};
+    \begin{tikzpicture}[
+            >=Stealth,
+            scale=0.88,
+            transform shape,
+            font=\small
+        ]
+        % Left brace and register label (n qubits)
+        \draw[semithick, decorate, decoration={brace, amplitude=5pt, mirror}]
+        (0.95, 3.35) -- (0.95, 1.75);
+        \node[anchor=east, align=right, font=\footnotesize] at (0.72, 2.55) {\(n\)\\qubits};
 
-        % Upper register wires (n qubits): input to H^{\otimes n}
-        \foreach \y in {3.20, 2.95, 2.00} {
-                \draw[line width=0.65pt] (1.20, \y) -- (2.15, \y);
+        % Upper register wires: input to H^{\otimes n}
+        \foreach \y in {3.20, 2.80, 1.90} {
+                \draw[thick] (1.15, \y) -- (2.15, \y);
             }
+        \node[font=\footnotesize] at (1.65, 2.42) {\(\vdots\)};
 
         % Gate block: H^{\otimes n}
-        \draw[fill=white, line width=0.7pt] (2.15, 1.65) rectangle (3.55, 3.55);
-        \node at (2.85, 2.60) {\(H^{\otimes n}\)};
+        \draw[thick, fill=white] (2.15, 1.62) rectangle (3.55, 3.48);
+        \node at (2.85, 2.55) {\(H^{\otimes n}\)};
 
         % Upper register wires: H^{\otimes n} to first G
-        \foreach \y in {3.20, 2.95, 2.00} {
-                \draw[line width=0.65pt] (3.55, \y) -- (4.85, \y);
+        \foreach \y in {3.20, 2.80, 1.90} {
+                \draw[thick] (3.55, \y) -- (4.85, \y);
             }
+        \node[font=\footnotesize] at (4.20, 2.42) {\(\vdots\)};
 
-        % Oracle workspace label and initial wire stubs
-        \node[anchor=east, font=\small] at (4.05, 1.02) {\((*)\,\text{Oracle workspace}\)};
-        \node[font=\footnotesize] at (4.525, 1.45) {\((*)\)};
-        \foreach \y in {1.20, 1.11, 1.02, 0.93, 0.84} {
-                \draw[line width=0.6pt] (4.20, \y) -- (4.85, \y);
+        % Oracle workspace label and initial wire bundle
+        \node[anchor=east, font=\footnotesize] at (4.08, 0.98) {\((*)\,\text{Oracle workspace}\)};
+        \foreach \y in {1.16, 1.07, 0.98, 0.89, 0.80} {
+                \draw[semithick] (4.20, \y) -- (4.85, \y);
             }
 
         % First Grover iterate block: G
-        \draw[fill=white, line width=0.7pt] (4.85, 0.50) rectangle (5.95, 3.55);
-        \node at (5.40, 2.025) {\(G\)};
+        \draw[thick, fill=white] (4.85, 0.48) rectangle (5.95, 3.48);
+        \node at (5.40, 1.98) {\(G\)};
 
         % Wires between first G and second G
-        \foreach \y in {3.20, 2.95, 2.00} {
-                \draw[line width=0.65pt] (5.95, \y) -- (6.95, \y);
+        \foreach \y in {3.20, 2.80, 1.90} {
+                \draw[thick] (5.95, \y) -- (6.95, \y);
             }
-        \foreach \y in {1.20, 1.11, 1.02, 0.93, 0.84} {
-                \draw[line width=0.6pt] (5.95, \y) -- (6.95, \y);
+        \node[font=\footnotesize] at (6.45, 2.42) {\(\vdots\)};
+        \foreach \y in {1.16, 1.07, 0.98, 0.89, 0.80} {
+                \draw[semithick] (5.95, \y) -- (6.95, \y);
             }
 
         % Second Grover iterate block: G
-        \draw[fill=white, line width=0.7pt] (6.95, 0.50) rectangle (8.05, 3.55);
-        \node at (7.50, 2.025) {\(G\)};
+        \draw[thick, fill=white] (6.95, 0.48) rectangle (8.05, 3.48);
+        \node at (7.50, 1.98) {\(G\)};
 
         % Wire stubs and ellipsis between second G and final G
-        \foreach \y in {3.20, 2.95, 2.00} {
-                \draw[line width=0.65pt] (8.05, \y) -- (8.50, \y);
-                \draw[line width=0.65pt] (9.30, \y) -- (9.75, \y);
+        \foreach \y in {3.20, 2.80, 1.90} {
+                \draw[thick] (8.05, \y) -- (8.50, \y);
+                \draw[thick] (9.30, \y) -- (9.75, \y);
             }
-        \foreach \y in {1.20, 1.11, 1.02, 0.93, 0.84} {
-                \draw[line width=0.6pt] (8.05, \y) -- (8.50, \y);
-                \draw[line width=0.6pt] (9.30, \y) -- (9.75, \y);
+        \foreach \y in {1.16, 1.07, 0.98, 0.89, 0.80} {
+                \draw[semithick] (8.05, \y) -- (8.50, \y);
+                \draw[semithick] (9.30, \y) -- (9.75, \y);
             }
-        \node at (8.90, 2.48) {\(\cdots\)};
+        \node at (8.90, 2.55) {\(\cdots\)};
+        \node at (8.90, 0.98) {\(\cdots\)};
 
         % Final Grover iterate block: G
-        \draw[fill=white, line width=0.7pt] (9.75, 0.50) rectangle (10.85, 3.55);
-        \node at (10.30, 2.025) {\(G\)};
+        \draw[thick, fill=white] (9.75, 0.48) rectangle (10.85, 3.48);
+        \node at (10.30, 1.98) {\(G\)};
 
         % Unmeasured oracle workspace output stubs
-        \foreach \y in {1.20, 1.11, 1.02, 0.93, 0.84} {
-                \draw[line width=0.6pt] (10.85, \y) -- (11.40, \y);
+        \foreach \y in {1.16, 1.07, 0.98, 0.89, 0.80} {
+                \draw[semithick] (10.85, \y) -- (11.45, \y);
             }
 
         % Measurement gates and double classical output wires
-        \foreach \y in {3.20, 2.95, 2.00} {
-                \draw[line width=0.65pt] (10.85, \y) -- (11.25, \y);
-                \draw[fill=white, line width=0.65pt] (11.25, \y - 0.10) rectangle (11.61, \y + 0.10);
-                \draw[line width=0.55pt] (11.32, \y - 0.03) arc[start angle=155, end angle=25, radius=0.12];
-                \draw[line width=0.55pt] (11.42, \y - 0.05) -- (11.51, \y + 0.06);
-                \draw[line width=0.65pt] (11.61, \y + 0.025) -- (11.85, \y + 0.025);
-                \draw[line width=0.65pt] (11.61, \y - 0.025) -- (11.85, \y - 0.025);
+        \foreach \y in {3.20, 2.80, 1.90} {
+                \draw[thick] (10.85, \y) -- (11.45, \y);
+                \draw[thick, fill=white] (11.45, \y - 0.14) rectangle (11.93, \y + 0.14);
+                \draw[semithick] (11.54, \y - 0.05) arc[start angle=160, end angle=20, radius=0.16];
+                \draw[->, line width=0.5pt] (11.69, \y - 0.07) -- (11.81, \y + 0.09);
+                \draw[semithick] (11.93, \y + 0.03) -- (12.45, \y + 0.03);
+                \draw[semithick] (11.93, \y - 0.03) -- (12.45, \y - 0.03);
             }
+        \node[font=\footnotesize] at (11.15, 2.42) {\(\vdots\)};
 
         % Right curly brace and solution output label
-        \draw[decorate, decoration={brace, amplitude=5pt}, line width=0.7pt]
-        (12.00, 3.35) -- (12.00, 1.85);
-        \node[anchor=west, font=\small] at (12.26, 2.60) {\(\to \text{solution}\)};
+        \draw[semithick, decorate, decoration={brace, amplitude=5pt}]
+        (12.60, 3.35) -- (12.60, 1.75);
+        \node[anchor=west, font=\small] at (12.88, 2.55) {solution};
 
-        % Top overbrace and O(\sqrt{N}) annotation
-        \draw[black, line width=0.85pt, decorate, decoration={brace, amplitude=6pt}]
-        (4.85, 3.72) -- (11.61, 3.72);
-        \node[black, anchor=west] at (11.72, 3.85) {\(O(\sqrt{N})\)};
+        % Top overbrace spanning strictly the Grover iterations G
+        \draw[semithick, decorate, decoration={brace, amplitude=6pt}]
+        (4.85, 3.68) -- (10.85, 3.68);
+        \node[above=6pt, font=\small] at (7.85, 3.68) {\(O(\sqrt{N})\) iterations};
     \end{tikzpicture}
     \caption{Schematic quantum circuit for Grover's search algorithm over \(n\) qubits (\(N = 2^n\)), applying \(H^{\otimes n}\), \(O(\sqrt{N})\) Grover iterations \(G\), and final computational-basis readout.}
     \label{fig:grover_full_circuit}
@@ -258,31 +583,36 @@ where the angle \(\theta \in (0, \pi]\) is defined by \(\cos\frac{\theta}{2} = \
 \begin{figure}[htbp]
     \centering
     \begin{tikzpicture}[
-        scale=0.80,
-        line cap=round,
-        line join=round,
-        axis/.style={-{Straight Barb[length=7pt, width=7pt]}, thick, black},
-        vec/.style={-{Straight Barb[length=7pt, width=7pt]}, very thick},
-        proj/.style={dashed, thick}
+            scale=0.82,
+            >=Stealth,
+            font=\small,
+            line cap=round,
+            line join=round,
+            axis/.style={->, thick, black},
+            vec/.style={->, very thick},
+            proj/.style={dashed, semithick}
         ]
         % Axes
-        \draw[axis] (0, -3.2) -- (0, 4.4) node[anchor=south west] {\(\ket{\beta}\)};
-        \draw[axis] (0, 0) -- (7.8, 0) node[right=3pt] {\(\ket{\alpha}\)};
+        \draw[axis] (0, -3.0) -- (0, 4.0) node[anchor=south west] {\(\ket{\beta}\)};
+        \draw[axis] (0, 0) -- (7.4, 0) node[right=3pt] {\(\ket{\alpha}\)};
 
         % Dashed projection lines
-        \draw[proj, blue!70!cyan] (0, 2) -- (5, 2);
-        \draw[proj, blue!70!cyan] (5, 2) -- (5, -2);
-        \draw[proj, orange!85!black] (0, -2) -- (5, -2);
+        \draw[proj, blue!70!black] (0, 2) -- (5, 2);
+        \draw[proj, blue!70!black] (5, 2) -- (5, 0);
+        \draw[proj, orange!85!black] (5, 0) -- (5, -2) -- (0, -2);
 
         % State vectors
-        \draw[vec, blue!70!cyan] (0, 0) -- (5, 2)
-        node[above right=3pt, blue!70!cyan] {\(\ket{\psi}\)};
+        \draw[vec, blue!70!black] (0, 0) -- (5, 2)
+        node[above right=3pt, blue!70!black] {\(\ket{\psi}\)};
         \draw[vec, orange!85!black] (0, 0) -- (5, -2)
         node[below right=3pt, orange!85!black] {\(O\ket{\psi}\)};
 
+        % Origin dot
+        \fill[black] (0, 0) circle[radius=1.8pt];
+
         % Amplitude labels
         \node[left=5pt, black] at (0, 2) {\(\sqrt{\dfrac{M}{N}}\)};
-        \node[below right=3pt, black] at (5.1, -0.1) {\(\sqrt{\dfrac{N - M}{N}}\)};
+        \node[below right=3pt, black] at (5.1, -0.05) {\(\sqrt{\dfrac{N - M}{N}}\)};
     \end{tikzpicture}
     \caption{Action of the phase oracle \(O\) in the \(\mathrm{span}\{\ket{\alpha}, \ket{\beta}\}\) plane: a reflection across the non-solution axis \(\ket{\alpha}\).}
     \label{fig:grover_oracle_reflection}
@@ -306,36 +636,40 @@ The two factors in \eqref{eq:grover_operator_compact} act strictly within \(\mat
     \centering
     \begin{tikzpicture}[
             scale=0.82,
-            >=Straight Barb,
+            >=Stealth,
+            font=\small,
             axis/.style={->, thick, black},
             vec/.style={->, very thick},
-            ang/.style={thick}
+            ang/.style={semithick}
         ]
         % Axes
-        \draw[axis] (0, -3.2) -- (0, 4.8) node[anchor=south west] {\(\ket{\beta}\)};
-        \draw[axis] (0, 0) -- (7.8, 0) node[right=3pt] {\(\ket{\alpha}\)};
+        \draw[axis] (0, -3.0) -- (0, 4.6) node[anchor=south west] {\(\ket{\beta}\)};
+        \draw[axis] (0, 0) -- (7.4, 0) node[right=3pt] {\(\ket{\alpha}\)};
 
         % Line perpendicular to |\psi>
-        \draw[dashed, thick, black] (110:4.6) -- (-70:3.3);
-        \node[left=4pt] at (110:2.3) {\(\perp \ket{\psi}\)};
+        \draw[dashed, semithick, gray!70!black] (110:4.4) -- (-70:3.1);
+        \node[left=4pt, font=\footnotesize] at (110:2.3) {\(\perp \ket{\psi}\)};
 
         % State vectors (theta/2 = 20 deg, theta = 40 deg)
-        \draw[vec, blue!70!cyan] (0, 0) -- (20:5)
-        node[anchor=south west, blue!70!cyan] {\(\ket{\psi}\)};
+        \draw[vec, blue!70!black] (0, 0) -- (20:5)
+        node[anchor=south west, blue!70!black] {\(\ket{\psi}\)};
         \draw[vec, orange!85!black] (0, 0) -- (-20:5)
         node[anchor=west, orange!85!black, xshift=2pt] {\(O\ket{\psi}\)};
-        \draw[vec, red!80!black] (0, 0) -- (60:5)
-        node[anchor=south west, red!80!black] {\(G\ket{\psi}\)};
+        \draw[vec, red!75!black] (0, 0) -- (60:5)
+        node[anchor=south west, red!75!black] {\(G\ket{\psi}\)};
 
         % Angle arcs and labels
-        \draw[ang, blue!70!cyan] (0:2.1) arc (0:20:2.1);
-        \node[blue!70!cyan, right=2pt] at (10:2.1) {\(\theta/2\)};
+        \draw[ang, blue!70!black] (0:2.1) arc[start angle=0, end angle=20, radius=2.1];
+        \node[blue!70!black, right=2pt, font=\footnotesize] at (10:2.1) {\(\theta/2\)};
 
-        \draw[ang, orange!85!black] (0:2.1) arc (0:-20:2.1);
-        \node[orange!85!black, right=2pt] at (-10:2.1) {\(\theta/2\)};
+        \draw[ang, orange!85!black] (0:2.1) arc[start angle=0, end angle=-20, radius=2.1];
+        \node[orange!85!black, right=2pt, font=\footnotesize] at (-10:2.1) {\(\theta/2\)};
 
-        \draw[ang, red!80!black] (20:1.45) arc (20:60:1.45);
-        \node[red!80!black, anchor=south west, inner sep=2pt] at (40:1.45) {\(\theta\)};
+        \draw[ang, red!75!black] (20:1.45) arc[start angle=20, end angle=60, radius=1.45];
+        \node[red!75!black, anchor=south west, inner sep=2pt, font=\footnotesize] at (40:1.45) {\(\theta\)};
+
+        % Origin dot
+        \fill[black] (0, 0) circle[radius=1.8pt];
     \end{tikzpicture}
     \caption{Geometric representation of a full Grover iteration \(G = \left(2\ket{\psi}\bra{\psi} - \mathbb{I}\right)O\): the composition of two reflections rotates \(\ket{\psi}\) toward \(\ket{\beta}\) by an angle \(\theta\).}
     \label{fig:grover_full_rotation}
@@ -593,8 +927,8 @@ the product state \eqref{eq:qft_product} is synthesized explicitly by the circui
             gate/.style={
                     draw=black,
                     fill=white,
-                    line width=0.5pt,
-                    minimum height=0.56cm,
+                    thick,
+                    minimum height=0.58cm,
                     inner sep=2pt,
                     font=\small
                 },
@@ -603,53 +937,53 @@ the product state \eqref{eq:qft_product} is synthesized explicitly by the circui
             dots/.style={inner sep=0pt, font=\small}
         ]
         % Horizontal wires
-        \draw[line width=0.5pt] (0.08, 0.00) -- (2.18, 0.00);
-        \draw[line width=0.5pt] (2.78, 0.00) -- (12.52, 0.00);
+        \draw[thick] (0.08, 0.00) -- (2.18, 0.00);
+        \draw[thick] (2.78, 0.00) -- (12.52, 0.00);
 
-        \draw[line width=0.5pt] (0.08, -1.05) -- (2.18, -1.05);
-        \draw[line width=0.5pt] (2.78, -1.05) -- (6.02, -1.05);
-        \draw[line width=0.5pt] (6.62, -1.05) -- (9.08, -1.05);
-        \draw[line width=0.5pt] (9.68, -1.05) -- (12.52, -1.05);
+        \draw[thick] (0.08, -1.05) -- (2.18, -1.05);
+        \draw[thick] (2.78, -1.05) -- (6.02, -1.05);
+        \draw[thick] (6.62, -1.05) -- (9.08, -1.05);
+        \draw[thick] (9.68, -1.05) -- (12.52, -1.05);
 
-        \draw[line width=0.5pt] (0.08, -2.75) -- (9.08, -2.75);
-        \draw[line width=0.5pt] (9.68, -2.75) -- (12.52, -2.75);
+        \draw[thick] (0.08, -2.75) -- (9.08, -2.75);
+        \draw[thick] (9.68, -2.75) -- (12.52, -2.75);
 
-        \draw[line width=0.5pt] (0.08, -3.80) -- (9.08, -3.80);
-        \draw[line width=0.5pt] (9.68, -3.80) -- (12.52, -3.80);
+        \draw[thick] (0.08, -3.80) -- (9.08, -3.80);
+        \draw[thick] (9.68, -3.80) -- (12.52, -3.80);
 
         % Vertical control lines
-        \draw[line width=0.5pt] (1.60, 0.00) -- (1.60, -1.05);
-        \draw[line width=0.5pt] (3.45, 0.00) -- (3.45, -2.75);
-        \draw[line width=0.5pt] (4.52, 0.00) -- (4.52, -3.80);
-        \draw[line width=0.5pt] (7.30, -1.05) -- (7.30, -2.75);
-        \draw[line width=0.5pt] (8.40, -1.05) -- (8.40, -3.80);
-        \draw[line width=0.5pt] (11.10, -2.75) -- (11.10, -3.80);
+        \draw[thick] (1.60, 0.00) -- (1.60, -1.05);
+        \draw[thick] (3.45, 0.00) -- (3.45, -2.75);
+        \draw[thick] (4.52, 0.00) -- (4.52, -3.80);
+        \draw[thick] (7.30, -1.05) -- (7.30, -2.75);
+        \draw[thick] (8.40, -1.05) -- (8.40, -3.80);
+        \draw[thick] (11.10, -2.75) -- (11.10, -3.80);
 
         % Control dots
-        \fill (1.60, -1.05) circle (1.6pt);
-        \fill (3.45, -2.75) circle (1.6pt);
-        \fill (4.52, -3.80) circle (1.6pt);
-        \fill (7.30, -2.75) circle (1.6pt);
-        \fill (8.40, -3.80) circle (1.6pt);
-        \fill (11.10, -3.80) circle (1.6pt);
+        \fill[black] (1.60, -1.05) circle[radius=2.2pt];
+        \fill[black] (3.45, -2.75) circle[radius=2.2pt];
+        \fill[black] (4.52, -3.80) circle[radius=2.2pt];
+        \fill[black] (7.30, -2.75) circle[radius=2.2pt];
+        \fill[black] (8.40, -3.80) circle[radius=2.2pt];
+        \fill[black] (11.10, -3.80) circle[radius=2.2pt];
 
         % Gates on Wire 1
-        \node[gate, minimum width=0.56cm] at (0.72, 0.00) {\(H\)};
-        \node[gate, minimum width=0.64cm] at (1.60, 0.00) {\(R_2\)};
-        \node[gate, minimum width=0.82cm] at (3.45, 0.00) {\(R_{n-1}\)};
-        \node[gate, minimum width=0.66cm] at (4.52, 0.00) {\(R_n\)};
+        \node[gate, minimum width=0.58cm] at (0.72, 0.00) {\(H\)};
+        \node[gate, minimum width=0.66cm] at (1.60, 0.00) {\(R_2\)};
+        \node[gate, minimum width=0.84cm] at (3.45, 0.00) {\(R_{n-1}\)};
+        \node[gate, minimum width=0.68cm] at (4.52, 0.00) {\(R_n\)};
 
         % Gates on Wire 2
-        \node[gate, minimum width=0.56cm] at (5.45, -1.05) {\(H\)};
-        \node[gate, minimum width=0.82cm] at (7.30, -1.05) {\(R_{n-2}\)};
-        \node[gate, minimum width=0.82cm] at (8.40, -1.05) {\(R_{n-1}\)};
+        \node[gate, minimum width=0.58cm] at (5.45, -1.05) {\(H\)};
+        \node[gate, minimum width=0.84cm] at (7.30, -1.05) {\(R_{n-2}\)};
+        \node[gate, minimum width=0.84cm] at (8.40, -1.05) {\(R_{n-1}\)};
 
         % Gates on Wire 4
-        \node[gate, minimum width=0.56cm] at (10.22, -2.75) {\(H\)};
-        \node[gate, minimum width=0.64cm] at (11.10, -2.75) {\(R_2\)};
+        \node[gate, minimum width=0.58cm] at (10.22, -2.75) {\(H\)};
+        \node[gate, minimum width=0.66cm] at (11.10, -2.75) {\(R_2\)};
 
         % Gates on Wire 5
-        \node[gate, minimum width=0.56cm] at (11.98, -3.80) {\(H\)};
+        \node[gate, minimum width=0.58cm] at (11.98, -3.80) {\(H\)};
 
         % Horizontal ellipses
         \node[dots] at (2.48, 0.00) {\(\cdots\)};
@@ -662,6 +996,7 @@ the product state \eqref{eq:qft_product} is synthesized explicitly by the circui
         % Vertical ellipses
         \node[dots] at (-0.32, -1.85) {\(\vdots\)};
         \node[dots] at (1.60, -1.85) {\(\vdots\)};
+        \node[dots] at (13.70, -1.85) {\(\vdots\)};
 
         % Left input labels
         \node[ketL] at (0.00, 0.00) {\(\ket{j_1}\)};
@@ -749,131 +1084,117 @@ The algorithm operates on two registers (figures~\ref{fig:qpe_stage1} and~\ref{f
 
 \begin{figure}[htbp]
     \centering
-    \setlength{\unitlength}{1pt}
-    \begin{picture}(435,188)
-        % Register Labels & Curly Braces
-        \put(68,119){\makebox(0,0)[r]{\shortstack{First register\\\(t\) qubits}}}
-        \put(76,119){\makebox(0,0){\(\left\{\rule{0pt}{62pt}\right.\)}}
+    \begin{tikzpicture}[
+            scale=0.84,
+            transform shape,
+            font=\small,
+            hgate/.style={draw=black, fill=white, thick, minimum size=0.56cm, inner sep=0pt},
+            ugate/.style={draw=black, fill=white, thick, minimum width=1.08cm, minimum height=0.80cm, inner sep=2pt}
+        ]
+        % Left register braces and labels
+        \draw[semithick, decorate, decoration={brace, amplitude=5pt, mirror}]
+        (-0.78, 4.42) -- (-0.78, 0.63);
+        \node[anchor=east, align=right, font=\footnotesize] at (-1.00, 2.525)
+        {First register\\\(t\) qubits};
 
-        \put(68,22){\makebox(0,0)[r]{Second register}}
-        \put(76,22){\makebox(0,0){\(\left\{\rule{0pt}{14pt}\right.\)}}
+        \draw[semithick, decorate, decoration={brace, amplitude=5pt, mirror}]
+        (-0.78, -0.25) -- (-0.78, -0.85);
+        \node[anchor=east, align=right, font=\footnotesize] at (-1.00, -0.55)
+        {Second register};
 
-        % First Register: Input Kets, Wires & Hadamard Gates
-        \put(98,171){\makebox(0,0)[r]{\(\ket{0}\)}}
-        \put(102,171){\line(1,0){12}}
-        \put(114,161){\framebox(20,20){\(H\)}}
-        \put(134,171){\line(1,0){130}}
-        \put(276,171){\makebox(0,0){\(\cdots\)}}
-        \put(288,171){\line(1,0){56}}
+        % First register wires (4 representative wires for t qubits)
+        \foreach \y in {4.20, 2.65, 1.75, 0.85} {
+                \node[anchor=east] at (-0.10, \y) {\(\ket{0}\)};
+                \draw[thick] (0.00, \y) -- (6.65, \y);
+                \node at (7.15, \y) {\(\cdots\)};
+                \draw[thick] (7.65, \y) -- (9.65, \y);
+                \node[hgate] at (0.80, \y) {\(H\)};
+            }
 
-        \put(98,119){\makebox(0,0)[r]{\(\ket{0}\)}}
-        \put(102,119){\line(1,0){12}}
-        \put(114,109){\framebox(20,20){\(H\)}}
-        \put(134,119){\line(1,0){130}}
-        \put(276,119){\makebox(0,0){\(\cdots\)}}
-        \put(288,119){\line(1,0){56}}
+        % Vertical ellipses between wire 1 and wire 2
+        \node at (-0.34, 3.50) {\(\vdots\)};
+        \node at (0.80, 3.50) {\(\vdots\)};
+        \node at (11.15, 3.50) {\(\vdots\)};
 
-        \put(98,93){\makebox(0,0)[r]{\(\ket{0}\)}}
-        \put(102,93){\line(1,0){12}}
-        \put(114,83){\framebox(20,20){\(H\)}}
-        \put(134,93){\line(1,0){130}}
-        \put(276,93){\makebox(0,0){\(\cdots\)}}
-        \put(288,93){\line(1,0){56}}
+        % Second register multi-wire bundle (|u>)
+        \node[anchor=east] at (-0.10, -0.55) {\(\ket{u}\)};
+        \foreach \y in {-0.75, -0.65, -0.55, -0.45, -0.35} {
+                \draw[semithick] (0.00, \y) -- (6.65, \y);
+                \draw[semithick] (7.65, \y) -- (9.65, \y);
+            }
+        \node at (7.15, -0.55) {\(\cdots\)};
 
-        \put(98,67){\makebox(0,0)[r]{\(\ket{0}\)}}
-        \put(102,67){\line(1,0){12}}
-        \put(114,57){\framebox(20,20){\(H\)}}
-        \put(134,67){\line(1,0){130}}
-        \put(276,67){\makebox(0,0){\(\cdots\)}}
-        \put(288,67){\line(1,0){56}}
+        % Controlled-U^{2^k} vertical lines, dots, and gate boxes
+        \draw[thick] (2.25, 0.85) -- (2.25, -0.15);
+        \fill[black] (2.25, 0.85) circle[radius=2.3pt];
+        \node[ugate] at (2.25, -0.55) {\(U^{2^0}\)};
 
-        % Second Register
-        \put(98,22){\makebox(0,0)[r]{\(\ket{u}\)}}
-        \multiput(102,12)(0,5){5}{\line(1,0){44}}
-        \multiput(174,12)(0,5){5}{\line(1,0){10}}
-        \multiput(212,12)(0,5){5}{\line(1,0){10}}
-        \multiput(250,12)(0,5){5}{\line(1,0){16}}
-        \put(276,22){\makebox(0,0){\(\cdots\)}}
-        \multiput(286,12)(0,5){5}{\line(1,0){16}}
-        \multiput(332,12)(0,5){5}{\line(1,0){12}}
+        \draw[thick] (3.85, 1.75) -- (3.85, -0.15);
+        \fill[black] (3.85, 1.75) circle[radius=2.3pt];
+        \node[ugate] at (3.85, -0.55) {\(U^{2^1}\)};
 
-        % Controlled-U^{2^k} Gates & Control Dots
-        \put(146,9){\framebox(28,26){\(U^{2^0}\)}}
-        \put(160,35){\line(0,1){32}}
-        \put(160,67){\circle*{3.5}}
+        \draw[thick] (5.45, 2.65) -- (5.45, -0.15);
+        \fill[black] (5.45, 2.65) circle[radius=2.3pt];
+        \node[ugate] at (5.45, -0.55) {\(U^{2^2}\)};
 
-        \put(184,9){\framebox(28,26){\(U^{2^1}\)}}
-        \put(198,35){\line(0,1){58}}
-        \put(198,93){\circle*{3.5}}
+        \draw[thick] (8.60, 4.20) -- (8.60, -0.15);
+        \fill[black] (8.60, 4.20) circle[radius=2.3pt];
+        \node[ugate, minimum width=1.18cm] at (8.60, -0.55) {\(U^{2^{t-1}}\)};
 
-        \put(222,9){\framebox(28,26){\(U^{2^2}\)}}
-        \put(236,35){\line(0,1){84}}
-        \put(236,119){\circle*{3.5}}
-
-        \put(302,9){\framebox(30,26){\(U^{2^{t-1}}\)}}
-        \put(317,35){\line(0,1){136}}
-        \put(317,171){\circle*{3.5}}
-
-        % Output States
-        \put(348,171){\makebox(0,0)[l]{\(\ket{0} + e^{2\pi i(2^{t-1}\varphi)}\ket{1}\)}}
-        \put(348,119){\makebox(0,0)[l]{\(\ket{0} + e^{2\pi i(2^2\varphi)}\ket{1}\)}}
-        \put(348,93){\makebox(0,0)[l]{\(\ket{0} + e^{2\pi i(2^1\varphi)}\ket{1}\)}}
-        \put(348,67){\makebox(0,0)[l]{\(\ket{0} + e^{2\pi i(2^0\varphi)}\ket{1}\)}}
-        \put(348,22){\makebox(0,0)[l]{\(\ket{u}\)}}
-    \end{picture}
+        % Right output state labels
+        \node[anchor=west] at (9.80, 4.20) {\(\ket{0} + e^{2\pi i (2^{t-1}\varphi)}\ket{1}\)};
+        \node[anchor=west] at (9.80, 2.65) {\(\ket{0} + e^{2\pi i (2^2\varphi)}\ket{1}\)};
+        \node[anchor=west] at (9.80, 1.75) {\(\ket{0} + e^{2\pi i (2^1\varphi)}\ket{1}\)};
+        \node[anchor=west] at (9.80, 0.85) {\(\ket{0} + e^{2\pi i (2^0\varphi)}\ket{1}\)};
+        \node[anchor=west] at (9.80, -0.55) {\(\ket{u}\)};
+    \end{tikzpicture}
     \caption{First stage of quantum phase estimation, encoding the binary multiples \(2^j\varphi\) into the relative phases of the \(t\)-qubit estimation register (normalization factors \(1/\sqrt{2}\) omitted).}
     \label{fig:qpe_stage1}
 \end{figure}
 
 \begin{figure}[htbp]
     \centering
-    \begin{tikzpicture}[semithick]
-        \def\xstart{0}
-        \def\xend{8.0}
-        \def\yupper{1}
-        \def\ylower{-0.5}
-
-        % Upper quantum wire
-        \draw (\xstart,\yupper) -- (1.2,\yupper);
-        \draw (1.9,\yupper) -- (4.6,\yupper);
-        \draw (5.8,\yupper) -- (6.5,\yupper);
-
-        % Lower quantum wire
-        \draw (\xstart,\ylower) -- (3.05,\ylower);
-        \draw (3.95,\ylower) -- (\xend,\ylower);
+    \begin{tikzpicture}[>=Stealth, font=\small]
+        \def\yupper{1.15}
+        \def\ylower{-0.45}
 
         % Input and output state labels
-        \node[left] at (-0.1,\yupper) {\(\ket{0}\)};
-        \node[left] at (-0.1,\ylower) {\(\ket{u}\)};
-        \node[right] at (\xend+0.1,\ylower) {\(\ket{u}\)};
+        \node[anchor=east] at (-0.10, \yupper) {\(\ket{0}\)};
+        \node[anchor=east] at (-0.10, \ylower) {\(\ket{u}\)};
+        \node[anchor=west] at (8.80, \ylower) {\(\ket{u}\)};
+
+        % Quantum wires
+        \draw[thick] (0.00, \yupper) -- (7.05, \yupper);
+        \draw[thick] (0.00, \ylower) -- (8.70, \ylower);
 
         % Multi-qubit register slashes
-        \draw (0.45,\yupper-0.2) -- (0.65,\yupper+0.2);
-        \draw (0.45,\ylower-0.2) -- (0.65,\ylower+0.2);
+        \draw[semithick] (0.45, \yupper - 0.18) -- (0.65, \yupper + 0.18);
+        \node[above=3pt, font=\footnotesize] at (0.55, \yupper + 0.14) {\(t\)};
+        \draw[semithick] (0.45, \ylower - 0.18) -- (0.65, \ylower + 0.18);
 
-        % Hadamard gate
-        \draw (1.2,0.65) rectangle (1.9,1.35);
-        \node at (1.55,1) {\(H^{\otimes t}\)};
+        % Hadamard tensor gate H^{\otimes t}
+        \draw[thick, fill=white] (1.15, \yupper - 0.35) rectangle (2.25, \yupper + 0.35);
+        \node at (1.70, \yupper) {\(H^{\otimes t}\)};
 
         % Intermediate state label |j>
-        \node[above] at (2.25,\yupper) {\(\scriptstyle \ket{j}\)};
-
-        % Control dot and vertical line
-        \fill (3.5,\yupper) circle (2.2pt);
-        \draw (3.5,\yupper) -- (3.5,-0.15);
+        \node[above=3pt, font=\footnotesize] at (2.80, \yupper) {\(\ket{j}\)};
 
         % Controlled-U^j gate
-        \draw (3.05,-0.85) rectangle (3.95,-0.15);
-        \node at (3.5,-0.5) {\(U^j\)};
+        \draw[thick] (3.65, \yupper) -- (3.65, \ylower + 0.35);
+        \fill[black] (3.65, \yupper) circle[radius=2.3pt];
+        \draw[thick, fill=white] (3.15, \ylower - 0.35) rectangle (4.15, \ylower + 0.35);
+        \node at (3.65, \ylower) {\(U^j\)};
 
-        % Inverse Fourier transform gate
-        \draw (4.6,0.65) rectangle (5.8,1.35);
-        \node at (5.2,1) {\(\mathrm{FT}^\dagger\)};
+        % Inverse Quantum Fourier Transform gate
+        \draw[thick, fill=white] (5.05, \yupper - 0.35) rectangle (6.35, \yupper + 0.35);
+        \node at (5.70, \yupper) {\(\mathrm{QFT}^\dagger\)};
 
-        % Measurement box
-        \draw (6.5,0.65) rectangle (7.3,1.35);
-        \draw (6.65,0.82) arc (180:0:0.25);
-        \draw[-{Stealth[length=4pt,width=3pt]}] (6.9,0.78) -- (7.08,1.25);
+        % Measurement box and classical double output wire
+        \draw[thick, fill=white] (7.05, \yupper - 0.32) rectangle (7.85, \yupper + 0.32);
+        \draw[semithick] (7.20, \yupper - 0.13) arc[start angle=160, end angle=20, radius=0.26];
+        \draw[->, semithick] (7.45, \yupper - 0.16) -- (7.66, \yupper + 0.20);
+        \draw[semithick] (7.85, \yupper + 0.035) -- (8.70, \yupper + 0.035);
+        \draw[semithick] (7.85, \yupper - 0.035) -- (8.70, \yupper - 0.035);
     \end{tikzpicture}
     \caption{Compact circuit overview of the full quantum phase estimation algorithm.}
     \label{fig:qpe_compact}
@@ -929,54 +1250,49 @@ where we used the discrete orthogonality identity \(\sum_{s=0}^{r-1} \exp(-2\pi 
 
 \begin{figure}[htbp]
     \centering
-    \begin{tikzpicture}[semithick]
-        \def\yupper{1.2}
-        \def\ylower{-0.5}
+    \begin{tikzpicture}[>=Stealth, font=\small]
+        \def\yupper{1.20}
+        \def\ylower{-0.50}
 
         % Register labels
-        \node[align=center, left] at (-1.1, \yupper) {Register 1\\\(t\) qubits};
-        \node[align=center, left] at (-1.1, \ylower) {Register 2\\\(L\) qubits};
+        \node[align=right, anchor=east, font=\footnotesize] at (-0.95, \yupper) {Register 1\\\(t\) qubits};
+        \node[align=right, anchor=east, font=\footnotesize] at (-0.95, \ylower) {Register 2\\\(L\) qubits};
 
         % Initial state kets
-        \node[left] at (-0.1, \yupper) {\(\ket{0}\)};
-        \node[left] at (-0.1, \ylower) {\(\ket{1}\)};
+        \node[anchor=east] at (-0.10, \yupper) {\(\ket{0}\)};
+        \node[anchor=east] at (-0.10, \ylower) {\(\ket{1}\)};
 
-        % Upper quantum wire segments
-        \draw (0, \yupper) -- (1.1, \yupper);
-        \draw (2.1, \yupper) -- (5.9, \yupper);
-        \draw (7.0, \yupper) -- (7.35, \yupper);
-
-        % Lower quantum wire segments
-        \draw (0, \ylower) -- (2.95, \ylower);
-        \draw (5.05, \ylower) -- (7.0, \ylower);
+        % Quantum wires
+        \draw[thick] (0.00, \yupper) -- (8.00, \yupper);
+        \draw[thick] (0.00, \ylower) -- (9.60, \ylower);
 
         % Multi-qubit register slashes
-        \draw (0.45, \yupper-0.18) -- (0.65, \yupper+0.18);
-        \draw (0.45, \ylower-0.18) -- (0.65, \ylower+0.18);
+        \draw[semithick] (0.45, \yupper - 0.18) -- (0.65, \yupper + 0.18);
+        \draw[semithick] (0.45, \ylower - 0.18) -- (0.65, \ylower + 0.18);
 
         % Hadamard tensor gate H^{\otimes t}
-        \draw (1.1, 0.8) rectangle (2.1, 1.6);
-        \node at (1.6, 1.2) {\(H^{\otimes t}\)};
+        \draw[thick, fill=white] (1.10, \yupper - 0.35) rectangle (2.20, \yupper + 0.35);
+        \node at (1.65, \yupper) {\(H^{\otimes t}\)};
 
         % Intermediate state label |j>
-        \node[above] at (2.45, \yupper) {\(\scriptstyle \ket{j}\)};
-
-        % Control dot and vertical line
-        \fill (4.0, \yupper) circle (2.2pt);
-        \draw (4.0, \yupper) -- (4.0, -0.1);
+        \node[above=3pt, font=\footnotesize] at (2.65, \yupper) {\(\ket{j}\)};
 
         % Controlled modular exponentiation gate
-        \draw (2.95, -0.9) rectangle (5.05, -0.1);
-        \node at (4.0, -0.5) {\(x^j \bmod N\)};
+        \draw[thick] (4.15, \yupper) -- (4.15, \ylower + 0.38);
+        \fill[black] (4.15, \yupper) circle[radius=2.3pt];
+        \draw[thick, fill=white] (3.05, \ylower - 0.38) rectangle (5.25, \ylower + 0.38);
+        \node at (4.15, \ylower) {\(x^j \bmod N\)};
 
-        % Inverse Fourier transform gate
-        \draw (5.9, 0.8) rectangle (7.0, 1.6);
-        \node at (6.45, 1.2) {\(\mathrm{FT}^\dagger\)};
+        % Inverse Quantum Fourier Transform gate
+        \draw[thick, fill=white] (6.05, \yupper - 0.35) rectangle (7.35, \yupper + 0.35);
+        \node at (6.70, \yupper) {\(\mathrm{QFT}^\dagger\)};
 
-        % Measurement box
-        \draw (7.35, 0.85) rectangle (8.15, 1.55);
-        \draw (7.47, 0.98) arc (180:0:0.28);
-        \draw[-{Stealth[length=4pt,width=2.8pt]}] (7.73, 0.94) -- (7.86, 1.46);
+        % Measurement box and classical double output wire
+        \draw[thick, fill=white] (8.00, \yupper - 0.32) rectangle (8.80, \yupper + 0.32);
+        \draw[semithick] (8.15, \yupper - 0.13) arc[start angle=160, end angle=20, radius=0.26];
+        \draw[->, semithick] (8.40, \yupper - 0.16) -- (8.61, \yupper + 0.20);
+        \draw[semithick] (8.80, \yupper + 0.035) -- (9.60, \yupper + 0.035);
+        \draw[semithick] (8.80, \yupper - 0.035) -- (9.60, \yupper - 0.035);
     \end{tikzpicture}
     \caption{Quantum circuit for the order-finding algorithm, initializing the second (\(L\)-qubit) register in \(\ket{1} = \frac{1}{\sqrt{r}}\sum_{s=0}^{r-1}\ket{u_s}\).}
     \label{fig:order_finding_circuit}
