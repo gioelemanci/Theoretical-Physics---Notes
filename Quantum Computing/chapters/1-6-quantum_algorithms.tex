@@ -78,7 +78,7 @@ Using the binary-to-decimal encoding of computational basis states (for example,
 \end{equation}
 
 \paragraph{Quantum Complexity.}
-In terms of computability, a classical computer and a quantum computer can solve the same class of decidable problems (a classical machine can always simulate \eqref{eq:n_qubit_superposition} by storing and multiplying \(2^N\)-dimensional complex vectors). However, for certain problems a quantum computer achieves a substantial speedup. Representing a generic state of \(N = 100\) qubits already requires specifying \(2^{100} \approx 10^{30}\) complex amplitudes. Crucially, one cannot bypass this exponential scaling simply by linking \(100\) classical computers in parallel: as demonstrated by Bell's theorem (section~\ref{sec:bell_chsh}), entangled quantum states generate non-local correlations that cannot be reproduced by independent local classical devices.
+In terms of computability, a classical computer and a quantum computer can solve the same class of decidable problems (a classical machine can always simulate \eqref{eq:n_qubit_superposition} by storing and multiplying \(2^N\)-dimensional complex vectors). However, for certain problems a quantum computer achieves a substantial speedup. Representing a generic state of \(N = 100\) qubits already requires specifying \(2^{100} \approx 10^{30}\) complex amplitudes. Crucially, one cannot bypass this exponential scaling simply by linking \(100\) classical computers in parallel: an entangled \(N\)-qubit state does not factorize into independent single-qubit states, so representing its evolution still requires storing and updating \(2^N\) global complex amplitudes regardless of how the memory is distributed across classical machines.
 
 \section{Reversible Logic and the Toffoli Gate}
 \label{sec:reversible_toffoli}
@@ -556,7 +556,7 @@ Each Grover iteration \(G\) decomposes into four elementary steps (figure~\ref{f
 \end{figure}
 
 \paragraph{Gate Complexity.}
-Inside each Grover iteration \(G\), one oracle call has fixed query cost, the two \(H^{\otimes n}\) layers require \(2n = 2\log_2 N\) single-qubit gates, and the conditional phase shift \eqref{eq:grover_conditional_phase} requires \(O(n) = O(\log_2 N)\) elementary gates. Hence each iteration costs \(O(\log_2 N)\) gates (beyond one oracle query), and repeating \(G\) for \(R = O(\sqrt{N})\) iterations yields a total gate complexity of \(O(\sqrt{N}\log_2 N)\). Note that the oracle workspace size does not scale with \(N\) (constant overhead), and amplifying the solution amplitudes necessarily depletes the non-solution amplitudes, departing from the initial uniform superposition.
+Inside each Grover iteration \(G\), one oracle call has fixed query cost, the two \(H^{\otimes n}\) layers require \(2n = 2\log_2 N\) single-qubit gates, and the conditional phase shift \eqref{eq:grover_conditional_phase} requires \(O(n) = O(\log_2 N)\) elementary gates. Hence each iteration costs \(O(\log_2 N)\) gates (beyond one oracle query), and repeating \(G\) for \(R = O(\sqrt{N})\) iterations yields a total gate complexity of \(O(\sqrt{N}\log_2 N)\). Note that while the single phase-kickback qubit \(\ket{q}\) contributes constant overhead, any additional reversible ancilla workspace inside the oracle depends on the circuit complexity of implementing \(f(x)\); moreover, amplifying the solution amplitudes necessarily depletes the non-solution amplitudes, departing from the initial uniform superposition.
 
 \subsection{Geometric Interpretation and Optimal Iterations}
 \label{subsec:grover_geometry}
@@ -692,7 +692,7 @@ An exact continuous rotation from \(\ket{\psi}\) onto \(\ket{\beta}\) would span
     = \mathrm{CI}\left[\frac{\arccos\left(\sqrt{M/N}\right)}{2\arccos\left(\sqrt{(N - M)/N}\right)}\right] \, ,
     \label{eq:grover_optimal_R}
 \end{equation}
-where \(\mathrm{CI}(x)\) denotes the closest integer to \(x\) (rounding half-integers downward). Applying \(G\) exactly \(R\) times places \(G^R\ket{\psi}\) within an angle \(\theta/2 \le \pi/4\) of \(\ket{\beta}\), guaranteeing that a computational-basis measurement returns a solution with probability at least \(\cos^2(\pi/4) = \frac{1}{2}\) (and approaching \(1\) for \(M \ll N\), where the failure probability is at most \(M/N\)). Notice that \(R\) depends on \(\theta\), and hence requires knowing the number of solutions \(M\) in advance.
+where \(\mathrm{CI}(x)\) denotes the closest integer to \(x\) (rounding half-integers downward). For \(M \le N/2\), applying \(G\) exactly \(R\) times places \(G^R\ket{\psi}\) within an angle \(\theta/2 \le \pi/4\) of \(\ket{\beta}\), guaranteeing that a computational-basis measurement returns a solution with probability at least \(\cos^2(\pi/4) = \frac{1}{2}\) (and approaching \(1\) for \(M \ll N\), where the failure probability is at most \(M/N\)).
 
 For \(M \le N/2\), we have \(R \le \left\lceil \frac{\pi}{2\theta} \right\rceil\) (where \(\lceil \cdot \rceil\) is the ceiling function). Combining this with the elementary inequality \(\frac{\theta}{2} \ge \sin\frac{\theta}{2} = \sqrt{\frac{M}{N}}\) yields the upper bound
 \begin{equation}
@@ -1242,7 +1242,7 @@ Each \(\ket{u_s}\) is an eigenstate of \(U\) with eigenvalue \(\exp\left(\frac{2
     where the \(k' = r\) term matches the \(k' = 0\) term because \(x^r \equiv 1 \equiv x^0 \pmod N\) and \(\exp(-2\pi i s) = 1\).
 \end{proof}
 
-Applying QPE to \(U\) with eigenstate \(\ket{u_s}\) estimates the eigenphase \(\varphi = s/r\), from which \(r\) can be extracted classically using the continued fractions algorithm. However, preparing a single eigenstate \(\ket{u_s}\) directly is impossible because \(r\) is unknown. This obstacle is bypassed by noting that the uniform superposition of all \(r\) eigenstates collapses identically onto the trivial \(L\)-qubit computational basis state \(\ket{1} = \ket{0\cdots 01}\):
+Applying QPE to \(U\) with eigenstate \(\ket{u_s}\) estimates the eigenphase \(\varphi = s/r\), from which \(r\) can be extracted classically using the continued fractions algorithm. However, preparing a single eigenstate \(\ket{u_s}\) directly is impossible because \(r\) is unknown. This obstacle is bypassed by noting that the uniform superposition of all \(r\) eigenstates equals the trivial \(L\)-qubit computational basis state \(\ket{1} = \ket{0\cdots 01}\):
 \begin{equation}
     \frac{1}{\sqrt{r}} \sum_{s=0}^{r-1} \ket{u_s}
     = \frac{1}{r} \sum_{k=0}^{r-1} \left( \sum_{s=0}^{r-1} \exp\left(-\frac{2\pi i k s}{r}\right) \right) \ket{x^k \bmod N}
@@ -1302,7 +1302,7 @@ where we used the discrete orthogonality identity \(\sum_{s=0}^{r-1} \exp(-2\pi 
     \label{fig:order_finding_circuit}
 \end{figure}
 
-Initializing the second register directly in \(\ket{1}\) (figure~\ref{fig:order_finding_circuit}) runs QPE in parallel over all \(r\) eigenstates: measuring the first register returns a high-precision estimate of \(s/r\) for a uniformly random \(s \in \{0, \dots, r - 1\}\). Classical number theory then recovers \(r\) and yields non-trivial prime factors of \(N\) with constant success probability.
+Initializing the second register directly in \(\ket{1}\) (figure~\ref{fig:order_finding_circuit}) runs QPE in parallel over all \(r\) eigenstates: measuring the first register returns a high-precision estimate of \(s/r\) for a uniformly random \(s \in \{0, \dots, r - 1\}\). Classical number theory then recovers \(r\) and yields a non-trivial factor of \(N\) with constant success probability (recursively factoring any composite factor until only prime factors remain).
 
 \paragraph{Overall Efficiency.}
-While the QFT subroutine requires \(O(L^2)\) gates and controlled modular exponentiation (together with classical continued fractions) requires \(O(L^3)\) operations, the entire factoring algorithm runs in \textbf{polynomial} time in the bit length \(L = \lceil \log_2 N \rceil\) using only \(O(L)\) qubits, achieving an exponential speedup over classical algorithms.
+While the QFT subroutine requires \(O(L^2)\) gates and controlled modular exponentiation (together with classical continued fractions) requires \(O(L^3)\) operations, the entire factoring algorithm runs in \textbf{polynomial} time in the bit length \(L = \lceil \log_2 N \rceil\) using only \(O(L)\) qubits, achieving a superpolynomial speedup over the best known classical factoring algorithm (the sub-exponential general number field sieve).

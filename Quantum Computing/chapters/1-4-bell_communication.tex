@@ -199,7 +199,7 @@ which strictly violates the local realistic bound \eqref{eq:chsh_inequality}.
 
 \begin{remark}[What Bell Violation Establishes]
     \label{rem:bell_violation_meaning}
-    The violation \(\Delta = 2\sqrt{2} > 2\) proves that nature cannot satisfy both locality and realism simultaneously: at least one of the two assumptions (or both) must be abandoned. Bell's inequality by itself does not determine whether it is locality or realism that fails. \hfill \(\diamond\)
+    The violation \(\Delta = 2\sqrt{2} > 2\) proves that \emph{quantum mechanics} is incompatible with local realism (together with the implicit assumption of measurement independence, i.e., that measurement settings are chosen independently of any hidden variables). That \emph{nature itself} violates the CHSH bound is established experimentally (from early tests by Aspect et al.\ in 1982 to loophole-free Bell tests in 2015), forcing at least one of the underlying assumptions to be abandoned without specifying by itself which one fails. \hfill \(\diamond\)
 \end{remark}
 
 \section{Quantum Communication and the Ekert 91 Protocol}
@@ -211,12 +211,12 @@ The \textbf{Ekert 91 (E91) protocol} uses the isotropy of the singlet state \(\k
 \begin{enumerate}
     \item \textbf{Preparation and transmission:} A source \(C\) prepares a sequence of entangled pairs in the isotropic singlet state \(\ket{\Psi^-}\) and sends one particle of each pair to Alice and the partner particle to Bob.
     \item \textbf{Random independent measurements:} Alice selects three measurement directions, represented by the set \(\{\vec{a}_1, \vec{a}_2, \vec{a}_3\}\), and Bob selects three measurement directions \(\{\vec{b}_1, \vec{b}_2, \vec{b}_3\}\) in a common plane (figure~\ref{fig:e91_measurement_directions}), such that two pairs of directions are aligned while the remaining non-aligned pairs form a CHSH test configuration. For each received particle pair, Alice and Bob randomly and independently choose one direction \(\vec{a}_i\) and \(\vec{b}_j\) along which to measure spin, recording their outcomes privately.
-    \item \textbf{Public discussion:} After measuring many pairs, Alice and Bob publicly announce the measurement direction chosen for each pair, while keeping all measurement outcomes strictly secret. They partition the data into two subsets:
+    \item \textbf{Public discussion:} After measuring many pairs over an authenticated classical channel (needed in any key-distribution protocol to prevent impersonation attacks), Alice and Bob publicly announce the measurement direction chosen for each pair while keeping all measurement outcomes strictly secret. They partition the data into two subsets:
           \begin{itemize}
               \item pairs measured along the \textbf{same direction} (reserved for key generation);
-              \item pairs measured along \textbf{different directions}, from which they publicly compare outcomes to evaluate the CHSH correlator \(\Delta = \langle QS \rangle + \langle RS \rangle + \langle RT \rangle - \langle QT \rangle\).
+              \item pairs measured along \textbf{different directions}, from which they publicly compare outcomes to evaluate the CHSH correlator \(\Delta = \langle QS \rangle + \langle RS \rangle + \langle RT \rangle - \langle QT \rangle\) (for the planar angles of figure~\ref{fig:e91_measurement_directions} with \(Q = \vec{a}_1\), \(R = \vec{a}_3\), \(S = \vec{b}_1\), \(T = \vec{b}_3\), the singlet yields \(\Delta = -2\sqrt{2}\), violating the bound \(|\Delta| \le 2\) maximally in magnitude).
           \end{itemize}
-    \item \textbf{Authentication and key extraction:} Alice and Bob verify whether the CHSH bound \(\Delta \le 2\) is maximally violated. If they observe \(\Delta = 2\sqrt{2}\), the channel is authenticated as free of eavesdropping; they then use the outcomes from the aligned-direction subset to form their secret key, exploiting the fact that their bits are guaranteed to be perfectly anti-correlated by the isotropy of \(\ket{\Psi^-}\) (so one party simply flips their bits to obtain an identical shared random key).
+    \item \textbf{Secrecy certification and key extraction:} Alice and Bob verify whether the CHSH bound \(|\Delta| \le 2\) is maximally violated. If they observe \(|\Delta| = 2\sqrt{2}\), the channel is certified as free of eavesdropping; they then use the outcomes from the aligned-direction subset to form their secret key, exploiting the fact that their bits are guaranteed to be perfectly anti-correlated by the isotropy of \(\ket{\Psi^-}\) (so one party simply flips their bits to obtain an identical shared random key).
 \end{enumerate}
 
 \begin{figure}[htbp]
@@ -282,7 +282,7 @@ The \textbf{Ekert 91 (E91) protocol} uses the isotropy of the singlet state \(\k
 \end{figure}
 
 \paragraph{Eavesdropper Detection.}
-Suppose an eavesdropper (Ernst) attempts to intercept the particles in transit to learn the key. Because quantum states cannot be cloned (theorem~\ref{thm:no_cloning}), extracting information forces Ernst to measure the transmitted qubits. Any such measurement disturbs the entangled singlet state and degrades its non-local quantum correlations, preventing Alice and Bob from observing the maximal violation \(\Delta = 2\sqrt{2}\) during the public CHSH authentication step. As the number of tested pairs increases, the probability that Ernst can intercept the key without being detected decreases exponentially.
+Suppose an eavesdropper (Ernst) attempts to intercept the particles in transit to learn the key, either by measuring them directly or by unitarily entangling an auxiliary system of his own with the transmitted qubits. By the monogamy of entanglement, observing the maximal violation \(|\Delta| = 2\sqrt{2}\) certifies that Alice and Bob's pairs are in a pure maximally entangled state and therefore strictly uncorrelated with any external system. Any eavesdropping interaction necessarily disturbs the singlet correlations and lowers \(|\Delta|\) below \(2\sqrt{2}\); as the number of tested pairs increases, the probability that Ernst escapes detection decreases exponentially.
 
 \section{Noisy Entanglement and Werner States}
 \label{sec:werner_states}
@@ -314,7 +314,7 @@ Indeed, \(\ket{\Psi^-}\) is isotropic and thus invariant under \(U_A \otimes U_B
 \subsection{Imperfect Quantum Teleportation}
 \label{subsec:imperfect_teleportation}
 
-If Alice and Bob attempt to teleport an unknown pure state \(\ket{\psi} = \alpha\ket{0} + \beta\ket{1}\) using a shared Werner state \eqref{eq:werner_identity_form} instead of a pure Bell pair, the teleported state is no longer pure. By linearity of the teleportation map, the singlet component (weight \(\frac{4F - 1}{3}\)) transfers \(\ket{\psi}\bra{\psi}\) faithfully, whereas the isotropic noise component \(\frac{1-F}{3}\mathbb{I}_{AB} = \frac{4(1-F)}{3}\frac{\mathbb{I}_{AB}}{4}\) maps Bob's output to the maximally mixed state \(\frac{\mathbb{I}}{2}\). Bob's resulting density matrix is therefore
+If Alice and Bob attempt to teleport an unknown pure state \(\ket{\psi} = \alpha\ket{0} + \beta\ket{1}\) using a shared Werner state \eqref{eq:werner_identity_form} instead of a pure Bell pair (adapting Bob's local recovery gates in table~\ref{tab:teleportation_corrections} by an extra Pauli \(Y\) gate to account for using the singlet \(\ket{\Psi^-}\) rather than \(\ket{\Phi^+}\)), the teleported state is no longer pure. By linearity of the teleportation map, the singlet component (weight \(\frac{4F - 1}{3}\)) transfers \(\ket{\psi}\bra{\psi}\) faithfully, whereas the isotropic noise component \(\frac{1-F}{3}\mathbb{I}_{AB} = \frac{4(1-F)}{3}\frac{\mathbb{I}_{AB}}{4}\) maps Bob's output to the maximally mixed state \(\frac{\mathbb{I}}{2}\). Bob's resulting density matrix is therefore
 \begin{equation}
     \varrho_{\mathrm{out}}
     = \frac{4F - 1}{3}\ket{\psi}\bra{\psi} + \frac{2(1 - F)}{3}\mathbb{I}
@@ -422,7 +422,7 @@ The local-realistic bound \(\Delta \le 2\) is violated if and only if
     F > \frac{1}{4}\left(1 + \frac{3}{\sqrt{2}}\right) \approx 0.78 \, .
     \label{eq:werner_bell_threshold}
 \end{equation}
-For \(F \le 0.78\), the correlations produced by the Werner state no longer violate the CHSH inequality and admit a local hidden-variable description, rendering such pairs unusable for Bell-authenticated communication unless their fidelity is enhanced first.
+For \(F \le 0.78\), the Werner state no longer violates the CHSH inequality, rendering such pairs unusable for CHSH-certified communication unless their fidelity is enhanced first. Notice, however, that non-violation of CHSH does not by itself guarantee a local hidden-variable model: while Werner states are entangled for all \(F > 1/2\), they are known to admit a local model for all projective measurements up to \(F \approx 0.766\), and violate more general Bell inequalities already above \(F \approx 0.772\).
 
 \section{Entanglement Purification Protocol}
 \label{sec:entanglement_purification}
@@ -667,94 +667,105 @@ Iterating this nested hierarchy of purification and swapping builds high-fidelit
     \centering
     \begin{tikzpicture}[
             >=Stealth,
-            scale=0.88,
+            scale=0.86,
             transform shape,
             font=\small
         ]
         % ==============================================================
         % TOP PART: Linear repeater chain A--H with swapping stations
         % ==============================================================
-        % Elementary links (A,B), (C,D), (E,F), (G,H)
-        \draw[thick, blue!70!black] (0.0, 2.15) -- (2.6, 2.15);
-        \draw[thick, blue!70!black] (3.4, 2.15) -- (6.0, 2.15);
-        \draw[thick, blue!70!black] (6.8, 2.15) -- (9.4, 2.15);
-        \draw[thick, blue!70!black] (10.2, 2.15) -- (12.8, 2.15);
+        \draw[thick, blue!70!black] (0.0, 2.00) -- (2.6, 2.00);
+        \draw[thick, blue!70!black] (3.4, 2.00) -- (6.0, 2.00);
+        \draw[thick, blue!70!black] (6.8, 2.00) -- (9.4, 2.00);
+        \draw[thick, blue!70!black] (10.2, 2.00) -- (12.8, 2.00);
 
-        % Dashed ovals at intermediate repeater stations (B,C), (D,E), (F,G)
-        \draw[dashed, semithick, red!75!black] (3.0, 2.15) ellipse[x radius=0.68, y radius=0.38];
-        \draw[dashed, semithick, red!75!black] (6.4, 2.15) ellipse[x radius=0.68, y radius=0.38];
-        \draw[dashed, semithick, red!75!black] (9.8, 2.15) ellipse[x radius=0.68, y radius=0.38];
+        \draw[dashed, semithick, red!75!black] (3.0, 2.00) ellipse[x radius=0.68, y radius=0.36];
+        \draw[dashed, semithick, red!75!black] (6.4, 2.00) ellipse[x radius=0.68, y radius=0.36];
+        \draw[dashed, semithick, red!75!black] (9.8, 2.00) ellipse[x radius=0.68, y radius=0.36];
 
-        % Station nodes and labels A..H
         \foreach \x/\lbl in {0.0/A, 2.6/B, 3.4/C, 6.0/D, 6.8/E, 9.4/F, 10.2/G, 12.8/H} {
-                \fill[black] (\x, 2.15) circle[radius=2.3pt];
-                \node[below=6pt, font=\footnotesize] at (\x, 2.15) {\(\lbl\)};
+                \fill[black] (\x, 2.00) circle[radius=2.3pt];
+                \node[below=5pt, font=\footnotesize] at (\x, 2.00) {\(\lbl\)};
             }
 
-        % Annotation for teleportation / entanglement swapping
-        \draw[<-, semithick, red!75!black] (6.4, 2.58) -- (6.4, 3.05);
-        \draw[<-, semithick, red!75!black] (9.8, 2.58) -- (8.8, 3.05);
-        \node[above, font=\footnotesize, red!75!black] at (7.6, 3.05)
+        \draw[<-, semithick, red!75!black] (6.4, 2.40) -- (6.4, 2.86);
+        \draw[<-, semithick, red!75!black] (9.8, 2.40) -- (8.8, 2.86);
+        \node[above, font=\footnotesize, red!75!black] at (7.6, 2.86)
         {teleportation / entanglement swapping};
 
-        % Subtle separator between top overview and nested hierarchy
-        \draw[dashed, semithick, gray!40] (-2.4, 1.15) -- (13.2, 1.15);
+        \draw[dashed, semithick, gray!40] (-2.4, 1.05) -- (13.2, 1.05);
 
         % ==============================================================
-        % BOTTOM PART: Four-row nested purification & swapping hierarchy
+        % BOTTOM PART: Six-row nested hierarchy reaching the full A--H link
         % ==============================================================
-        % --- Row 1: Short noisy links (F < 1) ---
+        % Row 1: Short noisy links (F < 1)
         \foreach \xa/\xb in {0.0/2.6, 3.4/6.0, 6.8/9.4, 10.2/12.8} {
-                \draw[semithick, gray!75!black] (\xa, 0.30) -- (\xb, 0.30);
+                \draw[semithick, gray!75!black] (\xa, 0.28) -- (\xb, 0.28);
                 \draw[semithick, gray!75!black] (\xa, 0.14) -- (\xb, 0.14);
-                \fill[black] (\xa, 0.22) circle[radius=2.0pt];
-                \fill[black] (\xb, 0.22) circle[radius=2.0pt];
-                \node[above=4pt, font=\footnotesize, red!75!black] at ({(\xa+\xb)/2}, 0.30) {\(F < 1\)};
+                \fill[black] (\xa, 0.21) circle[radius=2.0pt];
+                \fill[black] (\xb, 0.21) circle[radius=2.0pt];
+                \node[above=3pt, font=\footnotesize, red!75!black] at ({(\xa+\xb)/2}, 0.28) {\(F < 1\)};
             }
 
-        % Step arrow 1 -> 2: purification
-        \draw[->, thick] (-0.55, 0.05) -- (-0.55, -0.95);
-        \node[anchor=east, font=\footnotesize] at (-0.70, -0.45) {purification};
+        \draw[->, thick] (-0.55, 0.05) -- (-0.55, -0.78);
+        \node[anchor=east, font=\footnotesize] at (-0.70, -0.36) {purification};
 
-        % --- Row 2: Purified short links (F' \approx 1) ---
+        % Row 2: Purified short links (F' \approx 1)
         \foreach \xa/\xb in {0.0/2.6, 3.4/6.0, 6.8/9.4, 10.2/12.8} {
-                \draw[very thick, blue!70!black] (\xa, -1.10) -- (\xb, -1.10);
-                \fill[black] (\xa, -1.10) circle[radius=2.2pt];
-                \fill[black] (\xb, -1.10) circle[radius=2.2pt];
-                \node[above=4pt, font=\footnotesize, blue!70!black] at ({(\xa+\xb)/2}, -1.10) {\(F' \approx 1\)};
+                \draw[very thick, blue!70!black] (\xa, -0.92) -- (\xb, -0.92);
+                \fill[black] (\xa, -0.92) circle[radius=2.2pt];
+                \fill[black] (\xb, -0.92) circle[radius=2.2pt];
+                \node[above=3pt, font=\footnotesize, blue!70!black] at ({(\xa+\xb)/2}, -0.92) {\(F' \approx 1\)};
             }
 
-        % Step arrow 2 -> 3: quantum swap
-        \draw[->, thick] (-0.55, -1.28) -- (-0.55, -2.28);
-        \node[anchor=east, font=\footnotesize] at (-0.70, -1.78) {quantum swap};
+        \draw[->, thick] (-0.55, -1.08) -- (-0.55, -1.91);
+        \node[anchor=east, font=\footnotesize] at (-0.70, -1.50) {swap \((B,C)\), \((F,G)\)};
 
-        % --- Row 3: Doubled-length links with reduced fidelity (F'' < 1) ---
+        % Row 3: Doubled-length links A--D, E--H (F'' < 1)
         \foreach \xa/\xb/\xm/\xn in {0.0/6.0/2.6/3.4, 6.8/12.8/9.4/10.2} {
-                \draw[semithick, gray!75!black] (\xa, -2.36) -- (\xb, -2.36);
-                \draw[semithick, gray!75!black] (\xa, -2.52) -- (\xb, -2.52);
-                \fill[black] (\xa, -2.44) circle[radius=2.2pt];
-                \fill[black] (\xb, -2.44) circle[radius=2.2pt];
-                \draw[semithick, gray!65!black, fill=white] (\xm, -2.44) circle[radius=1.8pt];
-                \draw[semithick, gray!65!black, fill=white] (\xn, -2.44) circle[radius=1.8pt];
-                \node[above=4pt, font=\footnotesize, red!75!black] at ({(\xa+\xb)/2}, -2.36) {\(F'' < 1\)};
+                \draw[semithick, gray!75!black] (\xa, -2.02) -- (\xb, -2.02);
+                \draw[semithick, gray!75!black] (\xa, -2.16) -- (\xb, -2.16);
+                \fill[black] (\xa, -2.09) circle[radius=2.2pt];
+                \fill[black] (\xb, -2.09) circle[radius=2.2pt];
+                \draw[semithick, gray!65!black, fill=white] (\xm, -2.09) circle[radius=1.8pt];
+                \draw[semithick, gray!65!black, fill=white] (\xn, -2.09) circle[radius=1.8pt];
+                \node[above=3pt, font=\footnotesize, red!75!black] at ({(\xa+\xb)/2}, -2.02) {\(F'' < 1\)};
             }
 
-        % Step arrow 3 -> 4: purification
-        \draw[->, thick] (-0.55, -2.62) -- (-0.55, -3.62);
-        \node[anchor=east, font=\footnotesize] at (-0.70, -3.12) {purification};
+        \draw[->, thick] (-0.55, -2.25) -- (-0.55, -3.08);
+        \node[anchor=east, font=\footnotesize] at (-0.70, -2.66) {purification};
 
-        % --- Row 4: Purified doubled-length links (F''' \approx 1) ---
+        % Row 4: Purified doubled-length links A--D, E--H (F''' \approx 1)
         \foreach \xa/\xb in {0.0/6.0, 6.8/12.8} {
-                \draw[very thick, blue!70!black] (\xa, -3.78) -- (\xb, -3.78);
-                \fill[black] (\xa, -3.78) circle[radius=2.4pt];
-                \fill[black] (\xb, -3.78) circle[radius=2.4pt];
-                \node[above=4pt, font=\footnotesize, blue!70!black] at ({(\xa+\xb)/2}, -3.78) {\(F''' \approx 1\)};
+                \draw[very thick, blue!70!black] (\xa, -3.22) -- (\xb, -3.22);
+                \fill[black] (\xa, -3.22) circle[radius=2.3pt];
+                \fill[black] (\xb, -3.22) circle[radius=2.3pt];
+                \node[above=3pt, font=\footnotesize, blue!70!black] at ({(\xa+\xb)/2}, -3.22) {\(F''' \approx 1\)};
             }
 
-        % Bottom endpoint labels A, D, E, H
-        \foreach \x/\lbl in {0.0/A, 6.0/D, 6.8/E, 12.8/H} {
-                \node[below=5pt, font=\footnotesize] at (\x, -3.78) {\(\lbl\)};
-            }
+        \draw[->, thick] (-0.55, -3.38) -- (-0.55, -4.21);
+        \node[anchor=east, font=\footnotesize] at (-0.70, -3.80) {swap \((D,E)\)};
+
+        % Row 5: Full-length link A--H (F^{(4)} < 1)
+        \draw[semithick, gray!75!black] (0.0, -4.32) -- (12.8, -4.32);
+        \draw[semithick, gray!75!black] (0.0, -4.46) -- (12.8, -4.46);
+        \fill[black] (0.0, -4.39) circle[radius=2.3pt];
+        \fill[black] (12.8, -4.39) circle[radius=2.3pt];
+        \draw[semithick, gray!65!black, fill=white] (6.0, -4.39) circle[radius=1.8pt];
+        \draw[semithick, gray!65!black, fill=white] (6.8, -4.39) circle[radius=1.8pt];
+        \node[above=3pt, font=\footnotesize, red!75!black] at (6.4, -4.32) {\(F^{(4)} < 1\)};
+
+        \draw[->, thick] (-0.55, -4.55) -- (-0.55, -5.38);
+        \node[anchor=east, font=\footnotesize] at (-0.70, -4.96) {purification};
+
+        % Row 6: Final purified A--H link (F_fin \approx 1)
+        \draw[very thick, blue!70!black] (0.0, -5.52) -- (12.8, -5.52);
+        \fill[black] (0.0, -5.52) circle[radius=2.5pt];
+        \fill[black] (12.8, -5.52) circle[radius=2.5pt];
+        \node[above=3pt, font=\footnotesize, blue!70!black] at (6.4, -5.52) {\(F_{\mathrm{fin}} \approx 1\)};
+
+        \node[below=5pt, font=\footnotesize] at (0.0, -5.52) {\(A\)};
+        \node[below=5pt, font=\footnotesize] at (12.8, -5.52) {\(H\)};
     \end{tikzpicture}
     \caption{Architecture of a nested quantum repeater combining elementary-link purification with entanglement swapping to establish long-distance entanglement from \(A\) to \(H\).}
     \label{fig:quantum_repeater_nested}

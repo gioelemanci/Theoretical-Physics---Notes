@@ -104,7 +104,7 @@ The physical nature of information is sharply illustrated by \textbf{Maxwell's d
 
 An intelligent agent (the demon) monitors individual atoms approaching the partition and operates the door according to their speeds: fast atoms moving toward one chosen chamber are allowed to pass while slow atoms are blocked, and the opposite rule is applied in the reverse direction. Assuming the door is sufficiently light and frictionless, the mechanical work required to open and close it is negligible. Over time \(t\), fast atoms accumulate in one chamber and slow atoms in the other, creating a temperature gradient \(T_1' > T_2'\) between the two halves.
 
-Once a temperature difference is established, one can couple a heat engine between the two chambers to extract mechanical work and restore both halves to their initial uniform temperature \(T\). Taken at face value, this cycle appears to violate the \textbf{second law of thermodynamics} (Kelvin--Planck statement): it is impossible to construct a device operating in a cycle whose sole effect is to extract heat from a single thermal reservoir and convert it entirely into work.
+Once a temperature difference is established, coupling a heat engine between the two chambers extracts mechanical work while lowering the gas temperature below \(T\) by energy conservation (for a reversible engine, to \(\sqrt{T_1' T_2'} < T\)). Bringing the gas back to its initial uniform temperature \(T\) by placing it in thermal contact with a single external reservoir at temperature \(T\) would then replenish the extracted work purely as heat drawn from that reservoir. Taken at face value, this cycle appears to violate the \textbf{second law of thermodynamics} (Kelvin--Planck statement): it is impossible to construct a device operating in a cycle whose sole effect is to extract heat from a single thermal reservoir and convert it entirely into work (equivalently, without any external reservoir, the isolated demon would decrease the total entropy of an isolated system).
 
 \subsection{Cyclic Closure and Landauer's Erasure Principle}
 \label{subsec:landauer_erasure}
@@ -140,7 +140,7 @@ The resolution of the paradox lies in recognizing that the process described abo
         \draw[->, thick] (2.20, 1.48) -- (2.20, 0.88);
         \node[right, font=\footnotesize] at (2.35, 1.18) {isothermal compression};
 
-        % --- Bottom panel: erased to state "0" ---
+        % --- Bottom panel: reset to state "0" ---
         \draw[thick] (4.4, 0.6) -- (0, 0.6) -- (0, -0.5) -- (4.4, -0.5);
 
         % Piston pushed to center
@@ -155,27 +155,27 @@ The resolution of the paradox lies in recognizing that the process described abo
         \node[font=\footnotesize] at (1.10, -0.78) {``\(0\)''};
 
         % Entropy annotation (bottom)
-        \node[right, align=left] at (5.65, 0.05) {state ``\(1\)'' erased\\[2pt]\(S_{\mathrm{fin}} = k_B \ln 1 = 0\)};
+        \node[right, align=left] at (5.65, 0.05) {bit reset to ``\(0\)''\\[2pt]\(S_{\mathrm{fin}} = k_B \ln 1 = 0\)};
 
         % Bottom thermodynamic summary
         \node[draw, rounded corners=2pt, fill=gray!5, inner sep=5pt, font=\footnotesize] at (4.50, -1.45)
-        {\(\Delta S = -k_B \ln 2 \implies \Delta Q = T\Delta S = -k_B T \ln 2\) (heat dissipated to environment)};
+        {\(\Delta S = -k_B \ln 2 \implies \Delta Q = -k_B T \ln 2\) (heat \(k_B T \ln 2\) released to reservoir)};
     \end{tikzpicture}
     \caption{Thermodynamic model of erasing one bit of information by isothermally compressing a two-state memory into the single logical state \(0\).}
     \label{fig:landauer_erasure}
 \end{figure}
 
-To quantify the thermodynamic cost of erasure, model a single classical bit of memory as a particle confined to a cylinder that can occupy either the left half (logical state \(0\)) or the right half (logical state \(1\)), in thermal contact with a reservoir at temperature \(T\) (figure~\ref{fig:landauer_erasure}). Initially, the bit can be in either of two equally likely states, so its thermodynamic entropy is \(S_{\mathrm{init}} = k_B \ln 2\). Resetting the memory to the definite state \(0\) regardless of its prior value (erasing state \(1\)) corresponds to isothermally pushing a piston from the right end to the center of the cylinder, confining the particle to a single state with final entropy \(S_{\mathrm{fin}} = k_B \ln 1 = 0\). The resulting entropy change is
+To quantify the thermodynamic cost of erasure, model a single classical bit of memory as a particle confined to a cylinder that can occupy either the left half (logical state \(0\)) or the right half (logical state \(1\)), in thermal contact with the reservoir at temperature \(T\) (figure~\ref{fig:landauer_erasure}). Initially, the bit can be in either of two equally likely states, so its thermodynamic entropy is \(S_{\mathrm{init}} = k_B \ln 2\). Resetting the memory to the definite state \(0\) regardless of its prior value corresponds to isothermally pushing a piston from the right end to the center of the cylinder, confining the particle to a single state with final entropy \(S_{\mathrm{fin}} = k_B \ln 1 = 0\). The resulting entropy change is
 \begin{equation}
     \Delta S = S_{\mathrm{fin}} - S_{\mathrm{init}} = -k_B \ln 2 \, .
     \label{eq:landauer_entropy}
 \end{equation}
-By the thermodynamic relation \(\Delta Q = T \Delta S\) for a reversible isothermal process, erasing one bit of information necessarily dissipates heat into the environment of magnitude
+By the thermodynamic relation \(\Delta Q = T \Delta S\) for a reversible isothermal process, the heat absorbed by the memory is negative,
 \begin{equation}
     \Delta Q = T \Delta S = -k_B T \ln 2 \, ,
     \label{eq:landauer_heat}
 \end{equation}
-requiring at least \(W \ge k_B T \ln 2\) of external work per erased bit. This minimum work cost paid to reset the demon's memory compensates the work extracted from the temperature gradient, restoring full consistency with the second law of thermodynamics.
+meaning that erasing one bit necessarily dissipates heat of magnitude \(k_B T \ln 2\) into the reservoir, requiring at least \(W \ge k_B T \ln 2\) of external work per erased bit. This minimum work cost paid to reset the demon's memory compensates the work extracted from the temperature gradient, restoring full consistency with the second law of thermodynamics.
 
 \section{Pure and Mixed States}
 \label{sec:pure_mixed_states}
@@ -217,19 +217,21 @@ To distinguish classical uncertainty from quantum superposition, consider two pr
         \draw[->, thick] (3.00, 1.85) -- (3.00, 1.05);
         \node[right, font=\footnotesize] at (3.15, 1.45) {combine and shake};
 
-        % Bottom combined box: N mixed states
-        \draw[thick, fill=white] (1.3, -0.7) rectangle (4.7, 0.9);
-        \node at (1.92, 0.45) {\(\ket{0}\)};
-        \node at (2.82, 0.50) {\(\ket{1}\)};
-        \node at (3.95, 0.40) {\(\ket{0}\)};
-        \node at (2.05, -0.25) {\(\ket{1}\)};
-        \node at (3.22, -0.30) {\(\ket{0}\)};
-        \node at (4.10, -0.22) {\(\ket{1}\)};
-        \node[below, font=\footnotesize] at (3.00, -0.78) {\(N\)};
+        % Bottom combined box: N mixed states (4 |0> and 4 |1>)
+        \draw[thick, fill=white] (1.15, -0.75) rectangle (4.85, 0.90);
+        \node at (1.65, 0.48) {\(\ket{0}\)};
+        \node at (2.55, 0.42) {\(\ket{1}\)};
+        \node at (3.45, 0.50) {\(\ket{0}\)};
+        \node at (4.35, 0.40) {\(\ket{1}\)};
+        \node at (1.72, -0.32) {\(\ket{1}\)};
+        \node at (2.62, -0.26) {\(\ket{0}\)};
+        \node at (3.52, -0.34) {\(\ket{1}\)};
+        \node at (4.32, -0.28) {\(\ket{0}\)};
+        \node[below, font=\footnotesize] at (3.00, -0.83) {\(N\)};
 
         % Statistical mixture annotation on the right
-        \draw[->, semithick] (4.90, 0.10) -- (5.75, 0.10);
-        \node[right, align=left, font=\footnotesize] at (5.85, 0.10)
+        \draw[->, semithick] (5.05, 0.08) -- (5.85, 0.08);
+        \node[right, align=left, font=\footnotesize] at (5.95, 0.08)
         {classical uncertainty (random draw):\\[3pt]
             \(\varrho = \dfrac{1}{2}\ket{0}\bra{0} + \dfrac{1}{2}\ket{1}\bra{1}\)};
     \end{tikzpicture}
@@ -254,7 +256,7 @@ Contrast \eqref{eq:maximally_mixed_qubit} with a single particle prepared in the
     \ket{+} = \frac{1}{\sqrt{2}} \left( \ket{0} + \ket{1} \right) \, ,
     \label{eq:plus_state}
 \end{equation}
-where the plus sign represents a coherent quantum \textbf{AND} (both basis components coexist with a definite relative phase).
+where the plus sign denotes a coherent linear superposition (informally contrasted with the classical OR as a quantum ``AND'', though physically \(\ket{+}\) is a single definite quantum state, namely the \(+1\) eigenstate of \(X\), rather than being simultaneously \(0\) and \(1\) in a classical sense).
 
 To observe the physical difference between \eqref{eq:maximally_mixed_qubit} and \eqref{eq:plus_state}, compare measurements along two incompatible bases:
 \begin{itemize}
@@ -265,14 +267,14 @@ To observe the physical difference between \eqref{eq:maximally_mixed_qubit} and 
 \subsection{Epistemic Interpretation of Quantum States}
 \label{subsec:epistemic_state}
 
-A quantum state is not an intrinsic physical property carried by a system independently of an observer; rather, it encodes the observer's \textbf{knowledge} of how the system was prepared. Consequently, the state description depends on the observer.
+In the operational perspective adopted in this course, a quantum state is treated not as an intrinsic property independent of an observer, but as a mathematical summary of the observer's \textbf{knowledge} of how the system was prepared (while noting that the foundational debate between epistemic and ontic views remains active, with results such as the Pusey--Barrett--Rudolph theorem ruling out broad classes of purely epistemic hidden-variable models). Within this operational framework, the assigned state depends on the observer.
 
 \begin{example}[Observer Dependence of Purity]
     \label{ex:daughter_ignorance}
     Suppose an observer measures a qubit, obtains the definite pure state \(\ket{0}\), and writes the outcome on a piece of paper. If the observer forgets the outcome and someone (for example, their daughter) removes the note overnight, the physical qubit itself has not changed, yet for that observer the system is now described by a mixed state reflecting the loss of classical information. \hfill \(\diamond\)
 \end{example}
 
-In this sense, a mixed state quantifies the observer's ignorance regarding the preparation of the system; when no such ignorance is present, the state is pure. Throughout this course, mixed states are used to describe single quantum systems (such as individual atoms) under incomplete knowledge, rather than exclusively large statistical ensembles.
+For an isolated system, a mixed state quantifies the observer's classical ignorance regarding its preparation, whereas complete preparation knowledge yields a pure state. As shown in section~\ref{subsec:reduced_bell_state}, however, a subsystem of a larger composite system can be described by a mixed reduced state even when the global state is pure and known with certainty: one must therefore distinguish mixtures arising from classical ignorance from mixtures induced by entanglement. Throughout this course, density operators are used to describe single quantum systems (such as individual atoms) rather than exclusively large statistical ensembles.
 
 \section{Qubits and Composite Systems}
 \label{sec:qubits_bloch_composite}
@@ -291,7 +293,7 @@ A \textbf{qubit} is not merely an abstract unit of information, but a physical t
 \end{equation}
 The plus sign in \eqref{eq:general_qubit} is the coherent quantum sum (logical AND): experimentally creating and preserving this relative coherence against environmental decoherence is the central technological challenge of quantum hardware.
 
-A fundamental subtlety arises when asking how much information can be stored in a single qubit. Since \(\alpha\) and \(\beta\) are continuous complex amplitudes, one could in principle convert an arbitrarily long classical text (such as the entire Bible) into a binary string and map that string onto the continuous polarization angle of a single photon. However, upon performing a projective measurement in the computational basis to read out the state, the qubit collapses irreversibly to either \(\ket{0}\) or \(\ket{1}\), yielding at most a single classical bit of information. Thus, \textbf{encoding} information into a quantum state and \textbf{extracting} information from it are fundamentally distinct processes in quantum mechanics.
+A fundamental subtlety arises when asking how much information can be stored in a single qubit. Since \(\alpha\) and \(\beta\) are continuous complex amplitudes, one could in principle convert an arbitrarily long classical text (such as the entire Bible) into a binary string and map that string onto the continuous polarization angle of a single photon. However, upon performing a projective measurement in the computational basis to read out the state, the qubit collapses irreversibly to either \(\ket{0}\) or \(\ket{1}\), yielding at most a single classical bit of information (a fundamental restriction that holds for \emph{any} quantum measurement, formalized by Holevo's bound). Thus, \textbf{encoding} information into a quantum state and \textbf{extracting} information from it are fundamentally distinct processes in quantum mechanics.
 
 This contrasts sharply with classical computation, exemplified by the \textbf{Turing machine} (figure~\ref{fig:turing_machine}), where a read/write head scans cells containing \(0\), \(1\), or a blank symbol and updates them according to a table of instructions. In a classical machine, reading a cell is passive and leaves the stored state unchanged; in quantum mechanics, reading (measuring) a system actively alters its state.
 
@@ -436,7 +438,7 @@ The most general pure state of a two-qubit system is a normalized linear combina
     \sum_{i,j \in \{0,1\}} |\alpha_{ij}|^2 = 1 \, .
     \label{eq:general_two_qubit}
 \end{equation}
-As established in section~\ref{subsec:epistemic_state}, there is no way to determine the unknown amplitudes \(\alpha_{ij}\) from a single copy of the system. Measuring the coefficients experimentally requires preparing many identically prepared copies of \(\ket{\psi}\), measuring each copy, and accumulating outcome statistics.
+As established in section~\ref{subsec:qubit_primitives}, there is no way to determine the unknown amplitudes \(\alpha_{ij}\) from a single copy of the system. Reconstructing the full state experimentally requires preparing many identical copies of \(\ket{\psi}\) and accumulating measurement statistics across multiple incompatible bases (quantum state tomography), since computational-basis measurements alone reveal only the squared moduli \(|\alpha_{ij}|^2\) and not the relative phases.
 
 Suppose we perform a projective measurement on \textbf{qubit~1 alone} in the computational basis and obtain the outcome \(0\) (which occurs with probability \(p(0) = |\alpha_{00}|^2 + |\alpha_{01}|^2\)). Retaining only the compatible basis terms and renormalizing, the joint two-qubit state collapses to
 \begin{equation}
