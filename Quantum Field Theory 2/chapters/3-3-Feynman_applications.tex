@@ -8,9 +8,9 @@ We will divide diagrams in two categories:
           \[
               \feynFourS \qquad \feynFourT \qquad \feynFourU
           \]
-    \item \textbf{The loop diagrams}: These are the diagrams that contain one or more loops. They represent higher-order corrections to the scattering amplitude and can be more challenging to compute due to the need for regularization and renormalization techniques.\TODO{improve diagrams.}
+    \item \textbf{The loop diagrams}: These are the diagrams that contain one or more loops. They represent higher-order corrections to the scattering amplitude and can be more challenging to compute due to the need for regularization and renormalization techniques.
           \[
-              \feynFourBubble \qquad \feynFourSunset \qquad \feynFourDumbbell
+              \underset{\text{1-loop}}{\feynFourBox} \qquad \underset{\text{2-loop}}{\feynFourDoubleBox}
           \]
 \end{enumerate}
 Thus in the loop diagrams, one or more internal lines form a closed loop, which can lead to unresolved integrals like \(\int \frac{d^4 k}{(2\pi)^4} \frac{1}{k^2 - m^2}\), which is divergent and requires regularization and renormalization to obtain a finite result.
@@ -45,6 +45,32 @@ Consider a more general \(2 \to 2\) scattering process, involving two incoming p
 \[
     p_i^2 = m^2, \quad i = 1, 2, 3, 4.
 \]
+
+\begin{figure}[htbp]
+    \centering
+    \begin{minipage}[c]{0.48\textwidth}
+        \centering
+        \begin{tikzpicture}[thick, >=stealth]
+            % Incoming momenta
+            \draw[->] (-1.9, 0.9) node[left] {\(p_1\)} -- (150:0.55);
+            \draw[->] (-1.9,-0.9) node[left] {\(p_2\)} -- (210:0.55);
+
+            % Outgoing momenta
+            \draw[->] (30:0.55)  -- (1.9, 0.9) node[right] {\(p_3\)};
+            \draw[->] (-30:0.55) -- (1.9,-0.9) node[right] {\(p_4\)};
+
+            % Central hatched interaction blob
+            \draw[fill=white, postaction={pattern=north east lines, pattern color=black!80}]
+            (0,0) circle (0.55);
+        \end{tikzpicture}
+    \end{minipage}
+    \hfill
+    \begin{minipage}[c]{0.48\textwidth}
+        \caption{Generic \(2 \to 2\) scattering process with incoming on-shell momenta \(p_1, p_2\) and outgoing momenta \(p_3, p_4\), independent of the underlying interaction.}
+        \label{fig:4point_kinematics}
+    \end{minipage}
+\end{figure}
+
 The scattering amplitude is lorentz invariant, so that it is useful to express it in terms of the \textbf{Mandelstam variables} \(s\), \(t\), and \(u\).
 
 \begin{definition}[Mandelstam variables]
@@ -290,8 +316,8 @@ Specifically, the general prescription for translating spacetime derivatives int
 \[
     \partial_\mu \to
     \begin{cases}
-        +i p_\mu & \text{for OUTGOING momenta} \\
-        -i p_\mu & \text{for INCOMING momenta}
+        +i p_\mu & \text{for outgoing momenta} \\
+        -i p_\mu & \text{for incoming momenta}
     \end{cases}
 \]
 
@@ -300,11 +326,10 @@ Specifically, the general prescription for translating spacetime derivatives int
 \end{remark}
 
 Let us apply this to our toy model to find the vertex rule for a $1 \to 2$ process, with one incoming momentum $p_1$ and two outgoing momenta $p_2, p_3$.
-\TODO{add diagram showing a 3-point vertex with one incoming line p1 and two outgoing lines p2, p3}
 
 The fully contracted term in the amplitude involves the integral:
 \[
-    \approx i \int d^4x \, \mathcal{L}_{\text{int}} = \frac{-i\lambda}{2!} \int d^4x \, e^{-ip_1 \cdot x} \left( \partial_\mu e^{+ip_2 \cdot x} \right) \left( \partial^\mu e^{+ip_3 \cdot x} \right) + \text{permutations}
+    \feynThreeVertex \approx i \int d^4x \, \mathcal{L}_{\text{int}} = \frac{-i\lambda}{2!} \int d^4x \, e^{-ip_1 \cdot x} \left( \partial_\mu e^{+ip_2 \cdot x} \right) \left( \partial^\mu e^{+ip_3 \cdot x} \right) + \text{permutations}
 \]
 When the derivatives act on the outgoing plane waves, they pull down factors of $(+ip_2)$ and $(+ip_3)$. We must also sum over all possible ways to contract the external momenta $(p_1, p_2, p_3)$ with the specific fields in the Lagrangian $(\phi, \partial_\mu \phi, \partial^\mu \phi)$.
 
@@ -318,7 +343,7 @@ Evaluating the sum over permutations:
 \end{align*}
 Simplifying the algebra, the explicit Feynman rule for this derivative vertex is:
 \[
-    \text{Vertex}(p_1, p_2, p_3) = (-i\lambda) \big[ -(p_2 \cdot p_3) + (p_1 \cdot p_2) + (p_1 \cdot p_3) \big]
+    \feynThreeVertex = (-i\lambda) \big[ -(p_2 \cdot p_3) + (p_1 \cdot p_2) + (p_1 \cdot p_3) \big]
 \]
 
 \subsubsection{Crossing Symmetry}
@@ -334,8 +359,8 @@ As a more general and robust approach for finding Feynman rules, we should analy
 
 Let us explicitly recall the operator action for a complex scalar field:
 \begin{itemize}
-    \item $\hat{\phi} = \hat{\phi}(\hat{a}, \hat{b}^\dagger) \implies$ DESTROYS incoming particles OR CREATES outgoing anti-particles.
-    \item $\hat{\phi}^\dagger = \hat{\phi}(\hat{a}^\dagger, \hat{b}) \implies$ DESTROYS incoming anti-particles OR CREATES outgoing particles.
+    \item $\hat{\phi} = \hat{\phi}(\hat{a}, \hat{b}^\dagger) \implies$ \textbf{destroys} incoming particles or \textbf{creates} outgoing anti-particles.
+    \item $\hat{\phi}^\dagger = \hat{\phi}(\hat{a}^\dagger, \hat{b}) \implies$ \textbf{destroys} incoming anti-particles or \textbf{creates} outgoing particles.
 \end{itemize}
 (For a real scalar field, particles and anti-particles coincide, so $\hat{\phi} = \hat{\phi}^\dagger$).
 
@@ -374,16 +399,15 @@ For a complex scalar field, the total Lagrangian is given by \(\mathcal{L} = \ma
 
 The Feynman propagator is defined as the time-ordered product:
 \[
-    D_F(x_1, x_2) = \langle 0 | T \{ \phi^*(x_1) \phi(x_2) \} | 0 \rangle
+    D_F(x_1, x_2) = \langle 0 | T \{ \phi^*(x_1) \phi(x_2) \} | 0 \rangle = \feynComplexProp \, .
 \]
 Because \(x_1\) and \(x_2\) are not equivalent in this expectation value, we must place an \textbf{arrow} on the propagator line from \(x_1\) to \(x_2\).
-\TODO{add diagram: solid line from x1 to x2 with an arrow pointing towards x2}
 
 By writing \(\phi\) and \(\phi^*\) in terms of creation and annihilation operators (\(a, a^\dagger, b, b^\dagger\)), one can physically interpret this propagator as either a particle propagating from \(x_1\) to \(x_2\), or an anti-particle propagating backward from \(x_2\) to \(x_1\).
 
 \begin{remark}
     This leads to a fundamental convention in Feynman diagrams (consistently with crossing symmetry):
-    An \textbf{INCOMING ARROW} towards a vertex can represent either an \textit{incoming particle} or an \textit{outgoing anti-particle}. Conversely, an \textbf{OUTGOING ARROW} from a vertex represents either an \textit{outgoing particle} or an \textit{incoming anti-particle}.
+    An \textbf{incoming arrow} towards a vertex can represent either an \textit{incoming particle} or an \textit{outgoing anti-particle}. Conversely, an \textbf{outgoing arrow} from a vertex represents either an \textit{outgoing particle} or an \textit{incoming anti-particle}.
 \end{remark}
 
 Consider the quartic interaction for a complex scalar field:
@@ -391,40 +415,37 @@ Consider the quartic interaction for a complex scalar field:
     \mathcal{L}_{\text{int}} = -\frac{\lambda}{4} |\phi|^4 = -\lambda \left( \frac{\phi^2}{2!} \frac{\phi^{*2}}{2!} \right)
 \]
 Note that there is no \(4!\) factorial in the denominator, but rather a factor of 4 (which can be split into \(2! \times 2!\) to account for the symmetries of \(\phi\) and \(\phi^*\) independently).
-The corresponding Feynman rule is simply \(-i\lambda\) for a vertex with exactly 2 incoming arrows and 2 outgoing arrows.
-\TODO{add diagram: a 4-point vertex with 2 arrows pointing inwards and 2 arrows pointing outwards, labeled with -i lambda}
-
+The corresponding Feynman rule is simply \(-i\lambda\) for a vertex with exactly 2 incoming arrows and 2 outgoing arrows:
+\[
+    \feynComplexFourVertex = -i\lambda \, .
+\]
 Because every vertex must have an equal number of incoming and outgoing arrows, it strictly follows that the charge \(Q \equiv N_{\text{particles}} - N_{\text{anti-particles}}\) is conserved in this theory.
 
 \textit{Notation Note:} In theories containing both scalars and Dirac fermions, we use different line styles to distinguish them:
 \begin{itemize}
-    \item \textbf{Real scalar:} Plain dashed line.
-    \item \textbf{Complex scalar:} Dashed line with an arrow.
-    \item \textbf{Dirac fermion:} Solid line with an arrow.
+    \item \textbf{Real scalar:} \quad \feynRealScalar \quad (plain dashed line).
+    \item \textbf{Complex scalar:} \quad \feynComplexScalar \quad (dashed line with an arrow).
+    \item \textbf{Dirac fermion:} \quad \feynDiracFermion \quad (solid line with an arrow).
 \end{itemize}
-
 
 \subsection{Dirac Fermion Field}
 
 For particles with spin, the LSZ reduction formula dictates that the amplitude must be multiplied by specific polarization states (spinors) for external particles. This introduces non-trivial Feynman rules for the external legs of Dirac fermions:
 
 \begin{itemize}
-    \item \textbf{Incoming fermion (\(f\)):} \(u_s(p)_\alpha\).
-          \TODO{add diagram: solid line with arrow pointing towards the vertex}
-    \item \textbf{Outgoing fermion (\(f\)):} \(\bar{u}_s(p)_\alpha\).
-          \TODO{add diagram: solid line with arrow pointing away from the vertex}
-    \item \textbf{Incoming anti-fermion (\(\bar{f}\)):} \(\bar{v}_s(p)_\alpha\).
-          \TODO{add diagram: solid line with arrow pointing away from the vertex (arrow opposes momentum)}
-    \item \textbf{Outgoing anti-fermion (\(\bar{f}\)):} \(v_s(p)_\alpha\).
-          \TODO{add diagram: solid line with arrow pointing towards the vertex (arrow opposes momentum)}
+    \item \textbf{Incoming fermion (\(f\)):} \quad \(\feynFermionIn = u_s(p)_\alpha\).
+    \item \textbf{Outgoing fermion (\(f\)):} \quad \(\feynFermionOut = \bar{u}_s(p)_\alpha\).
+    \item \textbf{Incoming anti-fermion (\(\bar{f}\)):} \quad \(\feynAntiFermionIn = \bar{v}_s(p)_\alpha\).
+    \item \textbf{Outgoing anti-fermion (\(\bar{f}\)):} \quad \(\feynAntiFermionOut = v_s(p)_\alpha\).
 \end{itemize}
 \textit{Note:} The spinor index \(\alpha\) is often left implicit in standard calculations, adopting a matrix multiplication ordering.
 
 The Feynman propagator for a Dirac fermion in momentum space is given by:
 \[
-    \frac{i(\slashed{p} + m)}{p^2 - m^2} \quad \text{or with explicit spinor indices:} \quad \frac{i(\slashed{p} + m)_{\alpha\beta}}{p^2 - m^2}
+    \feynFermionProp = \frac{i(\slashed{p} + m)}{p^2 - m^2}
+    \qquad \text{or with explicit spinor indices:} \qquad
+    \feynFermionPropIdx = \frac{i(\slashed{p} + m)_{\alpha\beta}}{p^2 - m^2}
 \]
-\TODO{add diagram: solid line with an arrow in the direction of momentum p}
 
 \subsubsection{Additional Feynman Rules for Fermions}
 
@@ -432,30 +453,35 @@ Because fermions obey \textbf{anti-commutation relations} (due to the spin-stati
 
 \begin{enumerate}
     \item \textbf{Relative Minus Sign for Exchange:} Diagrams that can be mapped into each other by explicitly exchanging two external identical fermions (such as in \(t\)-channel vs \(u\)-channel scattering) must have a \textbf{relative minus sign}.
-          \TODO{add diagram: showing two interaction diagrams mapping to each other via exchanging two fermion lines, with a "multiply this by (-1)" note}
+          \[
+              \feynFermionExchT \quad + \quad \underbrace{\feynFermionExchU}_{\text{multiply by } (-1)}
+          \]
 
     \item \textbf{Fermion Loops:} Any closed fermion loop inside a Feynman diagram must be multiplied by an overall factor of \((-1)\). (For a detailed theoretical justification, one can refer to Schwartz 13.1.1).
-          \TODO{add diagram: a circular solid line with an arrow representing a closed fermion loop, labeled "multiplied by (-1)"}
+          \[
+              \feynFermionLoop \qquad \text{(multiplied by } (-1)\text{)}
+          \]
 \end{enumerate}
 
 \begin{example}[Yukawa theory]
     The interaction Lagrangian for the Yukawa theory is given by:
     \[
-        \mathcal{L}_{\text{int}} = -g \phi \bar{\psi}\psi
+        \mathcal{L}_{\text{int}} = -g \phi \bar{\psi}\psi \, .
     \]
     The total Lagrangian is $\mathcal{L} = \mathcal{L}_{\text{Dirac}} + \mathcal{L}_{\text{Klein-Gordon}} + \mathcal{L}_{\text{int}}$. The Feynman rule for this interaction vertex is simply:
     \[
-        \text{Vertex} = -ig
+        \feynYukawaVertex = -ig \, .
     \]
     \textit{Note:} Strictly speaking, this rule should be multiplied by the $4 \times 4$ identity matrix in Dirac space, as the vertex connects two spinors and a scalar field.
-    \TODO{add diagram: a 3-point vertex with one dashed scalar line and two solid fermion lines, labeled -ig}
 \end{example}
 
 \begin{example}[Fermion-Fermion Scattering in Yukawa Theory]
     Let us compute the tree-level amplitude for the scattering process of a fermion and an anti-fermion: $f(p_1) \bar{f}(p_2) \to f(p_3) \bar{f}(p_4)$.
 
     At leading order $\mathcal{O}(g^2)$, there are two Feynman diagrams that contribute: an $s$-channel annihilation diagram and a $t$-channel scattering diagram.
-    \TODO{add diagram: s-channel and t-channel diagrams for fermion-antifermion scattering mediated by a scalar}
+    \[
+        i\mathcal{M} = \feynYukawaS \quad + \quad \feynYukawaT \quad + \mathcal{O}(g^4)
+    \]
 
     Applying the Feynman rules (including spinors for external legs and the scalar propagator $i/(q^2 - m^2_\phi)$):
     \[
@@ -466,31 +492,26 @@ Because fermions obey \textbf{anti-commutation relations} (due to the spin-stati
 
 \subsection{Vector Bosons}
 
-In Feynman diagrams, vector bosons (spin-1 particles like photons, $W$, or $Z$ bosons) are conventionally drawn as \textbf{wavy lines}.
-\TODO{add diagram: a wavy line representing a vector boson}
+In Feynman diagrams, vector bosons (spin-1 particles like photons, $W$, or $Z$ bosons) are conventionally drawn as \textbf{wavy lines}: \quad \feynVector.
 
 Because vector fields $A^\mu$ carry a Lorentz index, we must assign explicit Lorentz indices to each end of a vector boson line in a diagram. Similar to fermions, external vector bosons require specific polarization states:
 \begin{itemize}
-    \item \textbf{Incoming vector boson:} $\varepsilon_\mu^s(p)$
-          \TODO{add diagram: a wavy line with an incoming arrow, labeled with index mu}
-    \item \textbf{Outgoing vector boson:} $\varepsilon_\mu^{s *}(p)$
-          \TODO{add diagram: a wavy line with an outgoing arrow, labeled with index mu}
+    \item \textbf{Incoming vector boson:} \quad \(\feynVectorIn = \varepsilon_\mu^s(p)\)
+    \item \textbf{Outgoing vector boson:} \quad \(\feynVectorOut = \varepsilon_\mu^{s *}(p)\)
 \end{itemize}
 
 The momentum-space propagators for vector bosons depend on whether they are massive or massless:
 \begin{itemize}
     \item \textbf{Massive vector boson ($m \neq 0$):}
           \[
-              \Pi^{\mu\nu}(p) = \frac{i}{p^2 - m^2 + i0^+} \left( -g^{\mu\nu} + \frac{p^\mu p^\nu}{m^2} \right)
+              \feynVectorProp = \Pi^{\mu\nu}(p) = \frac{i}{p^2 - m^2 + i0^+} \left( -g^{\mu\nu} + \frac{p^\mu p^\nu}{m^2} \right)
           \]
     \item \textbf{Massless vector boson ($m = 0$, e.g., the photon):}
           \[
-              \Pi^{\mu\nu}(p) = \frac{-i g^{\mu\nu}}{p^2 + i0^+} + \text{"gauge-dependent terms"}
+              \feynVectorProp = \Pi^{\mu\nu}(p) = \frac{-i g^{\mu\nu}}{p^2 + i0^+} + \text{``gauge-dependent terms''}
           \]
           By choosing the \textbf{Feynman gauge}, the gauge-dependent terms are exactly zero, leaving only the simple $-ig^{\mu\nu}$ numerator.
-          \TODO{add diagram: a wavy line with momentum p and indices mu, nu at the ends}
 \end{itemize}
-
 
 \subsection{Quantum Electrodynamics (QED)}
 
@@ -500,9 +521,9 @@ The interaction Lagrangian for QED couples the Dirac fermion current to the elec
 \]
 The fundamental QED vertex involves two fermions and one photon. The Feynman rule is:
 \[
-    \text{Vertex}^\mu = -ie \gamma^\mu
+    \feynQEDVertex = -ie \gamma^\mu
 \]
-\TODO{add diagram: a 3-point vertex with two solid fermion lines and one wavy photon line with index mu, labeled -ie gamma}
+
 \begin{remark}
     For particles with a generic electric charge $Q$ (e.g., quarks where $Q = -1/3$ or $+2/3$), the rule generalizes to $i Q e \gamma^\mu$. With explicit spinor indices $\alpha, \beta$, the vertex is written as $-ie (\gamma^\mu)_{\alpha\beta}$, emphasizing that it acts as a matrix in Dirac space connecting the incoming and outgoing fermion lines.
 \end{remark}
@@ -518,27 +539,72 @@ Expanding the $|D_\mu \phi|^2$ term reveals two distinct interaction vertices (a
 \begin{enumerate}
     \item \textbf{The 3-point vertex} (photon-scalar-scalar):
           \[
-              \text{Vertex}^\mu = -ie(p_1^\mu + p_2^\mu)
+              \feynSQEDThreeVertex = -ie(p_1^\mu + p_2^\mu)
           \]
           where $p_1$ and $p_2$ are the momenta of the scalar fields, directed according to the arrow convention.
-          \TODO{add diagram: a 3-point vertex with one wavy photon line and two dashed scalar lines with momenta p1, p2}
 
-    \item \textbf{The 4-point "seagull" vertex} (two photons-two scalars):
+    \item \textbf{The 4-point ``seagull'' vertex} (two photons-two scalars):
           \[
-              \text{Vertex}^{\mu\nu} = 2 i e^2 g^{\mu\nu}
+              \feynSQEDSeagull = 2 i e^2 g^{\mu\nu}
           \]
-          \TODO{add diagram: a 4-point vertex with two wavy photon lines and two dashed scalar lines}
 \end{enumerate}
-
 
 \begin{example}[Two different types of particles in sQED]
     Consider an extension of sQED containing two distinct, minimally coupled complex scalar fields, $\phi_A$ and $\phi_B$, with masses $m_A$ and $m_B$ respectively.
     \[
-        \mathcal{L} = -\frac{1}{4}F_{\mu\nu}^2 + |D_\mu \phi_A|^2 - m_A^2|\phi_A|^2 + |D_\mu \phi_B|^2 - m_B^2|\phi_B|^2
+        \mathcal{L} = -\frac{1}{4}F_{\mu\nu}^2 + |D_\mu \phi_A|^2 - m_A^2|\phi_A|^2 + |D_\mu \phi_B|^2 - m_B^2|\phi_B|^2\, .
     \]
-    Let us compute the tree-level amplitude for the annihilation process $\phi_A(p_1) \bar{\phi}_A(p_2) \to \phi_B(p_3) \bar{\phi}_B(p_4)$.
+    Let us compute the tree-level amplitude for the annihilation process $\phi_A(p_1) \bar{\phi}_A(p_2) \to \phi_B(p_3)$ $ \bar{\phi}_B(p_4)$.
     Because $\phi_A$ and $\phi_B$ are distinct fields, they only interact through the exchange of a photon. Thus, there is only one $s$-channel diagram contributing at tree-level.
-    \TODO{add diagram: s-channel diagram with incoming A scalars, exchanging a photon, and outgoing B scalars}
+
+    \begin{figure}[htbp]
+        \centering
+        \begin{tikzpicture}[thick, >=stealth]
+            % --- Internal photon propagator (s-channel) ---
+            \draw[decorate, decoration={snake, amplitude=2pt, segment length=7pt}]
+            (-1.1, 0) -- (1.1, 0);
+            \node[red!75!black, above=3pt] at (-0.95, 0) {\(\mu\)};
+            \node[red!75!black, above=3pt] at ( 0.95, 0) {\(\nu\)};
+            \draw[->, thin, blue!75!black] (-0.75,-0.38) -- (0.75,-0.38)
+            node[midway, below=1pt] {\(\scriptstyle p_1 + p_2\)};
+
+            % --- Incoming legs (left): phi_A (p1) and phibar_A (p2) ---
+            % phi_A: incoming particle (charge arrow IN, momentum p1 IN)
+            \draw[dashed] (-2.5, 1.1) -- (-1.1, 0);
+            \draw[->] (-1.92, 0.64) -- (-1.68, 0.46);
+            \node[left=2pt] at (-2.5, 1.1) {\(\phi_A\)};
+            \draw[->, thin, blue!75!black] (-2.15, 1.18) -- (-1.45, 0.63)
+            node[midway, above right=-1pt] {\(\scriptstyle p_1\)};
+
+            % phibar_A: incoming anti-particle (charge arrow OUT, momentum p2 IN)
+            \draw[dashed] (-2.5,-1.1) -- (-1.1, 0);
+            \draw[->] (-1.68,-0.46) -- (-1.92,-0.64);
+            \node[left=2pt] at (-2.5,-1.1) {\(\bar{\phi}_A\)};
+            \draw[->, thin, blue!75!black] (-2.15,-1.18) -- (-1.45,-0.63)
+            node[midway, below right=-1pt] {\(\scriptstyle p_2\)};
+
+            % --- Outgoing legs (right): phi_B (p3) and phibar_B (p4) ---
+            % phi_B: outgoing particle (charge arrow OUT, momentum p3 OUT)
+            \draw[dashed] (1.1, 0) -- (2.5, 1.1);
+            \draw[->] (1.68, 0.46) -- (1.92, 0.64);
+            \node[right=2pt] at (2.5, 1.1) {\(\phi_B\)};
+            \draw[->, thin, blue!75!black] (1.45, 0.63) -- (2.15, 1.18)
+            node[midway, above left=-1pt] {\(\scriptstyle p_3\)};
+
+            % phibar_B: outgoing anti-particle (charge arrow IN, momentum p4 OUT)
+            \draw[dashed] (1.1, 0) -- (2.5,-1.1);
+            \draw[->] (1.92,-0.64) -- (1.68,-0.46);
+            \node[right=2pt] at (2.5,-1.1) {\(\bar{\phi}_B\)};
+            \draw[->, thin, blue!75!black] (1.45,-0.63) -- (2.15,-1.18)
+            node[midway, below left=-1pt] {\(\scriptstyle p_4\)};
+
+            % --- Vertices ---
+            \filldraw (-1.1, 0) circle (2pt);
+            \filldraw ( 1.1, 0) circle (2pt);
+        \end{tikzpicture}
+        \caption{Tree-level \(s\)-channel diagram for the annihilation process \(\phi_A(p_1)\bar{\phi}_A(p_2) \to \phi_B(p_3)\bar{\phi}_B(p_4)\) in sQED, showing the charge-flow arrows on the scalar lines, the momentum flow (blue), and the Lorentz indices \(\mu, \nu\) on the internal photon propagator (red).}
+        \label{fig:sqed_annihilation_s_channel}
+    \end{figure}
 
     We assign Lorentz indices $\mu$ and $\nu$ to the ends of the internal photon propagator. Applying the sQED 3-point vertex rules:
     \[
@@ -580,33 +646,85 @@ Despite these strict mathematical realities, it remains extremely common and use
               \item They represent intermediate particles that live for a very \textit{short time}.
               \item Their momenta are strictly \textbf{off-shell}, meaning $p_i^2 \neq m_i^2$.
               \item In tree-level diagrams, the 4-momentum of a virtual particle is entirely fixed by momentum conservation at the connected vertices.
-              \item In loop diagrams, the internal momenta are not uniquely fixed by conservation laws, meaning we must "sum" (integrate) over all possible momentum states via $\int d^4k$.
-              \item Virtual particles, regardless of whether they appear in trees or loops, only "exist" as intermediate transition states and are \textbf{never directly observed}.
+              \item In loop diagrams, the internal momenta are not uniquely fixed by conservation laws, meaning we must ``sum'' (integrate) over all possible momentum states via $\int d^4k$.
+              \item Virtual particles, regardless of whether they appear in trees or loops, only ``exist'' as intermediate transition states and are \textbf{never directly observed}.
           \end{itemize}
 \end{itemize}
 
 As an illustrative example, consider the annihilation process $\phi_A \bar{\phi}_A \to \phi_B \bar{\phi}_B$ in scalar Quantum Electrodynamics (sQED).
 
-\TODO{add diagram: s-channel diagram showing prepared incoming states phiA, bar phiA, an internal wavy line representing the virtual photon, and observed outgoing states phiB, bar phiB}
+\begin{figure}[htbp]
+    \centering
+    \begin{tikzpicture}[thick, >=stealth]
+        % --- Internal virtual photon propagator ---
+        \draw[decorate, decoration={snake, amplitude=2pt, segment length=7pt}]
+        (-1.0, 0) -- (1.0, 0);
 
-In this specific diagram, the initial $\phi_A$ states are the "prepared incoming states" and the final $\phi_B$ states are the "observed outgoing states". The internal wavy line is the mediating \textbf{virtual photon}. Because it is short-lived and off-shell ($p^2 \neq m_\gamma^2 = 0$), it is inherently unobservable.
+        % --- Incoming legs (left): phi_A and phibar_A ---
+        \draw[dashed] (-2.3, 1.0) -- (-1.0, 0);
+        \draw[->] (-1.78, 0.60) -- (-1.52, 0.40);
+        \node[above=1pt] at (-2.2, 1.0) {\(\phi_A\)};
+
+        \draw[dashed] (-2.3,-1.0) -- (-1.0, 0);
+        \draw[->] (-1.52,-0.40) -- (-1.78,-0.60);
+        \node[below=1pt] at (-2.2,-1.0) {\(\bar{\phi}_A\)};
+
+        % --- Outgoing legs (right): phi_B and phibar_B ---
+        \draw[dashed] (1.0, 0) -- (2.3, 1.0);
+        \draw[->] (1.52, 0.40) -- (1.78, 0.60);
+        \node[above=1pt] at (2.2, 1.0) {\(\phi_B\)};
+
+        \draw[dashed] (1.0, 0) -- (2.3,-1.0);
+        \draw[->] (1.78,-0.60) -- (1.52,-0.40);
+        \node[below=1pt] at (2.2,-1.0) {\(\bar{\phi}_B\)};
+
+        % --- Vertices ---
+        \filldraw (-1.0, 0) circle (2pt);
+        \filldraw ( 1.0, 0) circle (2pt);
+
+        % --- Curly braces for external asymptotic states ---
+        \draw[green!75!black, decorate, decoration={brace, amplitude=6pt}]
+        (-2.65,-1.1) -- (-2.65, 1.1)
+        node[midway, left=8pt, align=right, font=\small]
+        {Prepared \\ incoming \\ states};
+
+        \draw[blue!75!black, decorate, decoration={brace, amplitude=6pt}]
+        (2.65, 1.1) -- (2.65,-1.1)
+        node[midway, right=8pt, align=left, font=\small]
+        {Observed \\ outgoing \\ states};
+
+        % --- Annotation for the virtual photon ---
+        \draw[->, orange!75!black] (0,-0.25) to[out=-90, in=180] (0.35,-2.25)
+        node[right=2pt, align=left, font=\small]
+        {\textbf{Virtual photon} (short-lived) \\ \(p^2 \neq m_\gamma^2 = 0\), not directly observed};
+    \end{tikzpicture}
+    \caption{Heuristic physical interpretation of the \(s\)-channel annihilation diagram \(\phi_A \bar{\phi}_A \to \phi_B \bar{\phi}_B\) in sQED, distinguishing the on-shell external asymptotic states from the off-shell, unobservable virtual photon.}
+    \label{fig:virtual_photon_interpretation}
+\end{figure}
+
+In this specific diagram, the initial $\phi_A$ states are the ``prepared incoming states'' and the final $\phi_B$ states are the ``observed outgoing states''. The internal wavy line is the mediating \textbf{virtual photon}. Because it is short-lived and off-shell ($p^2 \neq m_\gamma^2 = 0$), it is inherently unobservable.
 
 \begin{remark}
-    A profound consequence of quantum mechanics is that virtual particles can appear in Feynman diagrams—and thus indirectly, but measurably, affect our observations of a process—even if the system does not possess enough center-of-mass energy to produce them as actual, real particles.
+    A profound consequence of quantum mechanics is that virtual particles can appear in Feynman diagrams (and thus indirectly, but measurably, affect our observations of a process) even if the system does not possess enough center-of-mass energy to produce them as actual, real particles.
 \end{remark}
 
 \section{Crossing Symmetry}
 
 We have seen that Feynman rules obey a fundamental property known as \textbf{Crossing Symmetry}. Mathematically, this principle states an equivalence in the evaluation of scattering matrix elements:
-\begin{quote}
-    INCOMING $\phi_s(p) \iff$ OUTGOING $\bar{\phi}_{-s}(-p)$
-\end{quote}
+\begin{center}
+    \textbf{Incoming} $\phi_s(p) \iff$ \textbf{Outgoing} $\bar{\phi}_{-s}(-p)$
+\end{center}
 where $\phi_s(p)$ represents a particle with momentum $p$ and polarization state $s$, and $\bar{\phi}$ represents its corresponding anti-particle.
 
 This powerful symmetry allows us to write just \textbf{one} Feynman rule per interaction term, rather than having to define separate rules for every possible combination of incoming and outgoing particles. For example, in scalar QED, the fundamental 3-point vertex rule is $-ie(p_1^\mu + p_2^\mu)$ for two incoming scalars.
 By applying crossing symmetry, this single rule automatically implies the rule for a process with one incoming particle ($p_1$) and one outgoing particle ($p_2$), which simply becomes $-ie(p_1^\mu - p_2^\mu)$, and so on. We only need to write one generic combination, and all others are implicitly derived.
-
-\TODO{add diagram: showing the basic sQED 3-point vertex with two incoming scalars p1, p2, and a second diagram showing the crossed version with p1 incoming and p2 outgoing}
+\[
+    \feynSQEDThreeVertex = -ie(p_1^\mu + p_2^\mu)
+\]
+This implies:
+\[
+    \feynSQEDThreeAnnih \;=\; \feynSQEDThreeCrossed = -ie(p_1^\mu - p_2^\mu)
+\]
 
 Because full scattering amplitudes $\mathcal{M}$ are constructed purely from these symmetric Feynman rules, it logically follows that the scattering amplitudes themselves strictly obey crossing symmetry.
 
@@ -614,7 +732,7 @@ Because full scattering amplitudes $\mathcal{M}$ are constructed purely from the
     This statement is also a direct corollary of the LSZ reduction formula. When applied to a complete amplitude, crossing symmetry must be understood mathematically as an \textbf{Analytic Continuation}. Physical scattering processes only make sense for external particles with strictly positive energy ($p^0 > 0$). However, because the amplitudes are analytic functions of the external momenta, we can mathematically continue these functions into the unphysical region where $p^0 < 0$. This analytic continuation is precisely what validates the transformation $p \to -p$ used in crossing.
 \end{remark}
 
-Thanks to crossing symmetry, once we have computed the analytic expression of an amplitude for a specific process, we can obtain the amplitudes for all related crossed processes essentially "for free".
+Thanks to crossing symmetry, once we have computed the analytic expression of an amplitude for a specific process, we can obtain the amplitudes for all related crossed processes essentially ``for free''.
 
 \begin{example}[Crossing in sQED]
     Suppose we have already computed the amplitude for the annihilation process $\phi_A \bar{\phi}_A \to \phi_B \bar{\phi}_B$, which we found to be $\mathcal{M} = ie^2 \frac{u-t}{s}$.
@@ -631,10 +749,12 @@ Thanks to crossing symmetry, once we have computed the analytic expression of an
     \end{align*}
     Therefore, the crossing transformation elegantly maps the Mandelstam variables as $s \to t$, $t \to u$, and $u \to s$. Applying this mapping to the original amplitude gives us the new amplitude immediately:
     \[
-        i\mathcal{M}(\phi_A \phi_B \to \phi_A \phi_B) = \left. i\mathcal{M}(\phi_A \bar{\phi}_A \to \phi_B \bar{\phi}_B) \right|_{\substack{s \to t \\ t \to u \\ u \to s}} = ie^2 \frac{s - u}{t}
+        i\mathcal{M}(\phi_A \phi_B \to \phi_A \phi_B) = i\mathcal{M}(\phi_A \bar{\phi}_A \to \phi_B \bar{\phi}_B) \bigg|_{\substack{s \to t \\ t \to u \\ u \to s}} = ie^2 \frac{s - u}{t}
     \]
     This is the exact same result one would obtain by manually computing the corresponding $t$-channel Feynman diagram for the scattering process.
-    \TODO{add diagram: t-channel Feynman diagram for phiA phiB scattering}
+    \[
+        \feynSQEDScattT
+    \]
 \end{example}
 
 As a theoretical extreme, one could use crossing symmetry to compute a completely unphysical amplitude where all particles are in the outgoing state, e.g., $0 \to \phi_A \bar{\phi}_A \phi_B \bar{\phi}_B$ (vacuum decaying into particles). While this amplitude describes a physically impossible process (due to energy conservation), valid physical amplitudes can be effortlessly extracted from it by crossing two of the final state particles back into the initial state.
@@ -645,14 +765,12 @@ As a theoretical extreme, one could use crossing symmetry to compute a completel
 We previously established a critical rule: diagrams that differ by the exchange of two external identical fermions must have a relative $(-1)$ sign. We can now rigorously justify this using crossing symmetry.
 
 Consider Bhabha scattering in QED ($e^- e^+ \to e^- e^+$). At tree level, the amplitude is the sum of an $s$-channel (annihilation) and a $t$-channel (scattering) diagram.
-\TODO{add diagram: s-channel and t-channel diagrams for Bhabha scattering e- e+ -> e- e+}
 \[
-    i\mathcal{M}(e^- e^+ \to e^- e^+) = \text{Diagram}_s + \text{Diagram}_t + \mathcal{O}(e^4)
+    i\mathcal{M}(e^- e^+ \to e^- e^+) = \feynBhabhaS \quad + \quad \feynBhabhaT \quad + \mathcal{O}(e^4)
 \]
 These two diagrams must have a relative $(-1)$ sign. To see this clearly without tracking complex spinor indices, we use crossing symmetry to move all particles into the outgoing state, evaluating the fictitious process $0 \to e^+ e^- e^- e^+$.
-\TODO{add diagram: two diagrams for the vacuum decay 0 -> e+ e- e- e+, showing the exchange of the two e- lines}
 \[
-    i\mathcal{M}(0 \to e^+ e^- e^- e^+) = \text{Diagram}_A + \text{Diagram}_B + \mathcal{O}(e^4)
+    i\mathcal{M}(0 \to e^+ e^- e^- e^+) = \feynBhabhaCross{2}{3} \quad + \quad \feynBhabhaCross{3}{2} \quad + \mathcal{O}(e^4)
 \]
 In this completely crossed configuration, it becomes immediately visually clear that Diagram A and Diagram B differ only by the explicit exchange of the two identical outgoing electrons ($e^-$), labeled 2 and 3 in the diagrams. Because fermions are identical particles obeying Fermi-Dirac statistics, their final state wavefunction must be totally antisymmetric under particle exchange. This antisymmetry forces the relative minus sign between the two diagrams.
 

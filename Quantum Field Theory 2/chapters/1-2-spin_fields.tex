@@ -161,7 +161,7 @@ Evaluating this using the mode expansion and the anti-commutation relations, one
 
 \subsection{The Massless Vector Field (Electromagnetism)}
 
-A rigorous derivation of the Lagrangian for a vector field \(A^\mu\) from first principles (group theory and Lorentz representations) can be done, but for now, we simply "copy" it from classical electromagnetism. The classical Lagrangian density for a massless vector field coupled to an external source is:
+A rigorous derivation of the Lagrangian for a vector field \(A^\mu\) from first principles (group theory and Lorentz representations) can be done, but for now, we simply ``copy'' it from classical electromagnetism. The classical Lagrangian density for a massless vector field coupled to an external source is:
 \[
     \mathcal{L} = -\frac{1}{4} F_{\mu\nu} F^{\mu\nu} - A_\mu J^\mu
 \]
@@ -233,7 +233,50 @@ As a basis for the transverse polarization vectors, we usually define the circul
     \varepsilon^\mu_\pm = \frac{1}{\sqrt{2}} \begin{pmatrix} 0 \\ 1 \\ \pm i \\ 0 \end{pmatrix}
 \]
 These vectors are eigenvectors of a rotation matrix around the direction of motion (the \(z\)-axis).
-\TODO{add diagram showing a rotation around the z-axis and the associated right-handed and left-handed helicity vectors}
+
+\begin{figure}[htbp]
+    \centering
+    \begin{tikzpicture}[thick, >=stealth]
+        % --- Left panel: Right-handed (h = +1) ---
+        \begin{scope}[xshift=0cm]
+            % Back (dashed) part of the rotation loop
+            \draw[blue!75!black, dashed] (0,0) ++(15:0.45 and 0.85)
+            arc[start angle=15, end angle=78, x radius=0.45, y radius=0.85];
+            % Front (solid) part of the rotation loop
+            \draw[blue!75!black, ->] (0,0) ++(100:0.45 and 0.85)
+            arc[start angle=100, end angle=345, x radius=0.45, y radius=0.85];
+
+            % Momentum and polarization vectors
+            \draw[->] (0,0) -- (2.4,0) node[right] {\(\vec{k}\)};
+            \draw[->] (0,0) -- (0,1.25) node[above right=-2pt] {\(\varepsilon^\mu_+\)};
+            \fill (0,0) circle (1.5pt);
+
+            % Label
+            \node[align=center] at (1.1, -1.35) {\(h = +1\) \\ \small Right-handed};
+        \end{scope}
+
+        % --- Right panel: Left-handed (h = -1) ---
+        \begin{scope}[xshift=6.2cm]
+            % Back (dashed) part of the rotation loop
+            \draw[blue!75!black, dashed] (0,0) ++(15:0.45 and 0.85)
+            arc[start angle=15, end angle=78, x radius=0.45, y radius=0.85];
+            % Front (solid) part of the rotation loop
+            \draw[blue!75!black, ->] (0,0) ++(345:0.45 and 0.85)
+            arc[start angle=345, end angle=100, x radius=0.45, y radius=0.85];
+
+            % Momentum and polarization vectors
+            \draw[->] (0,0) -- (2.4,0) node[right] {\(\vec{k}\)};
+            \draw[->] (0,0) -- (0,1.25) node[above right=-2pt] {\(\varepsilon^\mu_-\)};
+            \fill (0,0) circle (1.5pt);
+
+            % Label
+            \node[align=center] at (1.1, -1.35) {\(h = -1\) \\ \small Left-handed};
+        \end{scope}
+    \end{tikzpicture}
+    \caption{Circular polarization vectors \(\varepsilon^\mu_\pm\) under a rotation around the direction of propagation \(\vec{k}\) (the \(z\)-axis), corresponding to right-handed (\(h = +1\)) and left-handed (\(h = -1\)) helicity states.}
+    \label{fig:helicity_states}
+\end{figure}
+
 Applying the rotation matrix \(R(\theta)\):
 \[
     R(\theta)^\mu_{~\nu} \varepsilon^\nu_\pm = e^{\pm i\theta} \varepsilon^\mu_\pm
@@ -290,7 +333,7 @@ where \(\Pi^{\mu\nu}(k)\) is the propagator in momentum space.
           \[
               \Pi^{\mu\nu}(k) = \frac{i}{k^2 - m^2 + i0^+} \left( -g^{\mu\nu} + \frac{k^\mu k^\nu}{m^2} \right)
           \]
-    \item \textbf{For a massless field (\(m = 0\))}, the operator \((\square g^{\mu\nu} - \partial^\mu \partial^\nu)\) is not invertible due to gauge invariance. We must explicitly "fix the gauge". The propagator takes the general form:
+    \item \textbf{For a massless field (\(m = 0\))}, the operator \((\square g^{\mu\nu} - \partial^\mu \partial^\nu)\) is not invertible due to gauge invariance. We must explicitly ``fix the gauge''. The propagator takes the general form:
           \[
               \Pi^{\mu\nu}(k) = \frac{-i g^{\mu\nu}}{k^2 + i0^+} + \text{gauge-dependent terms}
           \]

@@ -448,6 +448,634 @@
 }
 
 % ---------------------------------------------------------
+% CATEGORY 9: GENERIC LOOP TOPOLOGIES (Box & Double-Box)
+% ---------------------------------------------------------
+
+% 1. 4-point 1-loop Box diagram
+\newcommand{\feynFourBox}{%
+    \tikz[baseline=-0.6ex, scale=0.5, thick]{
+        % Internal box
+        \draw (0.7,0.5) rectangle (1.9,-0.5);
+        % External legs
+        \draw (0,0.9) -- (0.7,0.5);
+        \draw (0,-0.9) -- (0.7,-0.5);
+        \draw (1.9,0.5) -- (2.6,0.9);
+        \draw (1.9,-0.5) -- (2.6,-0.9);
+        % Internal vertices
+        \filldraw (0.7,0.5) circle (2pt);
+        \filldraw (0.7,-0.5) circle (2pt);
+        \filldraw (1.9,0.5) circle (2pt);
+        \filldraw (1.9,-0.5) circle (2pt);
+    }%
+}
+
+% 2. 4-point 2-loop Double-Box (ladder) diagram
+\newcommand{\feynFourDoubleBox}{%
+    \tikz[baseline=-0.6ex, scale=0.5, thick]{
+        % Internal double box
+        \draw (0.7,0.5) rectangle (2.9,-0.5);
+        \draw (1.8,0.5) -- (1.8,-0.5);
+        % External legs
+        \draw (0,0.9) -- (0.7,0.5);
+        \draw (0,-0.9) -- (0.7,-0.5);
+        \draw (2.9,0.5) -- (3.6,0.9);
+        \draw (2.9,-0.5) -- (3.6,-0.9);
+        % Internal vertices
+        \filldraw (0.7,0.5) circle (2pt);
+        \filldraw (0.7,-0.5) circle (2pt);
+        \filldraw (1.8,0.5) circle (2pt);
+        \filldraw (1.8,-0.5) circle (2pt);
+        \filldraw (2.9,0.5) circle (2pt);
+        \filldraw (2.9,-0.5) circle (2pt);
+    }%
+}
+
+% ---------------------------------------------------------
+% CATEGORY 10: VERTEX RULES & MOMENTUM-SPACE DIAGRAMS
+% ---------------------------------------------------------
+
+% 1. 3-point vertex (1 -> 2 process with momentum arrows p1, p2, p3)
+\newcommand{\feynThreeVertex}{%
+    \tikz[baseline=-0.6ex, scale=0.6, thick, >=stealth]{
+        % External legs
+        \draw (-1.3, 0) -- (0, 0);
+        \draw (0, 0) -- (1.0,  0.8);
+        \draw (0, 0) -- (1.0, -0.8);
+
+        % Momentum flow arrows
+        \draw[->, thin] (-1.05,  0.25) -- (-0.35,  0.25) node[midway, above=1pt] {\(p_1\)};
+        \draw[->, thin] ( 0.15,  0.42) -- ( 0.70,  0.86) node[midway, above left=-2pt] {\(p_2\)};
+        \draw[->, thin] ( 0.15, -0.42) -- ( 0.70, -0.86) node[midway, below left=-2pt] {\(p_3\)};
+
+        % Vertex and external dots
+        \filldraw (0, 0) circle (2pt);
+        \filldraw (-1.3, 0) circle (1.5pt);
+        \filldraw (1.0,  0.8) circle (1.5pt);
+        \filldraw (1.0, -0.8) circle (1.5pt);
+    }%
+}
+
+% ---------------------------------------------------------
+% CATEGORY 11: COMPLEX SCALAR FIELD
+% ---------------------------------------------------------
+
+% 1. Complex scalar propagator (x1 -> x2 with mid-line arrow)
+\newcommand{\feynComplexProp}{%
+    \tikz[baseline=-0.6ex, scale=0.5, thick, >=stealth]{
+        \draw[->] (0,0) -- (1.15,0);
+        \draw (1.0,0) -- (2.2,0);
+        \filldraw (0,0) circle (2pt) node[below=2pt] {\(x_1\)};
+        \filldraw (2.2,0) circle (2pt) node[below=2pt] {\(x_2\)};
+    }%
+}
+
+% 2. Complex scalar 4-point vertex (2 incoming, 2 outgoing arrows)
+\newcommand{\feynComplexFourVertex}{%
+    \tikz[baseline=-0.6ex, scale=0.6, thick, >=stealth]{
+        % Incoming legs (left)
+        \draw[->] (-0.9, 0.7) -- (-0.42, 0.33);
+        \draw (-0.45, 0.35) -- (0, 0);
+        \draw[->] (-0.9,-0.7) -- (-0.42,-0.33);
+        \draw (-0.45,-0.35) -- (0, 0);
+
+        % Outgoing legs (right)
+        \draw[->] (0, 0) -- (0.52, 0.40);
+        \draw (0.45, 0.35) -- (0.9, 0.7);
+        \draw[->] (0, 0) -- (0.52,-0.40);
+        \draw (0.45,-0.35) -- (0.9,-0.7);
+
+        % Central vertex
+        \filldraw (0, 0) circle (2pt);
+    }%
+}
+
+% 3. Inline line-style legends (Real scalar, Complex scalar, Dirac fermion)
+\newcommand{\feynRealScalar}{%
+    \tikz[baseline=-0.6ex, scale=0.5, thick]{
+        \draw[dashed] (0,0) -- (2,0);
+    }%
+}
+
+\newcommand{\feynComplexScalar}{%
+    \tikz[baseline=-0.6ex, scale=0.5, thick, >=stealth]{
+        \draw[dashed] (0,0) -- (2,0);
+        \draw[->] (0.9,0) -- (1.15,0);
+    }%
+}
+
+\newcommand{\feynDiracFermion}{%
+    \tikz[baseline=-0.6ex, scale=0.5, thick, >=stealth]{
+        \draw[->] (0,0) -- (1.15,0);
+        \draw (1.0,0) -- (2,0);
+    }%
+}
+
+% ---------------------------------------------------------
+% CATEGORY 12: DIRAC FERMION FIELD (External Legs & Propagator)
+% ---------------------------------------------------------
+
+% 1. Incoming fermion (arrow towards blob, index alpha on left)
+\newcommand{\feynFermionIn}{%
+    \tikz[baseline=-0.6ex, scale=0.55, thick, >=stealth]{
+        \draw[->] (0,0) -- (1.15,0);
+        \draw (1.0,0) -- (2.0,0);
+        \node[left=1pt] at (0,0) {\(\scriptstyle \alpha\)};
+        \draw[fill=white, postaction={pattern=north east lines, pattern color=black!80}]
+        (2.35,0) circle (0.35);
+    }%
+}
+
+% 2. Outgoing fermion (arrow away from blob, index alpha on right)
+\newcommand{\feynFermionOut}{%
+    \tikz[baseline=-0.6ex, scale=0.55, thick, >=stealth]{
+        \draw[fill=white, postaction={pattern=north east lines, pattern color=black!80}]
+        (0,0) circle (0.35);
+        \draw[->] (0.35,0) -- (1.45,0);
+        \draw (1.3,0) -- (2.35,0);
+        \node[right=1pt] at (2.35,0) {\(\scriptstyle \alpha\)};
+    }%
+}
+
+% 3. Incoming anti-fermion (arrow away from blob, index alpha on left)
+\newcommand{\feynAntiFermionIn}{%
+    \tikz[baseline=-0.6ex, scale=0.55, thick, >=stealth]{
+        \draw (0,0) -- (1.05,0);
+        \draw[<-] (0.9,0) -- (2.0,0);
+        \node[left=1pt] at (0,0) {\(\scriptstyle \alpha\)};
+        \draw[fill=white, postaction={pattern=north east lines, pattern color=black!80}]
+        (2.35,0) circle (0.35);
+    }%
+}
+
+% 4. Outgoing anti-fermion (arrow towards blob, index alpha on right)
+\newcommand{\feynAntiFermionOut}{%
+    \tikz[baseline=-0.6ex, scale=0.55, thick, >=stealth]{
+        \draw[fill=white, postaction={pattern=north east lines, pattern color=black!80}]
+        (0,0) circle (0.35);
+        \draw (0.35,0) -- (1.4,0);
+        \draw[<-] (1.25,0) -- (2.35,0);
+        \node[right=1pt] at (2.35,0) {\(\scriptstyle \alpha\)};
+    }%
+}
+
+% 5. Dirac fermion propagator (momentum p)
+\newcommand{\feynFermionProp}{%
+    \tikz[baseline=-0.6ex, scale=0.55, thick, >=stealth]{
+        \draw[->] (0,0) -- (1.25,0);
+        \draw (1.1,0) -- (2.3,0);
+        \draw[->, thin] (0.6,-0.45) -- (1.5,-0.45) node[right=1pt] {\(\scriptstyle p\)};
+    }%
+}
+
+% 6. Dirac fermion propagator with explicit spinor indices (beta -> alpha)
+\newcommand{\feynFermionPropIdx}{%
+    \tikz[baseline=-0.6ex, scale=0.55, thick, >=stealth]{
+        \draw[->] (0,0) -- (1.25,0);
+        \draw (1.1,0) -- (2.3,0);
+        \node[left=1pt] at (0,0) {\(\scriptstyle \beta\)};
+        \node[right=1pt] at (2.3,0) {\(\scriptstyle \alpha\)};
+        \draw[->, thin] (0.6,-0.45) -- (1.5,-0.45) node[right=1pt] {\(\scriptstyle p\)};
+    }%
+}
+
+% ---------------------------------------------------------
+% CATEGORY 13: FERMION RULES & YUKAWA THEORY
+% ---------------------------------------------------------
+
+% 1. Fermion exchange: t-channel (direct)
+\newcommand{\feynFermionExchT}{%
+    \tikz[baseline=-0.6ex, scale=0.55, thick, >=stealth]{
+        % Top fermion line
+        \draw[->] (0, 0.6) -- (0.65, 0.6);
+        \draw (0.55, 0.6) -- (1.2, 0.6);
+        \draw[->] (1.2, 0.6) -- (1.85, 0.6);
+        \draw (1.75, 0.6) -- (2.4, 0.6);
+
+        % Bottom fermion line
+        \draw[->] (0,-0.6) -- (0.65,-0.6);
+        \draw (0.55,-0.6) -- (1.2,-0.6);
+        \draw[->] (1.2,-0.6) -- (1.85,-0.6);
+        \draw (1.75,-0.6) -- (2.4,-0.6);
+
+        % Scalar propagator
+        \draw[dashed] (1.2, 0.6) -- (1.2,-0.6);
+
+        % Vertices
+        \filldraw (1.2, 0.6) circle (1.8pt);
+        \filldraw (1.2,-0.6) circle (1.8pt);
+    }%
+}
+
+% 2. Fermion exchange: u-channel (crossed outgoing fermions)
+\newcommand{\feynFermionExchU}{%
+    \tikz[baseline=-0.6ex, scale=0.55, thick, >=stealth]{
+        % Incoming left legs
+        \draw[->] (0, 0.6) -- (0.65, 0.6);
+        \draw (0.55, 0.6) -- (1.2, 0.6);
+        \draw[->] (0,-0.6) -- (0.65,-0.6);
+        \draw (0.55,-0.6) -- (1.2,-0.6);
+
+        % Scalar propagator
+        \draw[dashed] (1.2, 0.6) -- (1.2,-0.6);
+
+        % Outgoing crossed legs (bottom -> top-right)
+        \draw (1.2,-0.6) -- (2.4, 0.6);
+        \draw[->] (1.95, 0.15) -- (2.20, 0.40);
+
+        % Break crossing and draw top -> bottom-right
+        \draw[white, line width=4pt] (1.2, 0.6) -- (2.4,-0.6);
+        \draw (1.2, 0.6) -- (2.4,-0.6);
+        \draw[->] (1.95,-0.15) -- (2.20,-0.40);
+
+        % Vertices
+        \filldraw (1.2, 0.6) circle (1.8pt);
+        \filldraw (1.2,-0.6) circle (1.8pt);
+    }%
+}
+
+% 3. Closed fermion loop on a scalar propagator
+\newcommand{\feynFermionLoop}{%
+    \tikz[baseline=-0.6ex, scale=0.55, thick, >=stealth]{
+        % External scalar lines
+        \draw[dashed] (0,0) -- (0.95,0);
+        \draw[dashed] (2.05,0) -- (3.0,0);
+
+        % Closed fermion loop
+        \draw (1.5,0) circle (0.55);
+        \draw[->] (1.42, 0.55) -- (1.62, 0.55);
+        \draw[->] (1.58,-0.55) -- (1.38,-0.55);
+
+        % Vertices
+        \filldraw (0.95,0) circle (1.8pt);
+        \filldraw (2.05,0) circle (1.8pt);
+    }%
+}
+
+% 4. Yukawa 3-point vertex (2 fermions + 1 real scalar)
+\newcommand{\feynYukawaVertex}{%
+    \tikz[baseline=-0.6ex, scale=0.55, thick, >=stealth]{
+        % Incoming fermion (top-left)
+        \draw[->] (-0.9, 0.6) -- (-0.42, 0.28);
+        \draw (-0.45, 0.30) -- (0, 0);
+        % Outgoing fermion (top-right)
+        \draw[->] (0, 0) -- (0.50, 0.33);
+        \draw (0.45, 0.30) -- (0.9, 0.6);
+        % Scalar line (bottom)
+        \draw[dashed] (0, 0) -- (0,-1.0);
+        % Vertex
+        \filldraw (0, 0) circle (1.8pt);
+    }%
+}
+
+% 5. Yukawa s-channel: f(p1) fbar(p2) -> f(p3) fbar(p4)
+\newcommand{\feynYukawaS}{%
+    \tikz[baseline=-0.6ex, scale=0.55, thick, >=stealth]{
+        % Internal scalar propagator
+        \draw[dashed] (0.9,0) -- (2.1,0);
+
+        % Left legs: p1 (in, arrow in), p2 (in antifermion, arrow out)
+        \draw[->] (0, 0.8) -- (0.50, 0.36);
+        \draw (0.45, 0.40) -- (0.9, 0);
+        \node[left=1pt] at (0, 0.8) {\(\scriptstyle p_1\)};
+
+        \draw[->] (0.9, 0) -- (0.40,-0.44);
+        \draw (0.45,-0.40) -- (0,-0.8);
+        \node[left=1pt] at (0,-0.8) {\(\scriptstyle p_2\)};
+
+        % Right legs: p3 (out, arrow out), p4 (out antifermion, arrow in)
+        \draw[->] (2.1, 0) -- (2.60, 0.44);
+        \draw (2.55, 0.40) -- (3.0, 0.8);
+        \node[right=1pt] at (3.0, 0.8) {\(\scriptstyle p_3\)};
+
+        \draw[->] (3.0,-0.8) -- (2.50,-0.36);
+        \draw (2.55,-0.40) -- (2.1, 0);
+        \node[right=1pt] at (3.0,-0.8) {\(\scriptstyle p_4\)};
+
+        % Vertices
+        \filldraw (0.9,0) circle (1.8pt);
+        \filldraw (2.1,0) circle (1.8pt);
+    }%
+}
+
+% 6. Yukawa t-channel: f(p1) fbar(p2) -> f(p3) fbar(p4)
+\newcommand{\feynYukawaT}{%
+    \tikz[baseline=-0.6ex, scale=0.55, thick, >=stealth]{
+        % Internal scalar propagator
+        \draw[dashed] (1.2, 0.5) -- (1.2,-0.5);
+
+        % Top legs: p1 (arrow in), p3 (arrow out)
+        \draw[->] (0, 0.9) -- (0.65, 0.68);
+        \draw (0.60, 0.70) -- (1.2, 0.5);
+        \node[left=1pt] at (0, 0.9) {\(\scriptstyle p_1\)};
+
+        \draw[->] (1.2, 0.5) -- (1.85, 0.72);
+        \draw (1.80, 0.70) -- (2.4, 0.9);
+        \node[right=1pt] at (2.4, 0.9) {\(\scriptstyle p_3\)};
+
+        % Bottom legs: p2 (arrow out), p4 (arrow in)
+        \draw[->] (1.2,-0.5) -- (0.55,-0.72);
+        \draw (0.60,-0.70) -- (0,-0.9);
+        \node[left=1pt] at (0,-0.9) {\(\scriptstyle p_2\)};
+
+        \draw[->] (2.4,-0.9) -- (1.75,-0.68);
+        \draw (1.80,-0.70) -- (1.2,-0.5);
+        \node[right=1pt] at (2.4,-0.9) {\(\scriptstyle p_4\)};
+
+        % Vertices
+        \filldraw (1.2, 0.5) circle (1.8pt);
+        \filldraw (1.2,-0.5) circle (1.8pt);
+    }%
+}
+
+% ---------------------------------------------------------
+% CATEGORY 14: VECTOR BOSONS (Photons / Spin-1)
+% ---------------------------------------------------------
+
+% 1. Plain wavy line (inline legend)
+\newcommand{\feynVector}{%
+    \tikz[baseline=-0.6ex, scale=0.55, thick]{
+        \draw[decorate, decoration={snake, amplitude=1.5pt, segment length=5pt}] (0,0) -- (2.0,0);
+    }%
+}
+
+% 2. Incoming vector boson (index mu on left, momentum p towards blob)
+\newcommand{\feynVectorIn}{%
+    \tikz[baseline=-0.6ex, scale=0.55, thick, >=stealth]{
+        \draw[decorate, decoration={snake, amplitude=1.5pt, segment length=5pt}] (0,0) -- (2.0,0);
+        \node[left=1pt] at (0,0) {\(\scriptstyle \mu\)};
+        \draw[->, thin] (0.5, 0.45) -- (1.4, 0.45) node[right=1pt] {\(\scriptstyle p\)};
+        \draw[fill=white, postaction={pattern=north east lines, pattern color=black!80}]
+        (2.35,0) circle (0.35);
+    }%
+}
+
+% 3. Outgoing vector boson (momentum p away from blob, index mu on right)
+\newcommand{\feynVectorOut}{%
+    \tikz[baseline=-0.6ex, scale=0.55, thick, >=stealth]{
+        \draw[fill=white, postaction={pattern=north east lines, pattern color=black!80}]
+        (0,0) circle (0.35);
+        \draw[decorate, decoration={snake, amplitude=1.5pt, segment length=5pt}] (0.35,0) -- (2.35,0);
+        \node[right=1pt] at (2.35,0) {\(\scriptstyle \mu\)};
+        \draw[->, thin] (0.85, 0.45) -- (1.75, 0.45) node[right=1pt] {\(\scriptstyle p\)};
+    }%
+}
+
+% 4. Vector boson propagator (indices mu, nu and momentum p)
+\newcommand{\feynVectorProp}{%
+    \tikz[baseline=-0.6ex, scale=0.55, thick, >=stealth]{
+        \draw[decorate, decoration={snake, amplitude=1.5pt, segment length=5pt}] (0,0) -- (2.3,0);
+        \node[left=1pt] at (0,0) {\(\scriptstyle \mu\)};
+        \node[right=1pt] at (2.3,0) {\(\scriptstyle \nu\)};
+        \draw[->, thin] (0.6,-0.45) -- (1.5,-0.45) node[right=1pt] {\(\scriptstyle p\)};
+    }%
+}
+
+% ---------------------------------------------------------
+% CATEGORY 15: QED & SCALAR QED (sQED) VERTICES
+% ---------------------------------------------------------
+
+% 1. QED 3-point vertex (2 fermions + 1 photon mu)
+\newcommand{\feynQEDVertex}{%
+    \tikz[baseline=-0.6ex, scale=0.55, thick, >=stealth]{
+        % Incoming fermion (top-left)
+        \draw[->] (-0.8, 0.8) -- (-0.36, 0.36);
+        \draw (-0.40, 0.40) -- (0, 0);
+        % Outgoing fermion (bottom-left)
+        \draw[->] (0, 0) -- (-0.44,-0.44);
+        \draw (-0.40,-0.40) -- (-0.8,-0.8);
+        % Photon line (right)
+        \draw[decorate, decoration={snake, amplitude=1.5pt, segment length=5pt}]
+        (0, 0) -- (1.4, 0) node[right=1pt] {\(\scriptstyle \mu\)};
+        % Vertex
+        \filldraw (0, 0) circle (1.8pt);
+    }%
+}
+
+% 2. sQED 3-point vertex (2 complex scalars p1, p2 + 1 photon mu)
+\newcommand{\feynSQEDThreeVertex}{%
+    \tikz[baseline=-0.6ex, scale=0.55, thick, >=stealth]{
+        % Incoming complex scalar (top-left, dashed + arrow)
+        \draw[dashed] (-1.2, 0.45) -- (0, 0);
+        \draw[->] (-0.72, 0.27) -- (-0.48, 0.18);
+        \draw[->, thin] (-1.15, 0.72) -- (-0.55, 0.50);
+        \node[left=1pt] at (-1.15, 0.72) {\(\scriptstyle p_1\)};
+
+        % Outgoing complex scalar (top-right, dashed + arrow)
+        \draw[dashed] (0, 0) -- (1.2, 0.45);
+        \draw[->] (0.48, 0.18) -- (0.72, 0.27);
+        \draw[->, thin] (0.55, 0.50) -- (1.15, 0.72);
+        \node[right=1pt] at (1.15, 0.72) {\(\scriptstyle p_2\)};
+
+        % Photon line (bottom)
+        \draw[decorate, decoration={snake, amplitude=1.5pt, segment length=5pt}]
+        (0, 0) -- (0,-1.1) node[below=1pt] {\(\scriptstyle \mu\)};
+
+        % Vertex
+        \filldraw (0, 0) circle (1.8pt);
+    }%
+}
+
+% 3. sQED 4-point seagull vertex (2 complex scalars + 2 photons mu, nu)
+\newcommand{\feynSQEDSeagull}{%
+    \tikz[baseline=-0.6ex, scale=0.55, thick, >=stealth]{
+        % Incoming complex scalar (top-left, 45 deg)
+        \draw[dashed] (-0.85, 0.85) -- (0, 0);
+        \draw[->] (-0.52, 0.52) -- (-0.36, 0.36);
+
+        % Outgoing complex scalar (top-right, 45 deg)
+        \draw[dashed] (0, 0) -- (0.85, 0.85);
+        \draw[->] (0.36, 0.36) -- (0.52, 0.52);
+
+        % Photon lines (bottom-left mu, bottom-right nu, 45 deg)
+        \draw[decorate, decoration={snake, amplitude=1.5pt, segment length=5pt}]
+        (0, 0) -- (-0.85,-0.85) node[below left=-2pt] {\(\scriptstyle \mu\)};
+        \draw[decorate, decoration={snake, amplitude=1.5pt, segment length=5pt}]
+        (0, 0) -- (0.85,-0.85) node[below right=-2pt] {\(\scriptstyle \nu\)};
+
+        % Vertex
+        \filldraw (0, 0) circle (1.8pt);
+    }%
+}
+
+% 4. sQED 3-point vertex (annihilation: incoming particle p1, incoming anti-particle p2, photon mu)
+\newcommand{\feynSQEDThreeAnnih}{%
+    \tikz[baseline=-0.6ex, scale=0.55, thick, >=stealth]{
+        % Incoming particle (top-left: charge arrow IN, momentum p1 IN)
+        \draw[dashed] (-0.95, 0.8) -- (0, 0);
+        \draw[->] (-0.57, 0.48) -- (-0.38, 0.32);
+        \draw[->, thin] (-1.20, 0.62) -- (-0.70, 0.20);
+        \node[above left=-2pt] at (-1.15, 0.62) {\(\scriptstyle p_1\)};
+
+        % Incoming anti-particle (bottom-left: charge arrow OUT, momentum p2 IN)
+        \draw[dashed] (-0.95,-0.8) -- (0, 0);
+        \draw[->] (-0.38,-0.32) -- (-0.57,-0.48);
+        \draw[->, thin] (-0.70,-0.85) -- (-0.20,-0.43);
+        \node[left=1pt] at (-0.75,-0.85) {\(\scriptstyle p_2\)};
+
+        % Photon line (right)
+        \draw[decorate, decoration={snake, amplitude=1.5pt, segment length=5pt}]
+        (0, 0) -- (1.35, 0) node[right=1pt] {\(\scriptstyle \mu\)};
+
+        % Vertex
+        \filldraw (0, 0) circle (1.8pt);
+    }%
+}
+
+% 5. sQED 3-point vertex crossed (incoming p1, outgoing -p2, photon mu)
+\newcommand{\feynSQEDThreeCrossed}{%
+    \tikz[baseline=-0.6ex, scale=0.55, thick, >=stealth]{
+        % Incoming complex scalar (top-left, momentum p1)
+        \draw[dashed] (-1.2, 0.45) -- (0, 0);
+        \draw[->] (-0.72, 0.27) -- (-0.48, 0.18);
+        \draw[->, thin] (-1.15, 0.72) -- (-0.55, 0.50);
+        \node[left=1pt] at (-1.15, 0.72) {\(\scriptstyle p_1\)};
+
+        % Outgoing complex scalar (top-right, momentum -p2)
+        \draw[dashed] (0, 0) -- (1.2, 0.45);
+        \draw[->] (0.48, 0.18) -- (0.72, 0.27);
+        \draw[->, thin] (0.55, 0.50) -- (1.15, 0.72);
+        \node[right=1pt] at (1.15, 0.72) {\(\scriptstyle -p_2\)};
+
+        % Photon line (bottom)
+        \draw[decorate, decoration={snake, amplitude=1.5pt, segment length=5pt}]
+        (0, 0) -- (0,-1.1) node[below=1pt] {\(\scriptstyle \mu\)};
+
+        % Vertex
+        \filldraw (0, 0) circle (1.8pt);
+    }%
+}
+
+% 6. sQED t-channel scattering: phi_A(p1) phi_B(p2) -> phi_A(p3) phi_B(p4)
+\newcommand{\feynSQEDScattT}{%
+    \tikz[baseline=-0.6ex, scale=0.55, thick, >=stealth]{
+        % Internal photon propagator (t-channel)
+        \draw[decorate, decoration={snake, amplitude=1.5pt, segment length=5pt}]
+        (1.4, 0.6) -- (1.4,-0.6);
+        \draw[->, thin] (1.75, 0.35) -- (1.75,-0.35)
+        node[midway, right=1pt] {\(\scriptstyle p_1 - p_3\)};
+
+        % Top scalar line: p1 (in) -> p3 (out)
+        \draw[dashed] (0, 1.05) -- (1.4, 0.6);
+        \draw[->] (0.59, 0.86) -- (0.81, 0.79);
+        \node[left=1pt] at (0, 1.05) {\(\scriptstyle p_1\)};
+
+        \draw[dashed] (1.4, 0.6) -- (2.8, 1.05);
+        \draw[->] (1.99, 0.79) -- (2.21, 0.86);
+        \node[right=1pt] at (2.8, 1.05) {\(\scriptstyle p_3\)};
+
+        % Bottom scalar line: p2 (in) -> p4 (out)
+        \draw[dashed] (0,-1.05) -- (1.4,-0.6);
+        \draw[->] (0.59,-0.86) -- (0.81,-0.79);
+        \node[left=1pt] at (0,-1.05) {\(\scriptstyle p_2\)};
+
+        \draw[dashed] (1.4,-0.6) -- (2.8,-1.05);
+        \draw[->] (1.99,-0.79) -- (2.21,-0.86);
+        \node[right=1pt] at (2.8,-1.05) {\(\scriptstyle p_4\)};
+
+        % Vertices
+        \filldraw (1.4, 0.6) circle (1.8pt);
+        \filldraw (1.4,-0.6) circle (1.8pt);
+    }%
+}
+
+% ---------------------------------------------------------
+% CATEGORY 16: QED PROCESSES (Bhabha Scattering & Crossing)
+% ---------------------------------------------------------
+
+% 1. Bhabha scattering s-channel: e-(1) e+(2) -> e-(3) e+(4)
+\newcommand{\feynBhabhaS}{%
+    \tikz[baseline=-0.6ex, scale=0.55, thick, >=stealth]{
+        % Internal photon propagator
+        \draw[decorate, decoration={snake, amplitude=1.5pt, segment length=5pt}]
+        (0.9,0) -- (2.1,0);
+
+        % Left legs: 1 (in e-, arrow IN), 2 (in e+, arrow OUT)
+        \draw[->] (0, 0.8) -- (0.50, 0.36);
+        \draw (0.45, 0.40) -- (0.9, 0);
+        \node[left=1pt] at (0, 0.8) {\(\scriptstyle 1\)};
+
+        \draw[->] (0.9, 0) -- (0.40,-0.44);
+        \draw (0.45,-0.40) -- (0,-0.8);
+        \node[left=1pt] at (0,-0.8) {\(\scriptstyle 2\)};
+
+        % Right legs: 3 (out e-, arrow OUT), 4 (out e+, arrow IN)
+        \draw[->] (2.1, 0) -- (2.60, 0.44);
+        \draw (2.55, 0.40) -- (3.0, 0.8);
+        \node[right=1pt] at (3.0, 0.8) {\(\scriptstyle 3\)};
+
+        \draw[->] (3.0,-0.8) -- (2.50,-0.36);
+        \draw (2.55,-0.40) -- (2.1, 0);
+        \node[right=1pt] at (3.0,-0.8) {\(\scriptstyle 4\)};
+
+        % Vertices
+        \filldraw (0.9,0) circle (1.8pt);
+        \filldraw (2.1,0) circle (1.8pt);
+    }%
+}
+
+% 2. Bhabha scattering t-channel: e-(1) e+(2) -> e-(3) e+(4)
+\newcommand{\feynBhabhaT}{%
+    \tikz[baseline=-0.6ex, scale=0.55, thick, >=stealth]{
+        % Internal photon propagator
+        \draw[decorate, decoration={snake, amplitude=1.5pt, segment length=5pt}]
+        (1.2, 0.55) -- (1.2,-0.55);
+
+        % Top legs: 1 (in e-, arrow IN), 3 (out e-, arrow OUT)
+        \draw[->] (0, 0.95) -- (0.65, 0.73);
+        \draw (0.60, 0.75) -- (1.2, 0.55);
+        \node[left=1pt] at (0, 0.95) {\(\scriptstyle 1\)};
+
+        \draw[->] (1.2, 0.55) -- (1.85, 0.77);
+        \draw (1.80, 0.75) -- (2.4, 0.95);
+        \node[right=1pt] at (2.4, 0.95) {\(\scriptstyle 3\)};
+
+        % Bottom legs: 2 (in e+, arrow OUT), 4 (out e+, arrow IN)
+        \draw[->] (1.2,-0.55) -- (0.55,-0.77);
+        \draw (0.60,-0.75) -- (0,-0.95);
+        \node[left=1pt] at (0,-0.95) {\(\scriptstyle 2\)};
+
+        \draw[->] (2.4,-0.95) -- (1.75,-0.73);
+        \draw (1.80,-0.75) -- (1.2,-0.55);
+        \node[right=1pt] at (2.4,-0.95) {\(\scriptstyle 4\)};
+
+        % Vertices
+        \filldraw (1.2, 0.55) circle (1.8pt);
+        \filldraw (1.2,-0.55) circle (1.8pt);
+    }%
+}
+
+% 3. Crossed Bhabha (all-outgoing: 0 -> e+ e- e- e+) with exchangeable e- labels #1, #2
+\newcommand{\feynBhabhaCross}[2]{%
+    \tikz[baseline=-0.6ex, scale=0.55, thick, >=stealth]{
+        % Internal vertical photon propagator
+        \draw[decorate, decoration={snake, amplitude=1.5pt, segment length=5pt}]
+        (0, 0.55) -- (0,-0.55);
+
+        % Top vertex: 1 (out e+, arrow IN), #1 (out e-, arrow OUT)
+        \draw[->] (1.1, 1.05) -- (0.48, 0.77);
+        \draw (0.55, 0.80) -- (0, 0.55);
+        \node[right=1pt] at (1.1, 1.05) {\(\scriptstyle 1\)};
+
+        \draw[->] (0, 0.55) -- (0.62, 0.37);
+        \draw (0.55, 0.39) -- (1.1, 0.23);
+        \node[right=1pt] at (1.1, 0.23) {\(\scriptstyle #1\)};
+
+        % Bottom vertex: #2 (out e-, arrow OUT), 4 (out e+, arrow IN)
+        \draw[->] (0,-0.55) -- (0.62,-0.37);
+        \draw (0.55,-0.39) -- (1.1,-0.23);
+        \node[right=1pt] at (1.1,-0.23) {\(\scriptstyle #2\)};
+
+        \draw[->] (1.1,-1.05) -- (0.48,-0.77);
+        \draw (0.55,-0.80) -- (0,-0.55);
+        \node[right=1pt] at (1.1,-1.05) {\(\scriptstyle 4\)};
+
+        % Vertices
+        \filldraw (0, 0.55) circle (1.8pt);
+        \filldraw (0,-0.55) circle (1.8pt);
+    }%
+}
+
+% ---------------------------------------------------------
 % TEMPORARY: INLINE FEYNMAN PARSER (expl3 based)
 % ---------------------------------------------------------
 
